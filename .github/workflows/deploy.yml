@@ -2,7 +2,7 @@ name: Deploy
 
 # Every PR gets an HTTPS preview of the PWA on Cloudflare Pages; main deploys
 # to the production branch. Needs CLOUDFLARE_API_TOKEN and
-# CLOUDFLARE_ACCOUNT_ID secrets, and a Pages project named "forher".
+# CLOUDFLARE_ACCOUNT_ID secrets, and a Pages project named "forherapp" (forherapp.pages.dev).
 
 on:
   pull_request:
@@ -43,6 +43,6 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           packageManager: pnpm
-          command: pages deploy dist --project-name=forher --branch=${{ github.head_ref || github.ref_name }}
+          command: pages deploy dist --project-name=forherapp --branch=${{ github.head_ref || github.ref_name }}
       - name: Preview URL
         run: echo "Deployed to ${{ steps.pages.outputs.deployment-url }}" >> "$GITHUB_STEP_SUMMARY"

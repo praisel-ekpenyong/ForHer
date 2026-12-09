@@ -203,7 +203,7 @@ finish() {
 # Run from anywhere in the repo: scripts/setup-cloudflare-preview.sh
 # Needs: gh (signed in), curl, node, pnpm install already done.
 
-PROJECT="forher"
+PROJECT="forherapp"
 CF_API="https://api.cloudflare.com/client/v4"
 
 # cf_get PATH calls the Cloudflare API with the token from stdin headers, so
