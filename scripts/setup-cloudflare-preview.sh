@@ -332,6 +332,7 @@ else
   if ! confirm "Did FORHER install and open from its icon?"; then
     SKIPPED+=("FORHER did not install on the phone: note the phone model and what Chrome showed")
   fi
+  step "Wait until the home screen says 'Ready to use without internet.'"
   step "Turn on airplane mode. Close FORHER fully (swipe it away), then open it again from its icon."
   if ! confirm "Did the home screen show with airplane mode on?"; then
     SKIPPED+=("FORHER did not open offline on the phone: note the phone model")

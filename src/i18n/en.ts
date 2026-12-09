@@ -5,5 +5,7 @@ export const en = {
     today: "Today is {{date}}",
     comingSoon: "Your care, ready for when you need it. More is on the way.",
     call112: "Call 112",
+    offlinePreparing: "Getting FORHER ready to work without internet…",
+    offlineReady: "Ready to use without internet.",
   },
 } as const;

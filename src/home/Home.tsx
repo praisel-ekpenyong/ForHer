@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useClock, useDispatch } from "../app/services.tsx";
+import { useOfflineReady } from "../app/useOfflineReady.ts";
 import { LOCALE } from "../i18n/i18n.ts";
 
 const dayFormat = new Intl.DateTimeFormat(LOCALE, {
@@ -13,6 +14,7 @@ export function Home() {
   const { t } = useTranslation();
   const clock = useClock();
   const dispatch = useDispatch();
+  const offlineReady = useOfflineReady();
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-6 py-10">
@@ -21,6 +23,9 @@ export function Home() {
       </h1>
       <p className="text-lg text-ink-700">{t("home.today", { date: dayFormat.format(clock.now()) })}</p>
       <p className="text-ink-700">{t("home.comingSoon")}</p>
+      <p role="status" className="text-sm text-ink-700">
+        {offlineReady ? t("home.offlineReady") : t("home.offlinePreparing")}
+      </p>
       <button
         type="button"
         onClick={() => { dispatch.open("tel:112"); }}
