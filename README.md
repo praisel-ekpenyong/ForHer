@@ -1,0 +1,33 @@
+# FORHER
+
+An installable PWA for adult women in Nigeria that connects cycle tracking to practical care. Read `GLOSSARY.md`, `docs/spec-v1.md` and `docs/adr/` before changing behaviour, and `CONTRIBUTING.md` before changing anything.
+
+## Run it
+
+Needs Node 24, pnpm (the version in `package.json`) and Docker (or Podman with `DOCKER_HOST` pointing at its socket) for local Supabase.
+
+```sh
+pnpm install
+pnpm db:start   # local Supabase on http://127.0.0.1:54321, migrations applied
+pnpm dev
+```
+
+`pnpm db:stop` stops Supabase. `pnpm db:reset` rebuilds the local database from `supabase/migrations/`.
+
+## Check it
+
+| Command | What it runs |
+| --- | --- |
+| `pnpm typecheck` | TypeScript, strict |
+| `pnpm lint` | ESLint, including the rule that only Dispatch opens outbound links |
+| `pnpm test` | Vitest, for pure modules |
+| `pnpm test:e2e` | Playwright on the built PWA, Android Chrome viewport, local Supabase |
+| `pnpm build && pnpm check:trackers` | Fails if an analytics, ads or attribution SDK is in the production dependencies or the build (ADR-0005) |
+
+CI runs all of them on every PR, and `.github/workflows/deploy.yml` deploys a Cloudflare Pages preview.
+
+## Test seams
+
+- **The app as she uses it**: Playwright drives the e2e build (`vite build --mode e2e`). Use the `seams` fixture in `e2e/fixtures.ts`.
+- **Dispatch and the clock**: `src/dispatch/dispatch.ts` is the only code that opens `sms:`, `tel:`, `wa.me` and map links; read time from `useClock()`, never `new Date()`. In the e2e build, `seams.openedLinks()` returns what Dispatch opened instead of leaving the app, and `seams.startAt(date)` sets the clock.
+- **Pure modules**: Vitest, next to the module (`*.test.ts`).

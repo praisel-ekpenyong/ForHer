@@ -1,0 +1,33 @@
+import { useTranslation } from "react-i18next";
+import { useClock, useDispatch } from "../app/services.tsx";
+import { LOCALE } from "../i18n/i18n.ts";
+
+const dayFormat = new Intl.DateTimeFormat(LOCALE, {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+
+/** Placeholder home screen for the walking skeleton. */
+export function Home() {
+  const { t } = useTranslation();
+  const clock = useClock();
+  const dispatch = useDispatch();
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-6 py-10">
+      <h1 className="font-display text-4xl font-semibold tracking-tight text-berry-800">
+        {t("appName")}
+      </h1>
+      <p className="text-lg text-ink-700">{t("home.today", { date: dayFormat.format(clock.now()) })}</p>
+      <p className="text-ink-700">{t("home.comingSoon")}</p>
+      <button
+        type="button"
+        onClick={() => { dispatch.open("tel:112"); }}
+        className="mt-auto rounded-2xl bg-berry-700 px-6 py-4 text-lg font-semibold text-white active:bg-berry-800"
+      >
+        {t("home.call112")}
+      </button>
+    </main>
+  );
+}
