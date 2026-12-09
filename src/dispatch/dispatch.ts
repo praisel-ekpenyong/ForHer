@@ -10,14 +10,15 @@ export interface Dispatch {
 /** How a link actually leaves the app; the browser and the recorder differ only here. */
 type Opener = (link: string) => void;
 
-const HTTPS_HOSTS = new Set(["wa.me", "www.google.com", "maps.google.com"]);
+const MAP_HOSTS = new Set(["www.google.com", "maps.google.com"]);
 
 function isOutboundLink(link: string): boolean {
   if (!URL.canParse(link)) return false;
   const url = new URL(link);
   if (url.protocol === "sms:" || url.protocol === "tel:") return true;
-  if (url.protocol !== "https:" || !HTTPS_HOSTS.has(url.hostname)) return false;
-  return url.hostname === "wa.me" || url.pathname.startsWith("/maps");
+  if (url.protocol !== "https:") return false;
+  if (url.hostname === "wa.me") return true;
+  return MAP_HOSTS.has(url.hostname) && url.pathname.startsWith("/maps");
 }
 
 function createDispatch(opener: Opener): Dispatch {

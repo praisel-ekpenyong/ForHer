@@ -31,10 +31,12 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Only main is pointed at the hosted Supabase project. PR previews get
+      # no backend config, so a preview can never touch real User data.
       - run: pnpm build
         env:
-          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ github.event_name == 'push' && vars.SUPABASE_URL || '' }}
+          VITE_SUPABASE_ANON_KEY: ${{ github.event_name == 'push' && vars.SUPABASE_ANON_KEY || '' }}
       - id: pages
         uses: cloudflare/wrangler-action@v3
         with:

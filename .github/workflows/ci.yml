@@ -30,6 +30,8 @@ jobs:
       - run: pnpm build
       - name: No analytics, ads or attribution SDKs (ADR-0005)
         run: pnpm check:trackers
+      - name: Test seams are not in the production build
+        run: "! grep -rl __FORHER_E2E__ dist"
 
   e2e:
     name: Playwright (mobile Chrome, local Supabase)

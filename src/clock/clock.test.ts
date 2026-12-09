@@ -8,7 +8,7 @@ describe("controllable clock", () => {
     expect(clock.now().toISOString()).toBe("2026-03-01T08:00:00.000Z");
   });
 
-  it("moves forward by whole days so a test can skip to Period Prep", () => {
+  it("moves forward by days and hours so a test can skip to Period Prep", () => {
     const clock = createControllableClock(new Date("2026-03-01T08:00:00Z"));
 
     clock.advanceBy({ days: 2, hours: 3 });
