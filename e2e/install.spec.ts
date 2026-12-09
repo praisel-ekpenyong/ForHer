@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures.ts";
 
-test("FORHER is installable: a valid manifest, its icons and a service worker", async ({
+test("ForHer is installable: a valid manifest, its icons and a service worker", async ({
   page,
   request,
 }) => {
@@ -16,7 +16,7 @@ test("FORHER is installable: a valid manifest, its icons and a service worker", 
     display: string;
     icons: { src: string; sizes: string; type: string; purpose?: string }[];
   };
-  expect(manifest).toMatchObject({ name: "FORHER", start_url: "/", display: "standalone" });
+  expect(manifest).toMatchObject({ name: "ForHer", start_url: "/", display: "standalone" });
 
   // Android Chrome needs a 192px and a 512px PNG to offer installation.
   for (const size of ["192x192", "512x512"]) {

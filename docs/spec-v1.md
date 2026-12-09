@@ -1,4 +1,4 @@
-# FORHER v1 spec
+# ForHer v1 spec
 
 Tickets: GitHub issues #1–#20.
 
@@ -14,9 +14,9 @@ Existing period trackers (Flo, Clue and others) mostly record cycles and predict
 
 ## Solution
 
-FORHER v1 is an installable web app (PWA) for adult women (18+), piloted with 50–200 women in Abuja over at least three cycles. Its principle is **"Don't make her work for care": set up when calm, use when in pain.**
+ForHer v1 is an installable web app (PWA) for adult women (18+), piloted with 50–200 women in Abuja over at least three cycles. Its principle is **"Don't make her work for care": set up when calm, use when in pain.**
 
-- **Cycle Tracking:** she keeps a Log of flow, pain, symptoms, mood, whether she took pain relief, and notes. FORHER predicts an honest Period Window (a range, never a single day) and says plainly when she has an Irregular Cycle.
+- **Cycle Tracking:** she keeps a Log of flow, pain, symptoms, mood, whether she took pain relief, and notes. ForHer predicts an honest Period Window (a range, never a single day) and says plainly when she has an Irregular Cycle.
 - **Comfort Mode:** one tap from the home-screen icon, zero questions, and it works offline and without unlocking App Lock. It shows non-drug pain relief, a hydration nudge, her Support Requests, 112, and the nearest Abuja emergency hospitals.
 - **Support Circle:** she adds trusted people (Circle Members) who never need the app.
   - One tap writes a discreetly worded Support Request, such as call me, check on me, bring food or bring pads, and opens WhatsApp or SMS with it ready. She sends it from her own phone.
@@ -35,42 +35,42 @@ Records:
 
 ### Onboarding and account
 
-1. As a User, I want to sign up with a one-time code sent to my email, so that I don't need a password and FORHER needs no paid SMS.
+1. As a User, I want to sign up with a one-time code sent to my email, so that I don't need a password and ForHer needs no paid SMS.
 2. As a User, I want to sign up with Google instead, so that I can join in one tap.
 3. As a User, I want the email subject and body to be discreet (no mention of periods), so that someone glancing at my inbox learns nothing.
-4. As a User, I want to give my date of birth at signup, so that FORHER can confirm I'm 18 or older.
-5. As a person under 18, I want a kind, clear message that FORHER is for adults, so that I'm not left confused.
+4. As a User, I want to give my date of birth at signup, so that ForHer can confirm I'm 18 or older.
+5. As a person under 18, I want a kind, clear message that ForHer is for adults, so that I'm not left confused.
 6. As a User, I want to read plain-language consent for how my health data is used and give it explicitly, so that I know what I'm agreeing to.
 7. As a User, I want to enter when my last period started and how long my cycle usually is, or say "not sure", so that predictions can start right away.
 8. As a User, I want an optional step to add one person I'd call on a bad day, so that my Support Circle has someone in it from the start.
 9. As a User, I want to finish onboarding in under two minutes, so that setting up doesn't feel like work.
 10. As a User, I want to choose a display name that appears in my messages, so that my Circle Members recognise me even if I use a nickname.
-11. As a User, I want to install FORHER to my home screen from a link, so that I can use it like an app without the Play Store.
+11. As a User, I want to install ForHer to my home screen from a link, so that I can use it like an app without the Play Store.
 
 ### Logs and Cycle Tracking
 
-12. As a User, I want to log period days with a flow level (light, medium, heavy, very heavy), so that FORHER knows when my periods happen.
+12. As a User, I want to log period days with a flow level (light, medium, heavy, very heavy), so that ForHer knows when my periods happen.
 13. As a User, I want to log pain from 0 to 10 and where it hurts, so that I can see how bad my pain usually is.
 14. As a User, I want to pick symptoms from a preset list, so that logging is quick.
 15. As a User, I want to create my own custom symptoms, so that I can track things the preset list misses.
 16. As a User, I want to log my mood, so that I can notice emotional patterns across my cycle.
-17. As a User, I want to record whether I took pain relief, without being asked which drug or dose, so that my history is complete without FORHER giving medication advice.
+17. As a User, I want to record whether I took pain relief, without being asked which drug or dose, so that my history is complete without ForHer giving medication advice.
 18. As a User, I want to add free-text notes to a day, so that I can remember the details.
 19. As a User, I want to log days in the past and edit or delete earlier Logs, so that my history stays accurate.
 20. As a User, I want logging to work fully offline and sync later, so that no data or signal doesn't stop me.
 21. As a User, I want to see my next Period Window as a range of days, so that I'm never misled by a falsely exact date.
-22. As a User with fewer than three logged cycles, I want a wide Period Window based on what I told FORHER at signup, so that predictions are useful from day one and honest about their uncertainty.
+22. As a User with fewer than three logged cycles, I want a wide Period Window based on what I told ForHer at signup, so that predictions are useful from day one and honest about their uncertainty.
 23. As a User with several logged cycles, I want the Period Window to be based on my recent cycles and to widen when they vary, so that it reflects my real body.
-24. As a User whose cycles vary a lot, I want FORHER to tell me plainly that I have an Irregular Cycle and stop sending confident predictions, so that I'm not repeatedly told the wrong thing.
+24. As a User whose cycles vary a lot, I want ForHer to tell me plainly that I have an Irregular Cycle and stop sending confident predictions, so that I'm not repeatedly told the wrong thing.
 25. As a User whose cycles are often shorter than 24 or longer than 38 days, I want a gentle note that this is worth mentioning to a doctor, so that I can raise it without being alarmed.
 26. As a User, I want a calendar view of past periods and Logs, so that I can see my history at a glance.
 27. As a User, I want to see my past cycles' lengths, so that I understand my own rhythm.
-28. As a User, I want FORHER never to ask about sexual activity, pregnancy tests or contraception, so that the app never holds data that could be used against me.
-29. As a User, I want FORHER to never show a fertile window, so that I'm not tempted to rely on it as birth control.
+28. As a User, I want ForHer never to ask about sexual activity, pregnancy tests or contraception, so that the app never holds data that could be used against me.
+29. As a User, I want ForHer to never show a fertile window, so that I'm not tempted to rely on it as birth control.
 
 ### Red Flags and medical help
 
-30. As a User who logs a Red Flag (for example fainting, very heavy bleeding, pain unlike my usual pain, or possible pregnancy), I want FORHER to stop suggesting self-care and point me to medical help, so that I don't treat something dangerous at home.
+30. As a User who logs a Red Flag (for example fainting, very heavy bleeding, pain unlike my usual pain, or possible pregnancy), I want ForHer to stop suggesting self-care and point me to medical help, so that I don't treat something dangerous at home.
 31. As a User, I want Comfort Mode to show a short "get medical help if…" list, so that I recognise Red Flags without answering questions.
 32. As a User, I want to call 112 in one tap from Comfort Mode, so that emergency help is never more than one tap away.
 33. As a User in Abuja, I want to see the nearest hospitals with 24-hour emergency care and call them in one tap, so that I know where to go even if I never saved a clinic.
@@ -79,7 +79,7 @@ Records:
 
 ### Comfort Mode
 
-36. As a User in pain, I want to open Comfort Mode in one tap by long-pressing the FORHER icon, so that help is there before I've even opened the app.
+36. As a User in pain, I want to open Comfort Mode in one tap by long-pressing the ForHer icon, so that help is there before I've even opened the app.
 37. As a User in pain, I want Comfort Mode to ask me nothing, so that I'm not made to work for care.
 38. As a User in pain, I want Comfort Mode to open without my App Lock PIN, so that being in pain is never blocked by a lock screen.
 39. As a User, I want Comfort Mode to show nothing from my history, so that skipping the PIN never exposes my private data.
@@ -93,7 +93,7 @@ Records:
 
 ### Support Circle
 
-47. As a User, I want to add a Circle Member with a name, phone number and channel (WhatsApp or SMS), so that FORHER knows how to reach them.
+47. As a User, I want to add a Circle Member with a name, phone number and channel (WhatsApp or SMS), so that ForHer knows how to reach them.
 48. As a User, I want to pick a Circle Member from my phone's contacts if my phone supports it, so that I don't have to type numbers.
 49. As a User, I want to send an optional Circle Invite from my own phone saying I may call on them when I'm not feeling well, so that the person isn't surprised later.
 50. As a User, I want to edit or remove a Circle Member at any time, and removal to be silent, so that I can take someone out of my circle safely.
@@ -121,14 +121,14 @@ Records:
 
 67. As a User needing medical help, I want one tap to open a single group SMS to every Circle Member, with my location and the message already filled in, so that everyone knows in one Send.
 68. As a User, I want my location attached to a Medical Help Request by default, with the option to turn it off, so that people can find me fast without me thinking about it.
-69. As a User, I want FORHER to ask for location permission while I'm setting up Comfort Mode, not during a crisis, so that no permission prompt gets in my way when I'm in pain.
+69. As a User, I want ForHer to ask for location permission while I'm setting up Comfort Mode, not during a crisis, so that no permission prompt gets in my way when I'm in pain.
 70. As a User, after sending a Medical Help Request, I want an option to share my live location on WhatsApp with one Circle Member, so that they can follow me to the hospital.
 71. As a User, I want 112 and the nearest hospitals shown right after a Medical Help Request, so that I can get professional help as well.
 
 ### Period Prep and Circle Heads-up
 
 72. As a User, I want a discreet notification about two days before my Period Window opens, saying my Comfort Mode is ready, so that I feel prepared rather than ambushed.
-73. As a User, I want Period Prep to remind me to restock the essentials I told FORHER I use, so that I'm not caught without pads.
+73. As a User, I want Period Prep to remind me to restock the essentials I told ForHer I use, so that I'm not caught without pads.
 74. As a User, I want Period Prep to suggest two or three Nigerian meals I've marked as liked, so that I eat well on hard days.
 75. As a User, I want Period Prep to offer to send a Circle Heads-up to the Circle Members I've chosen, ready to send in WhatsApp, so that the people close to me can check in.
 76. As a User, I want to choose for each Circle Member whether they get Circle Heads-ups, so that I can keep someone in my circle without them knowing my cycle timing.
@@ -147,12 +147,12 @@ Records:
 83. As a User on a shared phone, I want to set a PIN App Lock that protects my history and Logs, so that others using my phone can't see my data.
 84. As a User, I want signing in on a new device to need my sign-in code and my PIN, so that someone with access to my email or Google account still can't read my history.
 85. As a User, I want PIN attempts to be limited, so that my PIN can't be guessed.
-86. As a User who forgot my PIN, I want to recover it through FORHER support after identity checks, so that I'm not locked out of my own history.
-87. As a User, I want Quick Wipe to delete all my data from this phone immediately, even offline, and from the server as soon as I'm online, so that I can erase FORHER completely when I need to.
+86. As a User who forgot my PIN, I want to recover it through ForHer support after identity checks, so that I'm not locked out of my own history.
+87. As a User, I want Quick Wipe to delete all my data from this phone immediately, even offline, and from the server as soon as I'm online, so that I can erase ForHer completely when I need to.
 88. As a User, I want to be told honestly that backups are cleared within 7 days and that messages I already sent can't be unsent, so that I know exactly what Quick Wipe does.
 89. As a User, I want to export all my raw data, so that I can exercise my right to data portability.
-90. As a User, I want FORHER to contain no advertising or analytics trackers, so that my health data never reaches advertisers.
-91. As a User, I want the privacy notice to describe protections exactly as they are, without overclaiming encryption, so that I can trust what FORHER tells me.
+90. As a User, I want ForHer to contain no advertising or analytics trackers, so that my health data never reaches advertisers.
+91. As a User, I want the privacy notice to describe protections exactly as they are, without overclaiming encryption, so that I can trust what ForHer tells me.
 
 ### Personal Health and the Doctor Report
 
@@ -160,10 +160,10 @@ Records:
 93. As a User, I want to share the Doctor Report as a PDF over WhatsApp, or save it, even offline, so that I can bring it to any appointment.
 94. As a User, I want to choose the date range in the report, so that I share only what's relevant.
 
-### FORHER Plus (pilot)
+### ForHer Plus (pilot)
 
 95. As a pilot User, I want every Plus feature unlocked during the pilot, so that I can try the full experience.
-96. As a pilot User, I want to see what FORHER Plus would include and its price, and tap "I'd pay for this", so that I can tell the team whether it's worth paying for.
+96. As a pilot User, I want to see what ForHer Plus would include and its price, and tap "I'd pay for this", so that I can tell the team whether it's worth paying for.
 97. As a User, I want safety, privacy and my legal rights never put behind a paywall, so that money never stands between me and help.
 
 ### Support staff (admin)
@@ -172,13 +172,13 @@ Records:
 99. As a support staff member, I want to reset a User's App Lock PIN after identity checks, so that she can regain access.
 100. As a support staff member, I want to remove a Circle Member's phone number when that person asks, so that people can stop being listed in someone's circle.
 101. As a support staff member, I want to be unable to see any User's Logs, so that supporting someone never means reading her health data.
-102. As a FORHER founder, I want every staff action recorded in an audit log, so that misuse is visible.
+102. As a ForHer founder, I want every staff action recorded in an audit log, so that misuse is visible.
 
 ### Pilot learning
 
-103. As a FORHER founder, I want first-party usage events that never contain health details, so that I can measure the pilot without exposing Users' health data.
-104. As a FORHER founder, I want to see how many Users add at least one Circle Member, send at least one Support Request, get Acknowledgements, and keep logging into cycle 3, so that I can judge whether FORHER's main idea works.
-105. As a FORHER founder, I want to record taps on the Plus interest button, so that I can gauge whether people would pay.
+103. As a ForHer founder, I want first-party usage events that never contain health details, so that I can measure the pilot without exposing Users' health data.
+104. As a ForHer founder, I want to see how many Users add at least one Circle Member, send at least one Support Request, get Acknowledgements, and keep logging into cycle 3, so that I can judge whether ForHer's main idea works.
+105. As a ForHer founder, I want to record taps on the Plus interest button, so that I can gauge whether people would pay.
 
 ## Implementation Decisions
 
@@ -195,7 +195,7 @@ Records:
 - Supabase Auth with an email one-time code (discreet email template, sent through a custom SMTP provider on a free tier) and Google sign-in.
 - Signup checks date of birth and refuses under-18s. Only the year of birth is stored, along with an "adult confirmed" flag.
 - Consent is a versioned record: version and timestamp.
-- **New device:** if the User has set an App Lock PIN, a session on a device FORHER hasn't seen before stays limited until she enters the PIN. The PIN is checked on the server, stored as a slow hash, and limited to a few attempts before lockout.
+- **New device:** if the User has set an App Lock PIN, a session on a device ForHer hasn't seen before stays limited until she enters the PIN. The PIN is checked on the server, stored as a slow hash, and limited to a few attempts before lockout.
 
 **Modules:**
 
@@ -270,7 +270,7 @@ Records:
     - A first-party event table with a pseudonymous User ID, event name and timestamp only. No health details.
     - Events: onboarding completed, Circle Member added, Circle Invite sent, Support Request sent (kind only), Acknowledgement received, Comfort Mode opened, Period Prep opened, Plus interest tapped, Doctor Report generated, Quick Wipe.
 
-14. **FORHER Plus (pilot).** All features are unlocked. A Plus screen shows the planned contents and price, with an interest button that logs an event. No billing.
+14. **ForHer Plus (pilot).** All features are unlocked. A Plus screen shows the planned contents and price, with an interest button that logs an event. No billing.
 
 **Data model (Postgres; every User-owned table is protected by row-level security on the owner):**
 - **Profile:** display name, year of birth, adult flag, consent version, typical cycle length, Period Prep setting, saved clinic, and a PIN hash with attempt counter.
@@ -312,8 +312,8 @@ There are no fields for sexual activity, pregnancy tests, contraception or ferti
 ## Out of Scope
 
 - AI features of any kind, including an AI chat companion.
-- FORHER sending messages itself (WhatsApp Cloud API or SMS provider). Planned next, per ADR-0008, along with phone-number sign-in and required Circle Invite acceptance.
-- Capacitor or native builds and everything that depends on them: the home-screen widget, fingerprint App Lock, disguised or neutral icon, scheduled local notifications, and continuous live location from FORHER itself.
+- ForHer sending messages itself (WhatsApp Cloud API or SMS provider). Planned next, per ADR-0008, along with phone-number sign-in and required Circle Invite acceptance.
+- Capacitor or native builds and everything that depends on them: the home-screen widget, fingerprint App Lock, disguised or neutral icon, scheduled local notifications, and continuous live location from ForHer itself.
 - Play Store and App Store distribution, and Google Play Billing.
 - Real billing or payments (Paystack and so on).
 - Ordering food or essentials through partners.

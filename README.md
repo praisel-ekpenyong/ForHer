@@ -1,4 +1,4 @@
-# FORHER
+# ForHer
 
 An installable PWA for adult women in Nigeria that connects cycle tracking to practical care. Read `GLOSSARY.md`, `docs/spec-v1.md` and `docs/adr/` before changing behaviour, and `CONTRIBUTING.md` before changing anything.
 

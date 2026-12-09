@@ -34,7 +34,7 @@ describe("Dispatch", () => {
     "https://wa.me.example.com/2348012345678",
     "mailto:someone@example.com",
     "not a link",
-  ])("refuses to open %s, which is not a link FORHER sends", (link) => {
+  ])("refuses to open %s, which is not a link ForHer sends", (link) => {
     const { dispatch, opened } = createRecordingDispatch();
 
     expect(() => { dispatch.open(link); }).toThrow(/not an outbound link/);

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 /**
  * True once the service worker is active, which happens only after it has
- * saved every app file. Until then, closing FORHER and reopening it with no
+ * saved every app file. Until then, closing ForHer and reopening it with no
  * internet would fail, even though the open page still works.
  */
 export function useOfflineReady(): boolean {

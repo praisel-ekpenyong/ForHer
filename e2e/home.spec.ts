@@ -1,11 +1,11 @@
 import { expect, test } from "./fixtures.ts";
 
-test("she opens FORHER and sees the home screen", async ({ page, seams }) => {
+test("she opens ForHer and sees the home screen", async ({ page, seams }) => {
   await seams.startAt(new Date("2026-03-02T08:00:00Z"));
 
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "FORHER" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ForHer" })).toBeVisible();
   await expect(page.getByText("Today is Monday, 2 March")).toBeVisible();
 });
 

@@ -1,5 +1,5 @@
 /**
- * No advertising, analytics or attribution SDK is ever added to FORHER
+ * No advertising, analytics or attribution SDK is ever added to ForHer
  * (ADR-0005). This finds them by package name in the installed dependency
  * tree, and by the hosts they report to in the built app.
  */

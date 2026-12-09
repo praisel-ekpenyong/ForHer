@@ -1,5 +1,5 @@
 /**
- * Dispatch is the single place FORHER opens outbound links: `sms:`, `tel:`,
+ * Dispatch is the single place ForHer opens outbound links: `sms:`, `tel:`,
  * `wa.me` and map links. Nothing else in the app opens them, so tests can swap
  * in a recorder and check exactly what would have left the phone.
  */
@@ -49,7 +49,7 @@ export function createRecordingDispatch(): RecordingDispatch {
 
 /**
  * The real Dispatch. `sms:` and `tel:` hand over to the phone's own apps in
- * place; web links (WhatsApp, maps) open outside FORHER.
+ * place; web links (WhatsApp, maps) open outside ForHer.
  */
 export const browserDispatch: Dispatch = createDispatch((link) => {
   if (link.startsWith("https:")) {

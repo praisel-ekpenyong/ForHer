@@ -21,8 +21,8 @@ export default defineConfig({
       pwaAssets: { config: true },
       manifest: {
         id: "/",
-        name: "FORHER",
-        short_name: "FORHER",
+        name: "ForHer",
+        short_name: "ForHer",
         description: "Your care, ready for when you need it.",
         lang: "en",
         start_url: "/",

@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-// FORHER's own service worker (not a generated one), so Web Push can be added
+// ForHer's own service worker (not a generated one), so Web Push can be added
 // later. Precaches the app shell so it opens offline after the first visit.
 import { clientsClaim } from "workbox-core";
 import {

@@ -1,15 +1,15 @@
-# FORHER
+# ForHer
 
-FORHER is a women's wellbeing and care app for adult women in Nigeria. It connects what she tracks about her menstrual cycle to practical care, so that she never has to work to get help.
+ForHer is a women's wellbeing and care app for adult women in Nigeria. It connects what she tracks about her menstrual cycle to practical care, so that she never has to work to get help.
 
 ## People
 
 **User**:
-The woman who uses FORHER to track her cycle and receive care. She owns her data and her Support Circle.
+The woman who uses ForHer to track her cycle and receive care. She owns her data and her Support Circle.
 _Avoid_: Patient, customer, member
 
 **Circle Member**:
-A person the User trusts, such as a partner, sibling, relative or friend, whom she has added to her Support Circle so she can send them Support Requests. A Circle Member does not need the FORHER app.
+A person the User trusts, such as a partner, sibling, relative or friend, whom she has added to her Support Circle so she can send them Support Requests. A Circle Member does not need the ForHer app.
 _Avoid_: Trusted person, contact, supporter, member (on its own)
 
 ## Care
@@ -38,7 +38,7 @@ The most serious kind of Support Request. It goes to every Circle Member at once
 _Avoid_: SOS, emergency alert, panic button
 
 **Period Prep**:
-The care FORHER gets ready shortly before the User's Period Window opens: a gentle heads-up, her Comfort Mode, restock reminders and meals she has marked as liked.
+The care ForHer gets ready shortly before the User's Period Window opens: a gentle heads-up, her Comfort Mode, restock reminders and meals she has marked as liked.
 _Avoid_: Pre-period alert, reminder
 
 **Circle Heads-up**:
@@ -51,12 +51,12 @@ _Avoid_: Partner alert, period notification
 The PIN or fingerprint that protects the User's history and tracking. Comfort Mode bypasses it and shows nothing from her history.
 
 **Quick Wipe**:
-The User's one-step deletion of all her FORHER data, from her phone and the server.
+The User's one-step deletion of all her ForHer data, from her phone and the server.
 _Avoid_: Reset, delete account
 
 ## Subscription
 
-**FORHER Plus**:
+**ForHer Plus**:
 The paid subscription. It adds extras, but never anything related to safety, privacy or the User's legal rights.
 _Avoid_: Premium, Pro
 (The name is a working title.)
@@ -64,7 +64,7 @@ _Avoid_: Premium, Pro
 ## Health
 
 **Red Flag**:
-A symptom that moves FORHER's guidance away from self-care and towards getting medical help, for example fainting, very heavy bleeding, pain unlike her usual pain, or possible pregnancy.
+A symptom that moves ForHer's guidance away from self-care and towards getting medical help, for example fainting, very heavy bleeding, pain unlike her usual pain, or possible pregnancy.
 _Avoid_: Emergency, warning sign, alert
 
 **Log**:
@@ -72,11 +72,11 @@ What the User records about one day: period flow, pain, symptoms, mood, whether 
 _Avoid_: Entry, journal, diary
 
 **Irregular Cycle**:
-The state in which the User's recent cycles vary too much in length for FORHER to predict confidently. FORHER then says so instead of guessing.
+The state in which the User's recent cycles vary too much in length for ForHer to predict confidently. ForHer then says so instead of guessing.
 _Avoid_: Abnormal cycle, PCOS mode
 
 **Period Window**:
-The range of days in which the User's next period is likely to start. FORHER always predicts a range, never a single day.
+The range of days in which the User's next period is likely to start. ForHer always predicts a range, never a single day.
 _Avoid_: Predicted date, due date
 
 **Doctor Report**:

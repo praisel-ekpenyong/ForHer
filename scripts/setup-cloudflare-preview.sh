@@ -230,14 +230,14 @@ TOTAL_STAGES=6
 cd "$(git rev-parse --show-toplevel)"
 BRANCH="$(git branch --show-current)"
 
-banner "FORHER preview deploy on Cloudflare Pages"
+banner "ForHer preview deploy on Cloudflare Pages"
 
 # ── 1 ─────────────────────────────────────────────────────────────────────
 stage "Cloudflare: sign in"
-say "Every pull request gets its own HTTPS preview of FORHER on Cloudflare Pages."
+say "Every pull request gets its own HTTPS preview of ForHer on Cloudflare Pages."
 open_url "https://dash.cloudflare.com/login"
 step "Sign in to your Cloudflare account."
-step "If Cloudflare asks you to pick an account, pick the one FORHER should live in."
+step "If Cloudflare asks you to pick an account, pick the one ForHer should live in."
 pause "Press Enter when you see the Cloudflare dashboard."
 
 # ── 2 ─────────────────────────────────────────────────────────────────────
@@ -326,16 +326,16 @@ else
   say "Open this address in Chrome on the phone:"
   say "  ${BOLD}$PREVIEW_URL${RESET}"
   command -v qrencode >/dev/null 2>&1 && qrencode -t ANSIUTF8 "$PREVIEW_URL"
-  step "Wait until the FORHER home screen shows."
+  step "Wait until the ForHer home screen shows."
   step "Tap Chrome's menu (⋮), then 'Install app' (some phones say 'Add to home screen', then 'Install')."
-  step "Open FORHER from the new home-screen icon. It must open full screen, with no address bar."
-  if ! confirm "Did FORHER install and open from its icon?"; then
-    SKIPPED+=("FORHER did not install on the phone: note the phone model and what Chrome showed")
+  step "Open ForHer from the new home-screen icon. It must open full screen, with no address bar."
+  if ! confirm "Did ForHer install and open from its icon?"; then
+    SKIPPED+=("ForHer did not install on the phone: note the phone model and what Chrome showed")
   fi
   step "Wait until the home screen says 'Ready to use without internet.'"
-  step "Turn on airplane mode. Close FORHER fully (swipe it away), then open it again from its icon."
+  step "Turn on airplane mode. Close ForHer fully (swipe it away), then open it again from its icon."
   if ! confirm "Did the home screen show with airplane mode on?"; then
-    SKIPPED+=("FORHER did not open offline on the phone: note the phone model")
+    SKIPPED+=("ForHer did not open offline on the phone: note the phone model")
   fi
   step "Turn airplane mode off again."
   note "Phone used for this test (e.g. Tecno Spark 20, Android 14). It goes in the PR, not into any file."
