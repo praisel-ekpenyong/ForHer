@@ -1,6 +1,6 @@
 # PWA first, then Capacitor for Android and iOS
 
-FORHER is a TypeScript/React web app. The pilot ships it as an installable PWA, and the same codebase is wrapped with Capacitor for the Play Store and App Store afterwards. We chose this over Flutter or native Kotlin to get one codebase, a pilot shared as a link with instant updates and no store review, a small footprint for low-end Android phones and costly data, and the stack that AI-assisted coding handles most reliably.
+ForHer is a TypeScript/React web app. The pilot ships it as an installable PWA, and the same codebase is wrapped with Capacitor for the Play Store and App Store afterwards. We chose this over Flutter or native Kotlin to get one codebase, a pilot shared as a link with instant updates and no store review, a small footprint for low-end Android phones and costly data, and the stack that AI-assisted coding handles most reliably.
 
 ## Consequences
 

@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: ui-serif, Georgia, serif;
+  --color-berry-700: #8a2452;
+  --color-berry-800: #6e1b41;
+  --color-ink-700: #3b3437;
+  --color-cream-50: #fbf6f1;
+}
+
+body {
+  background-color: var(--color-cream-50);
+  color: var(--color-ink-700);
+}
