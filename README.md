@@ -26,6 +26,14 @@ pnpm dev
 
 CI runs all of them on every PR, and `.github/workflows/deploy.yml` deploys a Cloudflare Pages preview.
 
+## Preview deploys
+
+Every PR gets an HTTPS preview on Cloudflare Pages. To set this up for the first time (Cloudflare token, GitHub secrets, the Pages project, and an install test on an Android phone), run the wizard:
+
+```sh
+scripts/setup-cloudflare-preview.sh
+```
+
 ## Test seams
 
 - **The app as she uses it**: Playwright drives the e2e build (`vite build --mode e2e`). Use the `seams` fixture in `e2e/fixtures.ts`.
