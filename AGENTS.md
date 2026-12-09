@@ -1,3 +1,9 @@
+## Git worktree discipline
+
+- Every session that changes files works in its own worktree under `.worktrees/`, never the repo root or another ticket's worktree. The pre-commit hook (`.githooks/pre-commit`) refuses commits in the root checkout.
+- Step 0 before any git write: `cd` to the worktree, then `git rev-parse --show-toplevel` must print the worktree path. Abort otherwise.
+- Read `CONTRIBUTING.md` before creating or removing a worktree: naming, setup and cleanup live there.
+
 ## Agent skills
 
 ### Issue tracker

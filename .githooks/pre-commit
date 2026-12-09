@@ -1,0 +1,20 @@
+#!/bin/sh
+# Refuse commits in the primary checkout. All work happens in a linked worktree.
+# See CONTRIBUTING.md, "Git worktree discipline".
+
+git_dir=$(cd "$(git rev-parse --git-dir)" && pwd -P)
+common_dir=$(cd "$(git rev-parse --git-common-dir)" && pwd -P)
+
+if [ "$git_dir" = "$common_dir" ]; then
+  cat >&2 <<'MSG'
+pre-commit: refusing to commit in the primary checkout.
+
+Work in a worktree instead:
+  git fetch origin
+  git worktree add .worktrees/<type>-<slug> -b <type>/<slug> origin/main
+  cd .worktrees/<type>-<slug>
+
+See CONTRIBUTING.md, "Git worktree discipline".
+MSG
+  exit 1
+fi
