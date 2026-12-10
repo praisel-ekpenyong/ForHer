@@ -68,3 +68,15 @@ test("the server refuses someone under 18 and stores nothing about them", async 
   const profile = await young.client.from("profiles").select("*").maybeSingle();
   expect(profile.data).toBeNull();
 });
+
+test("signing up again with an account that has a Profile changes nothing, and says so", async () => {
+  const fola = await signedIn("rls-again");
+
+  const first = await fola.client.rpc("complete_signup", { name: "Fola", born_on: "1990-01-01", consent: "2026-12-10" });
+  const again = await fola.client.rpc("complete_signup", { name: "Someone else", born_on: "1980-01-01", consent: "2026-12-10" });
+
+  expect(first.data).toBe(true);
+  expect(again.data).toBe(false);
+  const { data } = await fola.client.from("profiles").select("display_name, year_of_birth").single();
+  expect(data).toEqual({ display_name: "Fola", year_of_birth: 1990 });
+});

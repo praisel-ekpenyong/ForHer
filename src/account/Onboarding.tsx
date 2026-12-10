@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useState, type ReactNode, type SubmitEvent } from "react";
+import { useRef, useState, type ReactNode, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { useClock } from "../app/services.tsx";
@@ -11,12 +11,11 @@ import {
   signOut,
   verifySignInCode,
   type Failure,
-  type Outcome,
 } from "./account.ts";
-import { ageCheck, todayInNigeria } from "./age.ts";
+import { EARLIEST_BIRTH_DATE, ageCheck, todayInNigeria } from "./age.ts";
 import { DISPLAY_NAME_MAX, displayNameFrom } from "./displayName.ts";
 
-type Step = "age" | "under-18" | "consent" | "name" | "email" | "code";
+type Step = "age" | "under-18" | "consent" | "name" | "email" | "code" | "already-signed-up";
 
 /**
  * Signing up asks her age first, so nothing about someone under 18 ever
@@ -61,6 +60,9 @@ export function Onboarding(props: { mode: OnboardingMode }) {
   const [busy, setBusy] = useState(false);
   const [resent, setResent] = useState(false);
   const [turnedAwayAfterSignIn, setTurnedAwayAfterSignIn] = useState(false);
+  // Set once a save of her Profile may have reached the server, even if the
+  // answer was lost. A retry that then finds a Profile is that save landing.
+  const saveMayHaveLanded = useRef(false);
   const today = todayInNigeria(clock.now());
 
   const show = (next: Step) => {
@@ -71,25 +73,53 @@ export function Onboarding(props: { mode: OnboardingMode }) {
   const after = (current: Step): Step | undefined => steps[steps.indexOf(current) + 1];
 
   /** Runs one server call, showing "One moment…" and any failure. */
-  const attempt = async (call: () => Promise<Outcome>): Promise<boolean> => {
+  const attempt = async <T extends { ok: true }>(
+    call: () => Promise<T | { ok: false; failure: Failure }>,
+  ): Promise<T | { ok: false; failure: Failure }> => {
     setBusy(true);
     setFailure(null);
     try {
       const outcome = await call();
       if (!outcome.ok) setFailure(outcome.failure);
-      return outcome.ok;
+      return outcome;
     } catch {
       setFailure("offline");
-      return false;
+      return { ok: false, failure: "offline" };
     } finally {
       setBusy(false);
     }
   };
 
+  /** Nothing she typed is kept. If she signed in first, sign her out too. */
+  const turnAway = (afterSignIn: boolean) => {
+    setDateOfBirth("");
+    if (afterSignIn) {
+      void signOut();
+      setTurnedAwayAfterSignIn(true);
+    }
+    show("under-18");
+  };
+
   /** Saves her Profile once she is signed in and every step is done. */
   const finish = async (details: { displayName: string; dateOfBirth: string }) => {
-    if (await attempt(() => completeSignup(details))) {
-      await navigate({ to: "/" });
+    const saved = await attempt(() => completeSignup(details));
+    if (saved.ok) {
+      if (saved.created || saveMayHaveLanded.current) {
+        await navigate({ to: "/" });
+      } else {
+        show("already-signed-up");
+      }
+      return;
+    }
+    // The server checks her date of birth too. If it disagrees, ask again
+    // rather than leave her on a step where she can't change it.
+    if (saved.failure === "invalid-date") {
+      show("age");
+      setInvalid(true);
+    } else if (saved.failure === "under-18") {
+      turnAway(true);
+    } else {
+      saveMayHaveLanded.current = true;
     }
   };
 
@@ -112,16 +142,16 @@ export function Onboarding(props: { mode: OnboardingMode }) {
       return;
     }
     if (check === "under-18") {
-      // Nothing she typed is kept. If she signed in first, sign her out too.
-      setDateOfBirth("");
-      if (signedIn) {
-        void signOut();
-        setTurnedAwayAfterSignIn(true);
-      }
-      show("under-18");
+      turnAway(signedIn);
       return;
     }
     setDateOfBirth(typed);
+    if (signedIn && displayName) {
+      // Back here because the server refused her date of birth: everything
+      // else is done, so save straight away.
+      void finish({ displayName, dateOfBirth: typed });
+      return;
+    }
     void advance("age", { displayName, dateOfBirth: typed });
   };
 
@@ -149,14 +179,18 @@ export function Onboarding(props: { mode: OnboardingMode }) {
       return;
     }
     setEmail(typed);
-    if (await attempt(() => sendSignInCode(typed, { newAccount }))) show("code");
+    if ((await attempt(() => sendSignInCode(typed, { newAccount }))).ok) show("code");
   };
 
   const onCode = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const code = formText(event, "code").replace(/\s/g, "");
-    if (!(await attempt(() => verifySignInCode(email, code)))) return;
-    setSignedIn(true);
+    // A code works once. If she is already signed in and something after it
+    // failed, retry only that.
+    if (!signedIn) {
+      const code = formText(event, "code").replace(/\s/g, "");
+      if (!(await attempt(() => verifySignInCode(email, code))).ok) return;
+      setSignedIn(true);
+    }
 
     if (props.mode === "signUp") {
       await finish({ displayName, dateOfBirth });
@@ -174,7 +208,7 @@ export function Onboarding(props: { mode: OnboardingMode }) {
 
   const onResend = async () => {
     setResent(false);
-    if (await attempt(() => sendSignInCode(email, { newAccount }))) setResent(true);
+    if ((await attempt(() => sendSignInCode(email, { newAccount }))).ok) setResent(true);
   };
 
   const title = props.mode === "signUp" ? t("account.signUpTitle") : t("account.signInTitle");
@@ -203,7 +237,7 @@ export function Onboarding(props: { mode: OnboardingMode }) {
           <p>{t("account.age.why")}</p>
           <label className="flex flex-col gap-1">
             {t("account.age.label")}
-            <input name="dateOfBirth" type="date" required max={today} autoComplete="bday" aria-invalid={invalid} className={field} />
+            <input name="dateOfBirth" type="date" required min={EARLIEST_BIRTH_DATE} max={today} autoComplete="bday" aria-invalid={invalid} className={field} />
           </label>
           {invalid && <p role="alert">{t("account.age.invalid")}</p>}
           {failureNotice}
@@ -251,16 +285,25 @@ export function Onboarding(props: { mode: OnboardingMode }) {
         </form>
       )}
 
-      {step === "code" && (
+      {step === "code" && signedIn && (
+        <form onSubmit={(event) => { void onCode(event); }} className="flex flex-col gap-3">
+          <h2 className="text-2xl font-semibold">{t("account.code.signedInHeading")}</h2>
+          {failureNotice}
+          {submit(t("account.code.retry"))}
+        </form>
+      )}
+
+      {step === "code" && !signedIn && (
         <form onSubmit={(event) => { void onCode(event); }} className="flex flex-col gap-3">
           <h2 className="text-2xl font-semibold">{t("account.code.heading")}</h2>
-          <p>{t("account.code.why", { email })}</p>
+          {/* Signing in reads the same whether or not the email has an account. */}
+          <p>{newAccount ? t("account.code.why", { email }) : t("account.code.whySignIn", { email })}</p>
           <label className="flex flex-col gap-1">
             {t("account.code.label")}
             <input name="code" required inputMode="numeric" pattern={CODE_PATTERN} maxLength={6} autoComplete="one-time-code" className={`${field} tracking-widest`} />
           </label>
           {failureNotice}
-          {resent && <p role="status">{t("account.code.resent")}</p>}
+          {resent && <p role="status">{newAccount ? t("account.code.resent") : t("account.code.resentSignIn")}</p>}
           {submit(t("account.code.verify"))}
           <button type="button" disabled={busy} onClick={() => { void onResend(); }} className={quietButton}>
             {t("account.code.resend")}
@@ -269,6 +312,14 @@ export function Onboarding(props: { mode: OnboardingMode }) {
             {t("account.code.changeEmail")}
           </button>
         </form>
+      )}
+
+      {step === "already-signed-up" && (
+        <section aria-labelledby="already-signed-up" className="flex flex-col gap-3">
+          <h2 id="already-signed-up" className="text-2xl font-semibold">{t("account.alreadySignedUp.heading")}</h2>
+          <p>{t("account.alreadySignedUp.body")}</p>
+          <Link to="/" className={button + " text-center"}>{t("account.alreadySignedUp.continue")}</Link>
+        </section>
       )}
     </Screen>
   );

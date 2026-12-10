@@ -29,6 +29,12 @@ describe("ageCheck: ForHer is for women aged 18 and over", () => {
     expect(ageCheck("2027-01-01", "2026-12-10")).toBe("invalid");
   });
 
+  it("refuses a date before 1900, as the server does", () => {
+    expect(ageCheck("1899-12-31", "2026-12-10")).toBe("invalid");
+    expect(ageCheck("0199-05-05", "2026-12-10")).toBe("invalid");
+    expect(ageCheck("1900-01-01", "2026-12-10")).toBe("adult");
+  });
+
   it("refuses a date that doesn't exist or isn't a date", () => {
     expect(ageCheck("2001-02-30", "2026-12-10")).toBe("invalid");
     expect(ageCheck("", "2026-12-10")).toBe("invalid");

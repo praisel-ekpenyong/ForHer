@@ -76,9 +76,11 @@ create trigger profiles_touch_updated_at
 -- Someone under 18 gets an error and nothing about them is stored.
 --
 -- Calling it again once her Profile exists changes nothing, so a retry after
--- a dropped connection is safe.
+-- a dropped connection is safe. It returns whether this call created the
+-- Profile: false means she already had one (and it was left as it was), so
+-- the app can tell her instead of claiming her new details were saved.
 create function public.complete_signup(name text, born_on date, consent text)
-returns void
+returns boolean
 language plpgsql
 security definer
 set search_path = ''
@@ -86,6 +88,7 @@ as $$
 declare
   me uuid := auth.uid();
   today date := (now() at time zone 'Africa/Lagos')::date;
+  created integer;
 begin
   if me is null then
     raise exception 'Sign in first' using errcode = '42501';
@@ -100,6 +103,8 @@ begin
   insert into public.profiles (user_id, display_name, year_of_birth, adult_confirmed, consent_version)
   values (me, name, extract(year from born_on)::smallint, true, consent)
   on conflict (user_id) do nothing;
+  get diagnostics created = row_count;
+  return created = 1;
 end;
 $$;
 

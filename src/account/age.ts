@@ -1,6 +1,9 @@
 /** ForHer is for adults (spec, stories 4 and 5). */
 export const ADULT_AGE = 18;
 
+/** The earliest date of birth the server accepts (`complete_signup`). */
+export const EARLIEST_BIRTH_DATE = "1900-01-01";
+
 /** A calendar date as `YYYY-MM-DD`, the format of `<input type="date">`. */
 export type CalendarDate = string;
 
@@ -34,17 +37,18 @@ export function todayInNigeria(moment: Date): CalendarDate {
   return nigerianDate.format(moment);
 }
 
-export type AgeCheck ="adult" | "under-18" | "invalid";
+export type AgeCheck = "adult" | "under-18" | "invalid";
 
 /**
  * Whether someone born on `dateOfBirth` is 18 or older on `today`. A 29
- * February birthday falls on 1 March in other years, the same rule the
- * database uses (`complete_signup`), so the app and the server always agree.
+ * February birthday falls on 1 March in other years, and a date before 1900
+ * is not a date of birth: the same rules the database uses
+ * (`complete_signup`), so the app and the server always agree.
  */
 export function ageCheck(dateOfBirth: CalendarDate, today: CalendarDate): AgeCheck {
   const born = parse(dateOfBirth);
   const now = parse(today);
-  if (!born || !now || dateOfBirth > today) return "invalid";
+  if (!born || !now || dateOfBirth > today || dateOfBirth < EARLIEST_BIRTH_DATE) return "invalid";
   const hadBirthdayThisYear = now.month > born.month || (now.month === born.month && now.day >= born.day);
   const age = now.year - born.year - (hadBirthdayThisYear ? 0 : 1);
   return age >= ADULT_AGE ? "adult" : "under-18";

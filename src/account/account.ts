@@ -9,20 +9,21 @@ import { CONSENT_VERSION } from "./consent.ts";
  * and her Profile. Every screen goes through here, never to Supabase directly.
  */
 
-export type Failure = "offline" | "no-account" | "wrong-code" | "too-many-tries" | "under-18" | "invalid-date" | "unknown";
+export type Failure = "offline" | "wrong-code" | "too-many-tries" | "under-18" | "invalid-date" | "unknown";
 export type Outcome = { ok: true } | { ok: false; failure: Failure };
 
 const ok: Outcome = { ok: true };
-const failed = (failure: Failure): Outcome => ({ ok: false, failure });
+const failed = (failure: Failure) => ({ ok: false, failure }) as const;
+
+/** Asked for a code with `newAccount: false` for an email that has no account. */
+function isNoAccount(error: AuthError): boolean {
+  return error.code === "otp_disabled" || error.code === "signup_disabled" || error.code === "user_not_found";
+}
 
 function authFailure(error: AuthError): Failure {
   if (error.name === "AuthRetryableFetchError" || error.status === 0) return "offline";
   if (error.status === 429 || error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit") {
     return "too-many-tries";
-  }
-  // Asked for a code with `newAccount: false` for an email that has no account.
-  if (error.code === "otp_disabled" || error.code === "signup_disabled" || error.code === "user_not_found") {
-    return "no-account";
   }
   if (error.code === "otp_expired" || error.status === 403 || error.status === 401) return "wrong-code";
   return "unknown";
@@ -40,10 +41,15 @@ function databaseFailure(error: PostgrestError): Failure {
  * asks her age first, so the server never holds an account (even just an
  * email) for someone the app has turned away as under 18. Signing in never
  * creates one.
+ *
+ * Signing in answers the same whether or not the email has an account, so
+ * nobody can type her email to find out she uses ForHer. With no account, no
+ * email is sent and any code typed is refused as wrong.
  */
 export async function sendSignInCode(email: string, options: { newAccount: boolean }): Promise<Outcome> {
   const { error } = await backend().auth.signInWithOtp({ email, options: { shouldCreateUser: options.newAccount } });
-  return error ? failed(authFailure(error)) : ok;
+  if (!error || (!options.newAccount && isNoAccount(error))) return ok;
+  return failed(authFailure(error));
 }
 
 /** Signs her in on this phone with the code from her email. */
@@ -63,17 +69,22 @@ export async function loadProfile(): Promise<Profile | null | undefined> {
   return data ? { displayName: data.display_name } : null;
 }
 
+export type SignupOutcome = { ok: true; created: boolean } | { ok: false; failure: Failure };
+
 /**
  * Creates her Profile. The server checks her age again from `dateOfBirth`
  * and keeps only the year (supabase/migrations, `complete_signup`).
+ * `created` is false when she already had a Profile, which is left unchanged.
  */
-export async function completeSignup(details: { displayName: string; dateOfBirth: CalendarDate }): Promise<Outcome> {
-  const { error } = await backend().rpc("complete_signup", {
+export async function completeSignup(details: { displayName: string; dateOfBirth: CalendarDate }): Promise<SignupOutcome> {
+  const result = await backend().rpc("complete_signup", {
     name: details.displayName,
     born_on: details.dateOfBirth,
     consent: CONSENT_VERSION,
   });
-  return error ? failed(databaseFailure(error)) : ok;
+  if (result.error) return failed(databaseFailure(result.error));
+  const created: unknown = result.data;
+  return { ok: true, created: created === true };
 }
 
 /** Changes the name Circle Members see. */
