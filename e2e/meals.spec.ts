@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { signedUp } from "./support/accounts.ts";
 import { phoneSignedInAs } from "./support/signup.ts";
+import { expectStoredList } from "./support/storage.ts";
 
 // Meals and essentials (#15): she browses meal ideas, marks the ones she
 // likes, and lists the essentials she uses. Both stay on her phone, and sync
@@ -26,11 +27,13 @@ test("the meals she likes stay liked, and she can unlike them", async ({ page })
   await like.click();
   await expect(like).toHaveAttribute("aria-pressed", "true");
 
+  await expectStoredList(page, "liked-meals", ["moi-moi"]);
   await page.reload();
   await expect(like).toHaveAttribute("aria-pressed", "true");
   await expect(meal(page, "Pepper soup").getByRole("button", { name: "I like this" })).toHaveAttribute("aria-pressed", "false");
 
   await like.click();
+  await expectStoredList(page, "liked-meals", []);
   await page.reload();
   await expect(like).toHaveAttribute("aria-pressed", "false");
 });
@@ -41,6 +44,7 @@ test("she lists the essentials she uses, and can change them later", async ({ pa
   await essentials.getByLabel("Pads").check();
   await essentials.getByLabel("Pain relief").check();
 
+  await expectStoredList(page, "essentials", ["pads", "pain-relief"]);
   await page.reload();
   await expect(essentials.getByLabel("Pads")).toBeChecked();
   await expect(essentials.getByLabel("Pain relief")).toBeChecked();
@@ -49,6 +53,7 @@ test("she lists the essentials she uses, and can change them later", async ({ pa
 
   await essentials.getByLabel("Pads").uncheck();
   await essentials.getByLabel("Menstrual cup").check();
+  await expectStoredList(page, "essentials", ["pain-relief", "cup"]);
   await page.reload();
   await expect(essentials.getByLabel("Pads")).not.toBeChecked();
   await expect(essentials.getByLabel("Menstrual cup")).toBeChecked();

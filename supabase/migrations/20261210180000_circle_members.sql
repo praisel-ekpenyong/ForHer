@@ -74,10 +74,12 @@ alter table public.circle_members enable row level security;
 -- A signed-in User reads her own Circle Members, adds them and changes them
 -- (removing one is a change). Nothing for anyone signed out. She can't move a
 -- row to another User or delete rows; Quick Wipe will delete them on the server.
+-- `id` is in the update grant because the app's upsert sets every column it
+-- sends, the conflict columns included.
 revoke all on table public.circle_members from anon, authenticated;
 grant select on table public.circle_members to authenticated;
 grant insert (id, name, phone, channel, wording, heads_up, removed, updated_at) on table public.circle_members to authenticated;
-grant update (name, phone, channel, wording, heads_up, removed, updated_at) on table public.circle_members to authenticated;
+grant update (id, name, phone, channel, wording, heads_up, removed, updated_at) on table public.circle_members to authenticated;
 
 create policy "She reads only her own Circle Members"
   on public.circle_members for select

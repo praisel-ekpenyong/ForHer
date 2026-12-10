@@ -41,6 +41,9 @@ export async function syncCircle(server: CircleServer): Promise<SyncOutcome> {
   try {
     const state = await db.syncState.get(STATE_ID);
     if (state && state.userId !== userId) await forgetAccount();
+    // Claimed before anything is sent, so a sync that fails part-way still
+    // leaves a record of whose Circle Members these are.
+    if (state?.userId !== userId) await db.syncState.put({ id: STATE_ID, userId, cursor: null });
     const pending: PushedCircleMember[] = await db.circleOutbox.toArray();
     if (pending.length > 0) {
       await server.push(pending);
@@ -56,10 +59,11 @@ export async function syncCircle(server: CircleServer): Promise<SyncOutcome> {
 }
 
 /**
- * Another account signed in on a phone that last synced someone else: forget
- * that User's Circle Members and unsent changes, so none of them is shown to,
- * or pushed into, the new account. Circle Members added before any account
- * synced on this phone are kept and go to the first one that signs in.
+ * Another account signed in on a phone that last tried to sync someone else:
+ * forget that User's Circle Members and unsent changes, so none of them is
+ * shown to, or pushed into, the new account. Circle Members added before any
+ * account tried to sync on this phone are kept and go to the first one that
+ * signs in.
  */
 async function forgetAccount(): Promise<void> {
   await db.transaction("rw", db.circleMembers, db.circleOutbox, db.syncState, async () => {

@@ -158,6 +158,36 @@ describe("Circle Member sync (ADR-0005)", () => {
     expect(bisis.rows.size).toBe(0);
   });
 
+  it("keeps one account's unsent Circle Members out of the next account, when none of them ever reached the server", async () => {
+    const adas = remote();
+    adas.goOffline();
+    await saveCircleMember(null, mum, at("09:00"));
+    await syncCircle(adas.server);
+
+    const bisis = remote();
+    bisis.signInAs("bisi");
+    await syncCircle(bisis.server);
+
+    expect(await names()).toEqual([]);
+    expect(bisis.rows.size).toBe(0);
+  });
+
+  it("forgets one account's Circle Members when its first sync pushed them but could not pull", async () => {
+    const adas = remote(() => {
+      adas.goOffline();
+      return Promise.resolve();
+    });
+    await saveCircleMember(null, mum, at("09:00"));
+    expect(await syncCircle(adas.server)).toBe("failed");
+
+    const bisis = remote();
+    bisis.signInAs("bisi");
+    await syncCircle(bisis.server);
+
+    expect(await names()).toEqual([]);
+    expect(bisis.rows.size).toBe(0);
+  });
+
   it("a change she makes while a sync is under way is kept and pushed next time", async () => {
     let id = "";
     const { server, rows } = remote(async () => {

@@ -58,6 +58,8 @@ test("she changes a Circle Member's name, number and channel", async ({ page }) 
   await page.getByLabel("Phone number").fill("0909 000 1111");
   await page.getByRole("radio", { name: "WhatsApp" }).check();
   await page.getByRole("button", { name: "Save" }).click();
+  // Shown once saved: reloading sooner can lose the change.
+  await expect(card(page, "Mummy")).toBeVisible();
   await page.reload();
 
   await expect(card(page, "Mum")).toHaveCount(0);
@@ -73,6 +75,8 @@ test("removing a Circle Member is silent: nothing is sent to them", async ({ pag
   await card(page, "Mum").getByRole("button", { name: "Remove" }).click();
   await expect(card(page, "Mum")).toContainText("We won't tell them.");
   await card(page, "Mum").getByRole("button", { name: "Yes, remove" }).click();
+  // Gone once saved: reloading sooner can lose the removal.
+  await expect(card(page, "Mum")).toHaveCount(0);
   await page.reload();
 
   await expect(card(page, "Mum")).toHaveCount(0);
