@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { findIndiscreetWords } from "../src/privacy/discreet.ts";
 import { expect, test } from "./fixtures.ts";
 import { newClient, signedInWithoutProfile, signedUp } from "./support/accounts.ts";
-import { newEmail, signInEmailTo } from "./support/mail.ts";
+import { newEmail, signInEmailTo, untilAnotherCodeCanBeSent } from "./support/mail.ts";
 
 // Signing up and in with a one-time email code (issue #3), against local
 // Supabase and its mail catcher.
@@ -72,6 +72,7 @@ test("she signs in again on a new phone with a fresh code", async ({ page, brows
   await newPhone.goto("/");
   await newPhone.getByRole("link", { name: "I already have an account" }).click();
   await newPhone.getByLabel("Email address").fill(email);
+  await untilAnotherCodeCanBeSent(email);
   await newPhone.getByRole("button", { name: "Email me a code" }).click();
   await expect(newPhone.getByRole("heading", { name: "Check your email" })).toBeVisible();
   const second = await signInEmailTo(email, 1);
@@ -111,6 +112,7 @@ test("signing up with an email that already has an account keeps her details and
   await page.goto("/signup");
   await enterAgeConsentAndName(page, { dateOfBirth: "1999-09-09", name: "Not Kemi" });
   await page.getByLabel("Email address").fill(email);
+  await untilAnotherCodeCanBeSent(email);
   await page.getByRole("button", { name: "Email me a code" }).click();
   await page.getByLabel("Code").fill((await signInEmailTo(email, 1)).code);
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -161,6 +163,7 @@ test("signing in to an account whose sign-up never finished asks the remaining s
   await page.goto("/signin");
 
   await page.getByLabel("Email address").fill(unfinished.email);
+  await untilAnotherCodeCanBeSent(unfinished.email);
   await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await page.getByLabel("Code").fill((await signInEmailTo(unfinished.email, 1)).code);
@@ -178,6 +181,7 @@ test("a wrong code is refused kindly and a new one can be sent", async ({ page }
   const { email } = await signedUp("wrongcode", "Ngozi");
   await page.goto("/signin");
   await page.getByLabel("Email address").fill(email);
+  await untilAnotherCodeCanBeSent(email);
   await page.getByRole("button", { name: "Email me a code" }).click();
   const first = await signInEmailTo(email, 1);
 
@@ -186,9 +190,10 @@ test("a wrong code is refused kindly and a new one can be sent", async ({ page }
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("alert")).toHaveText("That code didn't work. Check it, or send a new one.");
 
-  await page.waitForTimeout(1_100); // local Supabase allows one email a second per address
+  await untilAnotherCodeCanBeSent(email);
   await page.getByRole("button", { name: "Send a new code" }).click();
-  await expect(page.getByText("We sent a new code.")).toBeVisible();
+  // Sign-in wording: it doesn't say whether the email has an account.
+  await expect(page.getByRole("status")).toHaveText("If that email has a ForHer account, we sent it a new code.");
   await signInEmailTo(email, 2);
 });
 
