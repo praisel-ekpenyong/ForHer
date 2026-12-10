@@ -8,6 +8,8 @@ export interface Seams {
   openedLinks(): Promise<readonly string[]>;
   /** Turn ForHer Plus off, as after the pilot, so the free tier's limits apply. Call before `page.goto`. */
   lockPlus(): Promise<void>;
+  /** Every call the fake push registrar received, oldest first (issue #16). */
+  pushCalls(): Promise<readonly string[]>;
 }
 
 function seamsFor(page: Page): Seams {
@@ -23,6 +25,7 @@ function seamsFor(page: Page): Seams {
       });
     },
     openedLinks: () => page.evaluate(() => [...(window.__FORHER_E2E__?.opened ?? [])]),
+    pushCalls: () => page.evaluate(() => [...(window.__FORHER_E2E__?.pushCalls ?? [])]),
   };
 }
 

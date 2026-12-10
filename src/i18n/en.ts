@@ -14,6 +14,7 @@ export const en = {
     yourAccount: "Your account",
     finishAccount: "Finish creating your account",
     meals: "Food and essentials",
+    periodPrep: "Period Prep",
     circle: "Support Circle",
     calendar: "Period calendar",
     window: {
@@ -256,6 +257,7 @@ export const en = {
         "bring-food": "Bring food",
         "bring-pads": "Bring pads",
         "medical-help": "Get me medical help",
+        "circle-heads-up": "Circle Heads-up",
       },
       save: "Save",
       notFound: "This person is no longer in your Support Circle.",
@@ -277,6 +279,8 @@ export const en = {
       "bring-food": "I'm not feeling well. Could you bring me something to eat?",
       "bring-pads": "Could you pick up a few things from the shop for me?",
       "medical-help": "I need medical help. Please call me or come now.",
+      "circle-heads-up":
+        "Hi {{name}}, I wanted to let you know I may not be feeling well over the next few days. A check-in would mean a lot.",
     },
     // The same messages with no name yet, for the wording placeholders in
     // CircleMemberForm before she has typed the Circle Member's name. Only
@@ -289,6 +293,8 @@ export const en = {
       "bring-food": "I'm not feeling well. Could you bring me something to eat?",
       "bring-pads": "Could you pick up a few things from the shop for me?",
       "medical-help": "I need medical help. Please call me or come now.",
+      "circle-heads-up":
+        "Hi, I wanted to let you know I may not be feeling well over the next few days. A check-in would mean a lot.",
     },
   },
   logs: {
@@ -325,6 +331,43 @@ export const en = {
       tampons: "Tampons",
       cup: "Menstrual cup",
       "pain-relief": "Pain relief",
+    },
+  },
+  // Period Prep (issue #16): what she sees in the app when the discreet
+  // notification opens it. In-app wording may say plain words; the
+  // notification and Circle Heads-up texts above/below never do.
+  periodPrep: {
+    title: "Period Prep",
+    intro: "Your Comfort Mode is ready. Here are a few things to have ready before you need them.",
+    comfortMode: "Open Comfort Mode",
+    restockHeading: "Restock reminder",
+    restockIntro: "Check you have these ready:",
+    restockEmpty:
+      "You haven't said which essentials you use yet. You can choose them under Food and essentials.",
+    mealsHeading: "Meals you like",
+    mealsEmpty:
+      "Meal ideas are on their way. Mark the meals you like under Food and essentials, and they will be here.",
+    headsUpHeading: "Circle Heads-up",
+    headsUpIntro:
+      "Let them know, from your own phone and in your own words. ForHer sends nothing itself.",
+    headsUpTo: "Send a Circle Heads-up to {{name}}",
+    headsUpNone:
+      "No one in your Support Circle has a Circle Heads-up switched on yet. You can switch one on when you change a Circle Member.",
+    settings: {
+      title: "Period Prep notifications",
+      why: "About two days before your Period Window opens, ForHer sends a discreet notification — it never mentions periods — that opens Period Prep: your Comfort Mode ready, a restock reminder and meals you like.",
+      on: "Period Prep notifications are on.",
+      off: "Period Prep notifications are off.",
+      enable: "Turn on Period Prep notifications",
+      disable: "Turn off Period Prep notifications",
+      working: "One moment…",
+      failures: {
+        "permission-denied":
+          "Notifications were not allowed. You can allow them in your browser settings, then try again.",
+        unsupported: "Notifications aren't set up in this preview yet. Comfort Mode still works.",
+        offline: "That couldn't be saved. Check your connection and try again.",
+        unknown: "Something went wrong. Try again.",
+      },
     },
   },
 } as const;
