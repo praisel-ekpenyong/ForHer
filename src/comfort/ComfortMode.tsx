@@ -6,6 +6,7 @@ import { useLoadedOnce } from "../app/useLoadedOnce.ts";
 import { isPlaceholder, shipped } from "../content/content.ts";
 import { positionIfAllowed, type Position } from "../location/location.ts";
 import { BreathingGuide } from "./BreathingGuide.tsx";
+import { ReliefIllustration } from "./ReliefIllustration.tsx";
 import { byDistanceFrom, helpfulFirst, placesToCall } from "./ordering.ts";
 import {
   DEFAULT_COMFORT_PREFERENCES,
@@ -128,7 +129,7 @@ function ReliefCards(props: { helpfulStored: readonly string[] }) {
       {ordered.map((technique) => (
         <article key={technique.id} className="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm">
           <div className="flex items-center gap-3">
-            <span aria-hidden="true" className="text-3xl">{technique.illustration}</span>
+            <ReliefIllustration id={technique.illustration} />
             <h3 className="text-xl font-semibold">{technique.title}</h3>
           </div>
           <ol className="list-decimal pl-6">

@@ -24,6 +24,27 @@ test("long-pressing the icon offers Comfort Mode, which opens straight to help",
   await expect(page.getByRole("heading", { name: "Hospitals with 24-hour emergency care" })).toBeVisible();
 });
 
+test("each relief card shows a drawn illustration instead of an emoji", async ({ page }) => {
+  await page.goto("/comfort");
+  const cards = page.getByRole("article");
+  await expect(page.getByRole("heading", { name: "Warmth on your belly" })).toBeVisible();
+  await expect(cards).toHaveCount(5);
+
+  // Exactly one decorative illustration per card: hidden from assistive tech
+  // (the card title carries the meaning), and different for each card.
+  const artwork: string[] = [];
+  for (const card of await cards.all()) {
+    const illustration = card.locator('[aria-hidden="true"]');
+    await expect(illustration).toHaveCount(1);
+    await expect(illustration.first()).toBeVisible();
+    artwork.push(await illustration.first().innerHTML());
+  }
+  expect(new Set(artwork).size).toBe(5);
+
+  const cardText = (await cards.allTextContents()).join("\n");
+  expect(cardText).not.toMatch(/\p{Extended_Pictographic}/u);
+});
+
 test("Comfort Mode asks her nothing: no questions, forms or dialogs", async ({ page }) => {
   await page.goto("/comfort");
   await expect(page.getByRole("heading", { name: "Comfort Mode" })).toBeVisible();
