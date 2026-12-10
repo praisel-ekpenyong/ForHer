@@ -104,6 +104,14 @@ alter table public.logs enable row level security;
 -- row to another User or delete rows; Quick Wipe will delete them on the
 -- server. `id` and `date` are in the update grant because the app's upsert
 -- sets every column it sends, the conflict columns included.
+--
+-- Reconciled with App Lock (…_app_lock.sql, issue #14, which runs before
+-- this migration): that migration no longer creates its own minimal logs
+-- table, and its gate lives here instead -- every policy below also
+-- requires a Profile and private.can_access_history(), so once she has set
+-- a PIN a session that has not entered it can neither read nor write Logs.
+-- With no PIN set can_access_history() is true and this is her own-rows
+-- rule alone. There is deliberately no delete grant or policy.
 revoke all on table public.logs from anon, authenticated;
 grant select on table public.logs to authenticated;
 grant insert (id, date, flow, removed, updated_at) on table public.logs to authenticated;
@@ -112,18 +120,34 @@ grant update (id, date, flow, removed, updated_at) on table public.logs to authe
 create policy "She reads only her own Logs"
   on public.logs for select
   to authenticated
-  using ((select auth.uid()) = user_id);
+  using (
+    (select auth.uid()) = user_id
+    and exists (select 1 from public.profiles where profiles.user_id = (select auth.uid()))
+    and private.can_access_history()
+  );
 
 create policy "She adds only her own Logs"
   on public.logs for insert
   to authenticated
-  with check ((select auth.uid()) = user_id);
+  with check (
+    (select auth.uid()) = user_id
+    and exists (select 1 from public.profiles where profiles.user_id = (select auth.uid()))
+    and private.can_access_history()
+  );
 
 create policy "She changes only her own Logs"
   on public.logs for update
   to authenticated
-  using ((select auth.uid()) = user_id)
-  with check ((select auth.uid()) = user_id);
+  using (
+    (select auth.uid()) = user_id
+    and exists (select 1 from public.profiles where profiles.user_id = (select auth.uid()))
+    and private.can_access_history()
+  )
+  with check (
+    (select auth.uid()) = user_id
+    and exists (select 1 from public.profiles where profiles.user_id = (select auth.uid()))
+    and private.can_access_history()
+  );
 
 -- The most recent edit wins, as for preferences and Circle Members: a phone
 -- whose clock runs ahead can't claim the future, and an edit no newer than

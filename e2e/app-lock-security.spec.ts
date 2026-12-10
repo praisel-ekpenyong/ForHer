@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "./fixtures.ts";
 import { newClient, signedUp, type TestAccount } from "./support/accounts.ts";
 import { signInEmailTo, untilAnotherCodeCanBeSent } from "./support/mail.ts";
@@ -25,9 +26,9 @@ async function rpcPin(account: TestAccount, fn: string, args: Record<string, unk
   return { data: result.data as PinAnswer | null, error: result.error };
 }
 
-async function addLog(account: TestAccount, loggedOn: string) {
+async function addLog(account: TestAccount, date: string) {
   return account.client.from("logs").insert({
-    logged_on: loggedOn, flow: "medium", pain_score: 5, updated_at: new Date().toISOString(),
+    id: randomUUID(), date, flow: "medium", updated_at: new Date().toISOString(),
   });
 }
 
@@ -62,8 +63,13 @@ test("the PIN hash is never readable, and the Profile has gained no PIN columns"
   expect(stolen.data).toBeNull();
 
   const profile = await ada.client.from("profiles").select("*").single<Record<string, unknown>>();
+  // Exact column set, PIN columns included would fail here. The two cycle
+  // columns are issue #5's (…_logs_and_cycle_info.sql), not App Lock's.
   expect(Object.keys(profile.data ?? {}).sort()).toEqual(
-    ["adult_confirmed", "consent_given_at", "consent_version", "created_at", "display_name", "updated_at", "user_id", "year_of_birth"],
+    [
+      "adult_confirmed", "consent_given_at", "consent_version", "created_at", "display_name",
+      "last_period_start", "typical_cycle_length", "updated_at", "user_id", "year_of_birth",
+    ],
   );
 });
 
@@ -73,23 +79,26 @@ test("a new-device session cannot read Logs until the PIN is entered on the serv
 
   await rpcPin(ada, "set_app_lock_pin", { p_pin: "1234", p_device_id: DEVICE_A });
   // The phone that set the PIN keeps reading, in its own session.
-  expect((await ada.client.from("logs").select("logged_on")).data).toEqual([{ logged_on: "2026-12-10" }]);
+  expect((await ada.client.from("logs").select("date")).data).toEqual([{ date: "2026-12-10" }]);
 
   const newPhone = await freshSession(ada.email, 1);
   const status = await rpcPin(newPhone, "app_lock_status", { p_device_id: DEVICE_B });
   expect(status.data).toMatchObject({ has_pin: true, device_known: false, unlocked: false });
 
   // Not just the UI: the server returns nothing, and refuses a new Log.
-  expect((await newPhone.client.from("logs").select("logged_on")).data).toEqual([]);
-  expect((await addLog(newPhone, "2026-12-11")).error?.code).toBe("42501");
+  // The day is a past one, distinct from the logged one, so the refusal can
+  // only be the App Lock gate: not the future-day trigger (#5) and not the
+  // one-row-per-day uniqueness.
+  expect((await newPhone.client.from("logs").select("date")).data).toEqual([]);
+  expect((await addLog(newPhone, "2026-12-09")).error?.code).toBe("42501");
 
   const wrong = await rpcPin(newPhone, "verify_app_lock_pin", { p_pin: "9999", p_device_id: DEVICE_B });
   expect(wrong.data).toMatchObject({ ok: false, locked: false, attempts_remaining: 4 });
-  expect((await newPhone.client.from("logs").select("logged_on")).data).toEqual([]);
+  expect((await newPhone.client.from("logs").select("date")).data).toEqual([]);
 
   const right = await rpcPin(newPhone, "verify_app_lock_pin", { p_pin: "1234", p_device_id: DEVICE_B });
   expect(right.data).toMatchObject({ ok: true });
-  expect((await newPhone.client.from("logs").select("logged_on")).data).toEqual([{ logged_on: "2026-12-10" }]);
+  expect((await newPhone.client.from("logs").select("date")).data).toEqual([{ date: "2026-12-10" }]);
 
   const knownNow = await rpcPin(newPhone, "app_lock_status", { p_device_id: DEVICE_B });
   expect(knownNow.data).toMatchObject({ device_known: true, unlocked: true });
@@ -155,7 +164,7 @@ test("removing the PIN needs the current one, and then a new session reads Logs 
   const fresh = await freshSession(dayo.email, 1);
   const status = await rpcPin(fresh, "app_lock_status", { p_device_id: DEVICE_B });
   expect(status.data).toMatchObject({ has_pin: false });
-  expect((await fresh.client.from("logs").select("logged_on")).data).toEqual([{ logged_on: "2026-12-10" }]);
+  expect((await fresh.client.from("logs").select("date")).data).toEqual([{ date: "2026-12-10" }]);
 });
 
 test("the server refuses a PIN that is not 4 to 6 digits, and a second set PIN", async () => {
@@ -190,6 +199,6 @@ test("one User's unlocked session still cannot read another User's Logs", async 
   expect((await addLog(ada, "2026-12-10")).error).toBeNull();
   await rpcPin(bisi, "set_app_lock_pin", { p_pin: "1234", p_device_id: DEVICE_B });
 
-  const adas = await bisi.client.from("logs").select("logged_on").eq("user_id", ada.userId);
+  const adas = await bisi.client.from("logs").select("date").eq("user_id", ada.userId);
   expect(adas.data).toEqual([]);
 });
