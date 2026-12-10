@@ -1,10 +1,13 @@
 import { z } from "zod";
 import { useLoadedOnce } from "../app/useLoadedOnce.ts";
+import type { Position } from "../location/location.ts";
 import { db } from "../store/db.ts";
 
 /**
  * What Comfort Mode remembers on this phone: the techniques she marked
- * helpful and her saved clinic. Nothing from her history (GLOSSARY, App Lock).
+ * helpful, her saved clinic, and — under its own key below — the last place
+ * a successful location read found. Nothing from her history (GLOSSARY,
+ * App Lock).
  */
 const ComfortPreferences = z.object({
   helpfulTechniques: z.array(z.string()).default([]),
@@ -44,6 +47,50 @@ export function setTechniqueHelpful(id: string, helpful: boolean): Promise<void>
 
 export function saveClinic(clinic: SavedClinic): Promise<void> {
   return updateComfortPreferences((current) => ({ ...current, savedClinic: clinic }));
+}
+
+const LastKnownPosition = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+});
+
+const LAST_POSITION_KEY = "comfort-last-position";
+
+/**
+ * The last place a successful location read found. It lives under its own
+ * key, apart from ComfortPreferences, and must never sync: her precise
+ * location stays on this phone (ADR-0005, few companies handling her data).
+ * Comfort Mode uses it only to sort hospitals when the browser will not hand
+ * over a fresh position without prompting again (see locationPermission).
+ * Storage failing must never break Comfort Mode, so these swallow errors.
+ */
+export async function loadLastKnownPosition(): Promise<Position | null> {
+  try {
+    const stored = await db.preferences.get(LAST_POSITION_KEY);
+    const parsed = LastKnownPosition.safeParse(stored?.value);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function rememberPosition(position: Position): Promise<void> {
+  const parsed = LastKnownPosition.safeParse(position);
+  if (!parsed.success) return;
+  try {
+    await db.preferences.put({ key: LAST_POSITION_KEY, value: parsed.data });
+  } catch {
+    // She may have no usable storage; sorting next time just starts over.
+  }
+}
+
+/** Forgets the remembered place, as when she refuses location in setup. */
+export async function forgetLastKnownPosition(): Promise<void> {
+  try {
+    await db.preferences.delete(LAST_POSITION_KEY);
+  } catch {
+    // As above: no usable storage, nothing to forget.
+  }
 }
 
 /** Her stored Comfort Mode preferences, read once when the screen opens; undefined until storage answers. */

@@ -4,12 +4,14 @@ import { useDispatch } from "../app/services.tsx";
 import { useHasWaited, withPatience } from "../app/patience.ts";
 import { useLoadedOnce } from "../app/useLoadedOnce.ts";
 import { isPlaceholder, shipped } from "../content/content.ts";
-import { positionIfAllowed, type Position } from "../location/location.ts";
+import { locationPermission, positionIfAllowed, type Position } from "../location/location.ts";
 import { BreathingGuide } from "./BreathingGuide.tsx";
 import { ReliefIllustration } from "./ReliefIllustration.tsx";
 import { byDistanceFrom, helpfulFirst, placesToCall } from "./ordering.ts";
 import {
   DEFAULT_COMFORT_PREFERENCES,
+  loadLastKnownPosition,
+  rememberPosition,
   setTechniqueHelpful,
   useStoredComfortPreferences,
   type SavedClinic,
@@ -28,6 +30,11 @@ const anyPlaceholder = [...painRelief, ...redFlags, ...hospitals, breathingGuide
  * is shown. Cards and hospitals wait for storage (her helpful marks and saved
  * clinic); hospitals also wait for her location, which sets their order. Both
  * waits run together, so hospitals show within a second. 112 never waits.
+ *
+ * Her location comes from a fresh read when she already allowed it, and
+ * otherwise from the place remembered during setup — never from a read that
+ * could prompt her now (some browsers, notably Safari, forget the grant
+ * between visits, or have no way to ask about it at all).
  */
 const STORAGE_PATIENCE_MS = 500;
 const LOCATION_PATIENCE_MS = 1_000;
@@ -47,9 +54,7 @@ export function ComfortMode() {
   const storageAnsweredOrWaitOver = useHasWaited(STORAGE_PATIENCE_MS) || storedPreferences !== undefined;
   const preferences = storedPreferences ?? DEFAULT_COMFORT_PREFERENCES;
   // undefined while still waiting; null when her location isn't known.
-  const position = useLoadedOnce(() =>
-    hasHospitalList ? withPatience(positionIfAllowed(), LOCATION_PATIENCE_MS, null) : Promise.resolve(null),
-  );
+  const position = useLoadedOnce(() => (hasHospitalList ? comfortPosition() : Promise.resolve(null)));
   const showHospitalsSection = hasHospitalList || (storageAnsweredOrWaitOver && preferences.savedClinic !== null);
 
   return (
@@ -104,6 +109,30 @@ export function ComfortMode() {
       )}
     </main>
   );
+}
+
+/**
+ * Where she is, for sorting hospitals. Her permission is settled first — a
+ * fast lookup that never prompts — so a denial is honoured even when a
+ * granted read would be slow. A fresh position is then read within the
+ * patience; a slower one is still remembered for next time, but the order
+ * shown now never moves. When she has not granted, or the browser cannot
+ * say, the place remembered from setup sorts the hospitals instead of any
+ * read that could prompt her now.
+ */
+async function comfortPosition(): Promise<Position | null> {
+  const remembered = loadLastKnownPosition();
+  const permission = await withPatience(locationPermission(), LOCATION_PATIENCE_MS, "unknown" as const);
+  if (permission === "denied") return null;
+  if (permission === "granted") {
+    const fresh = positionIfAllowed();
+    void fresh.then((position) => {
+      if (position) void rememberPosition(position);
+    });
+    const position = await withPatience(fresh, LOCATION_PATIENCE_MS, null);
+    if (position) return position;
+  }
+  return remembered;
 }
 
 /**

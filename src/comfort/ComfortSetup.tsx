@@ -3,7 +3,7 @@ import { useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { shipped } from "../content/content.ts";
 import { askForPosition } from "../location/location.ts";
-import { saveClinic } from "./preferences.ts";
+import { forgetLastKnownPosition, rememberPosition, saveClinic } from "./preferences.ts";
 
 type LocationState = "not-asked" | "allowed" | "refused";
 
@@ -24,7 +24,13 @@ export function ComfortSetup() {
   const [phoneInvalid, setPhoneInvalid] = useState(false);
 
   const allowLocation = async () => {
-    setLocation((await askForPosition()) ? "allowed" : "refused");
+    const position = await askForPosition();
+    // Remembered on this phone only, so Comfort Mode can still sort by
+    // distance on browsers that forget the grant between visits. Refusing
+    // forgets any place remembered earlier, so it cannot be undone later.
+    if (position) await rememberPosition(position);
+    else await forgetLastKnownPosition();
+    setLocation(position ? "allowed" : "refused");
   };
 
   const onSaveClinic = async (event: SubmitEvent<HTMLFormElement>) => {

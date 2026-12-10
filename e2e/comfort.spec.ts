@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 
 interface Manifest {
@@ -137,6 +137,63 @@ test("once she allowed location in setup, the nearest hospitals come first", asy
   await context.setGeolocation({ latitude: 9.043, longitude: 7.53 }); // Asokoro
   await page.reload();
   await expect(hospitalNames(page).first()).toContainText("Placeholder Hospital Asokoro");
+});
+
+/** Allows location in setup, at Kubwa, as she would when calm. */
+async function allowLocationAtKubwa(page: Page, context: BrowserContext): Promise<() => Promise<number>> {
+  const locationRequests = await countLocationRequests(page);
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 9.155, longitude: 7.325 }); // Kubwa
+  await page.goto("/comfort/setup");
+  await page.getByRole("button", { name: "Allow location" }).click();
+  await expect(page.getByText("Location allowed")).toBeVisible();
+  return locationRequests;
+}
+
+test("when the browser forgets she allowed location, Comfort Mode still sorts by the place from setup, without asking again", async ({ page, context }) => {
+  // On iPhone Safari the grant can lapse back to "prompt" between visits.
+  // Reading the position then would prompt her mid-crisis, so Comfort Mode
+  // must sort by the position she allowed in setup — and not read at all.
+  const locationRequests = await allowLocationAtKubwa(page, context);
+
+  await context.clearPermissions();
+  await context.setGeolocation({ latitude: 9.043, longitude: 7.53 }); // Asokoro, if it were asked now
+
+  await page.goto("/comfort");
+  await expect(hospitalNames(page).first()).toContainText("Placeholder Hospital Kubwa");
+  await expect(page.getByText("Not sorted by distance.")).toHaveCount(0);
+  expect(await locationRequests()).toBe(0);
+});
+
+test("on a browser with no Permissions API, Comfort Mode still sorts by the place from setup, without asking again", async ({ page, context }) => {
+  // Safari before 16 has no navigator.permissions to ask, so Comfort Mode
+  // cannot tell whether she allowed location; the remembered place is used
+  // and the position is never read.
+  const locationRequests = await allowLocationAtKubwa(page, context);
+
+  await page.addInitScript(() => {
+    Object.defineProperty(window.navigator, "permissions", { value: undefined, configurable: true });
+  });
+  await context.setGeolocation({ latitude: 9.043, longitude: 7.53 }); // Asokoro, if it were asked now
+
+  await page.goto("/comfort");
+  await expect(hospitalNames(page).first()).toContainText("Placeholder Hospital Kubwa");
+  await expect(page.getByText("Not sorted by distance.")).toHaveCount(0);
+  expect(await locationRequests()).toBe(0);
+});
+
+test("when she refuses location in setup, the remembered place is forgotten", async ({ page, context }) => {
+  const locationRequests = await allowLocationAtKubwa(page, context);
+
+  await context.clearPermissions();
+  await page.goto("/comfort/setup");
+  await page.getByRole("button", { name: "Allow location" }).click();
+  await expect(page.getByText("Location is off. Comfort Mode will still list every hospital.")).toBeVisible();
+
+  await page.goto("/comfort");
+  await expect(page.getByText("Not sorted by distance.")).toBeVisible();
+  await expect(hospitalNames(page).first()).toContainText("Placeholder Hospital Garki");
+  expect(await locationRequests()).toBe(0);
 });
 
 test("a late location answer never reorders the hospitals she is looking at", async ({ page, context }) => {
