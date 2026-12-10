@@ -34,6 +34,25 @@ describe("Content sign-off (ADR-0002)", () => {
     expect(shippable(items, { allowPlaceholders: true }).map((item) => item.id)).toEqual(["heat", "breathing"]);
   });
 
+  it("ships the five pain-relief cards signed off for version 1 (#35)", () => {
+    const production = shippable(bundled.painRelief, { allowPlaceholders: false });
+
+    expect(production.map((item) => item.id)).toEqual(["heat", "positions", "breathing", "movement", "food"]);
+    for (const item of production) {
+      expect(item.version).toBe(1);
+      expect(item.signOff).toEqual({ status: "signed-off", by: "Dr James Smith", on: "2026-12-10", version: 1 });
+    }
+  });
+
+  it("still leaves the other Comfort Mode content out of a production build", () => {
+    const productionBuild = { allowPlaceholders: false };
+
+    expect(shippable(bundled.redFlags, productionBuild)).toEqual([]);
+    expect(shippable(bundled.hospitals, productionBuild)).toEqual([]);
+    expect(shippable([bundled.breathingGuide], productionBuild)).toEqual([]);
+    expect(shippable([bundled.hydration], productionBuild)).toEqual([]);
+  });
+
   it("every bundled Comfort Mode item carries a sign-off marker", () => {
     const all = [
       ...bundled.painRelief,
