@@ -1,7 +1,7 @@
 import type { Channel } from "../circle/links.ts";
-import { messageLink } from "../circle/links.ts";
+import { groupSmsLink, messageLink } from "../circle/links.ts";
 import type { NigerianMobile } from "../circle/phone.ts";
-import { messageText, type MessageKind, type Wording } from "../circle/wording.ts";
+import { defaultWording, messageText, type MessageKind, type Wording } from "../circle/wording.ts";
 import type { Position } from "../location/location.ts";
 
 /**
@@ -12,15 +12,28 @@ import type { Position } from "../location/location.ts";
  * that Circle Member's own channel — except offline, when everything goes by
  * SMS on her airtime and no message carries an "On it" link.
  *
- * The Medical Help Request (issue #13) is not one of these kinds yet: it
- * opens one group SMS to every Circle Member, which this per-recipient
- * composer must not be mistaken for.
+ * The Medical Help Request (issue #13) is not one of these everyday kinds:
+ * it opens one group SMS to every Circle Member (below), whatever each
+ * member's own channel, and is recorded under its own kind. It is the most
+ * serious kind of Support Request (GLOSSARY): it goes to everyone at once
+ * and carries her location unless she turns that off.
  */
 export const SUPPORT_REQUEST_KINDS = ["call-me", "check-on-me", "bring-food", "bring-pads"] as const;
 export type SupportRequestKind = (typeof SUPPORT_REQUEST_KINDS)[number];
 
 export function isSupportRequestKind(kind: string): kind is SupportRequestKind {
   return (SUPPORT_REQUEST_KINDS as readonly string[]).includes(kind);
+}
+
+/** The Medical Help Request kind (issue #13): recorded like the everyday kinds, but never one she chooses per Circle Member. */
+export const MEDICAL_HELP_KIND = "medical-help" as const;
+export type MedicalHelpKind = typeof MEDICAL_HELP_KIND;
+
+/** Every kind a stored Support Request record can carry: the everyday kinds, plus a Medical Help Request. */
+export type RecordedSupportRequestKind = SupportRequestKind | MedicalHelpKind;
+
+export function isRecordedSupportRequestKind(kind: string): kind is RecordedSupportRequestKind {
+  return isSupportRequestKind(kind) || kind === MEDICAL_HELP_KIND;
 }
 
 /** Someone a Support Request can go to: the parts of a Circle Member the composer needs. */
@@ -66,4 +79,48 @@ export function composeSupportRequestLinks(input: ComposeSupportRequest): Compos
     const channel: Channel = input.online ? recipient.channel : "sms";
     return { recipientId: recipient.id, text, link: messageLink({ phone: recipient.phone, channel }, text) };
   });
+}
+
+export interface ComposeMedicalHelpRequest {
+  /** Every Circle Member: a Medical Help Request goes to all of them at once. */
+  recipients: readonly SupportRequestRecipient[];
+  /** Her location, attached by default; null or omitted when she turned it off (or none is known). */
+  location?: Position | null;
+  /** The "On it" link for an online request. Never included offline. */
+  onItLink?: string | null;
+}
+
+export interface ComposedMedicalHelpRequest {
+  recipientIds: string[];
+  /** The one message as it will arrive, before link encoding. */
+  text: string;
+  /** The single group `sms:` link for Dispatch to open. */
+  link: string;
+}
+
+/**
+ * A Medical Help Request: ONE group SMS to every Circle Member, so she taps
+ * Send once and everyone knows (ADR-0008). SMS always — it uses her airtime
+ * and works without data — so each member's own channel plays no part here.
+ *
+ * One message cannot carry a different wording per person, so the group
+ * takes the usual medical-help wording, not any one member's own (issue
+ * #48, still open). The lines after it are the same ones an everyday
+ * request carries: her map link when her location is attached, then the
+ * "On it" link when she is online. Null when there is no one to send to.
+ */
+export function composeMedicalHelpRequest(input: ComposeMedicalHelpRequest): ComposedMedicalHelpRequest | null {
+  if (input.recipients.length === 0) return null;
+  const lines = [defaultWording(MEDICAL_HELP_KIND, null)];
+  if (input.location) lines.push(mapLink(input.location));
+  if (input.onItLink) lines.push(input.onItLink);
+  const text = lines.join("\n");
+  return {
+    recipientIds: input.recipients.map((recipient) => recipient.id),
+    text,
+    link: groupSmsLink(
+      input.recipients.map((recipient) => recipient.phone),
+      text,
+    ),
+  };
 }

@@ -1,19 +1,23 @@
 import { liveQuery } from "dexie";
 import { useEffect, useState } from "react";
-import { messageText } from "../circle/wording.ts";
+import { defaultWording, messageText } from "../circle/wording.ts";
 import type { Dispatch } from "../dispatch/dispatch.ts";
 import type { Position } from "../location/location.ts";
 import { db } from "../store/db.ts";
 import { localChanges } from "../store/localChanges.ts";
 import {
+  MEDICAL_HELP_KIND,
+  composeMedicalHelpRequest,
   composeSupportRequestLinks,
+  type ComposedMedicalHelpRequest,
   type ComposedSupportRequest,
+  type RecordedSupportRequestKind,
   type SupportRequestKind,
   type SupportRequestRecipient,
 } from "./composer.ts";
 
 /**
- * Her recent Support Requests on this phone (issue #11), and sending one.
+ * Her recent Support Requests on this phone (issues #11 and #13), and sending one.
  * The record is written here first — so it counts towards the kinds she uses
  * most, and survives leaving the app to send — and, when it was made offline
  * (or the server could not be reached), queued in the outbox for
@@ -29,7 +33,7 @@ import {
 export interface SupportRequestRecord {
   /** Made on the phone that sent it, so it is the same on every phone. */
   id: string;
-  kind: SupportRequestKind;
+  kind: RecordedSupportRequestKind;
   recipientMemberIds: string[];
   /** Whether the message carried a map link to her location. */
   locationAttached: boolean;
@@ -46,7 +50,7 @@ export interface SupportRequestRecord {
 /** A Support Request before the server has had its say: what registration takes. */
 export interface NewSupportRequest {
   id: string;
-  kind: SupportRequestKind;
+  kind: RecordedSupportRequestKind;
   recipientMemberIds: string[];
   locationAttached: boolean;
   createdOffline: boolean;
@@ -54,8 +58,10 @@ export interface NewSupportRequest {
    * The message text as sent (without its link and location lines), kept on
    * the server so the public Acknowledgement page can show the Circle
    * Member the discreet request she asked for (issue #12). It is the text
-   * for the first recipient; Comfort Mode sends to one Circle Member at a
-   * time. Never stored on this phone's record, and never sent for an
+   * for the first recipient; Comfort Mode sends an everyday request to one
+   * Circle Member at a time. A Medical Help Request (issue #13) carries the
+   * one group wording instead: one message cannot carry different wording
+   * per person. Never stored on this phone's record, and never sent for an
    * offline request, which has no page to show it on.
    */
   requestText: string;
@@ -112,8 +118,8 @@ export async function loadSupportRequests(): Promise<SupportRequestRecord[]> {
 }
 
 /** How often she has used each kind, from the records on this phone. */
-export function supportRequestUses(records: readonly SupportRequestRecord[]): Map<SupportRequestKind, number> {
-  const uses = new Map<SupportRequestKind, number>();
+export function supportRequestUses(records: readonly SupportRequestRecord[]): Map<RecordedSupportRequestKind, number> {
+  const uses = new Map<RecordedSupportRequestKind, number>();
   for (const record of records) uses.set(record.kind, (uses.get(record.kind) ?? 0) + 1);
   return uses;
 }
@@ -131,10 +137,38 @@ export function useSupportRequestRecords(): SupportRequestRecord[] | undefined {
   return records;
 }
 
-export async function sendSupportRequest(
-  input: SendSupportRequestInput,
+export interface SendMedicalHelpRequestInput {
+  /** Every Circle Member: a Medical Help Request goes to all of them at once. */
+  recipients: readonly SupportRequestRecipient[];
+  /** Her "attach my location" choice for this send; on by default in Comfort Mode (issue #13). */
+  attachLocation: boolean;
+  /** Where she is, when she has one to attach. */
+  position: Position | null;
+  /** Whether she has data right now. The group SMS goes out either way. */
+  online: boolean;
+}
+
+/**
+ * The one record-and-leave path every Support Request takes (issues #11 and
+ * #13): write the record here first — queued in the outbox when she made it
+ * offline, so it syncs when she is back online — register it on the server
+ * first when she is online (which returns the "On it" token), compose with
+ * the parts that path decides, then copy each message to the clipboard as a
+ * silent backup and open it through Dispatch. `compose` is the only part
+ * that differs by kind: per-recipient links for an everyday request, one
+ * group SMS for a Medical Help Request.
+ */
+async function recordAndDispatch<M extends { text: string; link: string }>(
+  input: {
+    kind: RecordedSupportRequestKind;
+    recipients: readonly SupportRequestRecipient[];
+    attachLocation: boolean;
+    position: Position | null;
+    online: boolean;
+  },
   deps: SendSupportRequestDeps,
-): Promise<{ record: SupportRequestRecord; links: ComposedSupportRequest[] }> {
+  compose: (parts: { location: Position | null; onItLink: string | null }) => readonly M[],
+): Promise<{ record: SupportRequestRecord; messages: readonly M[] }> {
   if (input.recipients.length === 0) throw new Error("A Support Request needs someone to send it to");
   const firstRecipient = input.recipients[0];
   if (!firstRecipient) throw new Error("A Support Request needs someone to send it to");
@@ -145,7 +179,7 @@ export async function sendSupportRequest(
     recipientMemberIds: input.recipients.map((recipient) => recipient.id),
     locationAttached: attached,
     createdOffline: true,
-    requestText: messageText(input.kind, firstRecipient),
+    requestText: input.kind === MEDICAL_HELP_KIND ? defaultWording(MEDICAL_HELP_KIND, null) : messageText(input.kind, firstRecipient),
     createdAt: deps.now.toISOString(),
   };
 
@@ -174,10 +208,7 @@ export async function sendSupportRequest(
     expiresAt: token === null ? null : expiresAt,
     createdAt: request.createdAt,
   };
-  const links = composeSupportRequestLinks({
-    kind: input.kind,
-    recipients: input.recipients,
-    online: token !== null,
+  const messages = compose({
     location: attached ? input.position : null,
     onItLink: token === null ? null : `${deps.origin}/on-it/${token}`,
   });
@@ -189,7 +220,7 @@ export async function sendSupportRequest(
   localChanges.dispatchEvent(new Event("change"));
 
   const copyText = deps.copyText ?? copyTextToClipboard;
-  for (const composed of links) {
+  for (const composed of messages) {
     try {
       await copyText(composed.text);
     } catch {
@@ -197,5 +228,40 @@ export async function sendSupportRequest(
     }
     deps.dispatch.open(composed.link);
   }
-  return { record, links };
+  return { record, messages };
+}
+
+export async function sendSupportRequest(
+  input: SendSupportRequestInput,
+  deps: SendSupportRequestDeps,
+): Promise<{ record: SupportRequestRecord; links: ComposedSupportRequest[] }> {
+  const { record, messages } = await recordAndDispatch(input, deps, ({ location, onItLink }) =>
+    composeSupportRequestLinks({
+      kind: input.kind,
+      recipients: input.recipients,
+      online: onItLink !== null,
+      location,
+      onItLink,
+    }));
+  return { record, links: [...messages] };
+}
+
+/**
+ * Sending a Medical Help Request (issue #13): the same record path as an
+ * everyday request, with the one group SMS the composer builds for it. It
+ * goes out by SMS whether she is online or not — online only decides
+ * whether the message also carries an "On it" link and the record is
+ * already on the server, or the record queues and syncs later.
+ */
+export async function sendMedicalHelpRequest(
+  input: SendMedicalHelpRequestInput,
+  deps: SendSupportRequestDeps,
+): Promise<{ record: SupportRequestRecord; composed: ComposedMedicalHelpRequest }> {
+  const { record, messages } = await recordAndDispatch({ ...input, kind: MEDICAL_HELP_KIND }, deps, ({ location, onItLink }) => {
+    const composed = composeMedicalHelpRequest({ recipients: input.recipients, location, onItLink });
+    return composed ? [composed] : [];
+  });
+  const [composed] = messages;
+  if (!composed) throw new Error("A Support Request needs someone to send it to");
+  return { record, composed };
 }

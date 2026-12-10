@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createRecordingDispatch } from "../dispatch/dispatch.ts";
-import { messageLink } from "./links.ts";
+import { groupSmsLink, messageLink } from "./links.ts";
 
 describe("messageLink: how a message to a Circle Member leaves her phone (ADR-0008)", () => {
   it("opens WhatsApp to her number with the message filled in", () => {
@@ -17,6 +17,21 @@ describe("messageLink: how a message to a Circle Member leaves her phone (ADR-00
 
   it("keeps line breaks", () => {
     expect(messageLink({ phone: "+2348031234567", channel: "sms" }, "One\nTwo")).toBe("sms:+2348031234567?body=One%0ATwo");
+  });
+
+  it("opens the SMS app to every number at once, comma-separated as the device test confirmed, with the message filled in", () => {
+    expect(groupSmsLink(["+2347031234567", "+2348031234567"], "I need medical help.")).toBe(
+      "sms:+2347031234567,+2348031234567?body=I%20need%20medical%20help.",
+    );
+  });
+
+  it("builds a group SMS link Dispatch accepts", () => {
+    const { dispatch, opened } = createRecordingDispatch();
+    const link = groupSmsLink(["+2349012345678"], "Check on me?");
+
+    dispatch.open(link);
+
+    expect(opened).toEqual([link]);
   });
 
   it.each(["whatsapp", "sms"] as const)("builds a %s link Dispatch accepts", (channel) => {

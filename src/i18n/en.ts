@@ -202,6 +202,16 @@ export const en = {
     noSomeoneElse: "Add someone else to your Support Circle, and you can send this request to them from here.",
     attachLocation: "Attach my location",
     noOneYet: "Add someone to your Support Circle, and you can ask them for help from here.",
+    medicalHelpHeading: "Get medical help",
+    medicalHelpHint: "One SMS to everyone in your Support Circle. It goes from your phone, so it works without data.",
+    medicalLocation: "Include my location",
+    medicalHelpSent: "Your Medical Help Request is ready in your messages. Tap Send there, then share your live location below.",
+    liveLocationHeading: "Share live location on WhatsApp",
+    liveLocationWhy: "Open WhatsApp with one Circle Member and share your live location there, so they can follow you.",
+    liveLocationWith: "Share live location on WhatsApp with {{name}}",
+    // Sent from her phone to a Circle Member. Never mention periods (spec, story 53).
+    liveLocationMessage: "I need medical help. I'll share my live location here so you can follow me. Please call me.",
+    medicalHospitalsBelow: "The nearest hospitals are listed below.",
   },
   setup: {
     title: "Set up Comfort Mode",
