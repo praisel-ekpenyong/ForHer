@@ -278,17 +278,36 @@ pause "Press Enter once you are signed in to that Gmail account in the browser."
 open_url "https://myaccount.google.com/signinoptions/twosv"
 step "Turn on 2-Step Verification for this account (Google needs it for app passwords)."
 pause "Press Enter when 2-Step Verification is on."
+GMAIL_READY=true
 open_url "https://myaccount.google.com/apppasswords"
-step "Create an app password named: supabase"
-step "Google shows 16 letters once. Keep the page open: you paste them into Supabase in stage 5."
-note "The app password never goes through this wizard."
-GMAIL_ADDRESS=""
-until [[ "$GMAIL_ADDRESS" =~ ^[^@[:space:]]+@(gmail|googlemail)\.com$ ]]; do
-  [[ -n "$GMAIL_ADDRESS" ]] && warn "That isn't a Gmail address. Try again."
-  ask GMAIL_ADDRESS "The Gmail address:"
-  GMAIL_ADDRESS="${GMAIL_ADDRESS//[[:space:]]/}"
+until confirm "Does that page let you create an app password?"; do
+  warn "Google hides app passwords (\"not available for your account\") when:"
+  note "  - 2-Step Verification uses only a passkey or security key. Add a phone as a"
+  note "    second step too (Google prompt, text message) or an authenticator app."
+  note "  - the account belongs to work or school. Use a personal Gmail account."
+  note "  - Advanced Protection is on. Use another Gmail account."
+  note "  Also clear any warning Google shows on the account (a badge on your picture)."
+  open_url "https://myaccount.google.com/security"
+  if ! confirm "Fixed? Open the app passwords page again?"; then
+    GMAIL_READY=false
+    SKIPPED+=("sign-in codes for every User: get a Gmail app password, then run this wizard again")
+    warn "Carrying on without Gmail: production sign-up will reach your Supabase team only."
+    break
+  fi
+  open_url "https://myaccount.google.com/apppasswords"
 done
-write_env GMAIL_ADDRESS "$GMAIL_ADDRESS"
+if [[ "$GMAIL_READY" == true ]]; then
+  step "Create an app password named: supabase"
+  step "Google shows 16 letters once. Keep the page open: you paste them into Supabase in stage 5."
+  note "The app password never goes through this wizard."
+  GMAIL_ADDRESS=""
+  until [[ "$GMAIL_ADDRESS" =~ ^[^@[:space:]]+@(gmail|googlemail)\.com$ ]]; do
+    [[ -n "$GMAIL_ADDRESS" ]] && warn "That isn't a Gmail address. Try again."
+    ask GMAIL_ADDRESS "The Gmail address:"
+    GMAIL_ADDRESS="${GMAIL_ADDRESS//[[:space:]]/}"
+  done
+  write_env GMAIL_ADDRESS "$GMAIL_ADDRESS"
+fi
 pause
 
 # ── 3 ─────────────────────────────────────────────────────────────────────
@@ -346,16 +365,21 @@ pause
 
 # ── 5 ─────────────────────────────────────────────────────────────────────
 stage "Supabase: send sign-in codes through Gmail"
-open_url "https://supabase.com/dashboard/project/$REF/auth/smtp"
-note "If that page moved, find SMTP under Authentication → Emails in the left menu."
-step "Turn on 'Enable custom SMTP'."
-step "Sender email: $GMAIL_ADDRESS"
-step "Sender name: ForHer"
-step "Host: smtp.gmail.com    Port: 587"
-step "Username: $GMAIL_ADDRESS"
-step "Password: the 16-letter app password from stage 2 (without spaces)."
-step "Leave the other fields as they are, and save."
-pause "Press Enter once it is saved."
+if [[ "$GMAIL_READY" != true ]]; then
+  warn "Skipped: there is no Gmail app password yet (stage 2)."
+  note "Until there is, Supabase emails codes only to members of your Supabase team, 2 an hour."
+else
+  open_url "https://supabase.com/dashboard/project/$REF/auth/smtp"
+  note "If that page moved, find SMTP under Authentication → Emails in the left menu."
+  step "Turn on 'Enable custom SMTP'."
+  step "Sender email: $GMAIL_ADDRESS"
+  step "Sender name: ForHer"
+  step "Host: smtp.gmail.com    Port: 587"
+  step "Username: $GMAIL_ADDRESS"
+  step "Password: the 16-letter app password from stage 2 (without spaces)."
+  step "Leave the other fields as they are, and save."
+fi
+pause
 
 # ── 6 ─────────────────────────────────────────────────────────────────────
 stage "Supabase: the sign-in code email and the app's address"
@@ -407,8 +431,12 @@ else
     printf '  %s✓ Deploy passed%s\n' "$GREEN" "$RESET"
     open_url "$PRODUCTION_URL"
     step "On the home screen, tap 'Create your account'."
-    step "Use an email address that is NOT on your Supabase team, so this proves Gmail sends to anyone."
-    step "The code email should come from $GMAIL_ADDRESS. Check its spam folder too."
+    if [[ "$GMAIL_READY" == true ]]; then
+      step "Use an email address that is NOT on your Supabase team, so this proves Gmail sends to anyone."
+      step "The code email should come from $GMAIL_ADDRESS. Check its spam folder too."
+    else
+      step "Use the email address of your Supabase account: without Gmail, codes reach only your team."
+    fi
     note "Wait a few seconds and reload if 'Create your account' doesn't show at first (an older version may be cached)."
     if ! confirm "Did the code arrive, and did signing up work?"; then
       SKIPPED+=("sign-up on production: check Authentication → Logs in the Supabase dashboard, and the SMTP settings from stage 5")
