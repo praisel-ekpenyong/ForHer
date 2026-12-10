@@ -141,7 +141,7 @@ export const en = {
     intro: "The people you can call on when you're not feeling well. They don't need ForHer: you send them messages from your own phone.",
     empty: "No one in your Support Circle yet.",
     add: "Add someone",
-    atLimit: "Your Support Circle has {{count}} people, the most a free Support Circle holds.",
+    atLimit: "A free Support Circle holds up to {{count}} people.",
     channels: { whatsapp: "WhatsApp", sms: "SMS" },
     change: "Change",
     remove: "Remove",
