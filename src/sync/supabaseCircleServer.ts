@@ -4,7 +4,7 @@ import { CHANNELS } from "../circle/links.ts";
 import { nigerianMobile } from "../circle/phone.ts";
 import { isMessageKind, type Wording } from "../circle/wording.ts";
 import type { CircleServer, ServerCircleMember } from "./circleSync.ts";
-import { PULL_OVERLAP_MS } from "./supabaseServer.ts";
+import { PULL_OVERLAP_MS, userIdToSync } from "./supabaseServer.ts";
 
 const Row = z.object({
   id: z.string(),
@@ -41,10 +41,7 @@ function fromRow(row: Row): ServerCircleMember {
  * edit and holds no details for a removed Circle Member.
  */
 export const supabaseCircleServer: CircleServer = {
-  async userId() {
-    const { data } = await backend().auth.getSession();
-    return data.session?.user.id ?? null;
-  },
+  userId: userIdToSync,
 
   async push(members) {
     const rows = members.map(({ id, details, updatedAt }) => ({

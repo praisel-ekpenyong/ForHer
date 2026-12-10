@@ -69,7 +69,7 @@ export function AccountSettings() {
       {signedIn && loadFailed && <p role="alert">{t("account.settings.loadFailed")}</p>}
 
       {signedIn && profile === null && (
-        <Link to="/signin" className={quietButton}>{t("account.continue")}</Link>
+        <Link to="/finish" className={quietButton}>{t("home.finishAccount")}</Link>
       )}
 
       {signedIn && profile && (

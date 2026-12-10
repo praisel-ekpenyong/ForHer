@@ -1,26 +1,36 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useRef, useState, type ReactNode, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { useClock } from "../app/services.tsx";
 import { backendConfigured } from "../backend/backend.ts";
 import {
   completeSignup,
+  deleteUnfinishedAccountAndSignOut,
   loadProfile,
   sendSignInCode,
-  signOut,
+  signedInOnThisPhone,
   verifySignInCode,
   type Failure,
 } from "./account.ts";
 import { EARLIEST_BIRTH_DATE, ageCheck, todayInNigeria } from "./age.ts";
 import { DISPLAY_NAME_MAX, displayNameFrom } from "./displayName.ts";
+import { arriveFromGoogle, googleOffered, leaveForGoogle } from "./google.ts";
 
-type Step = "age" | "under-18" | "consent" | "name" | "email" | "code" | "already-signed-up";
+type Step = "age" | "under-18" | "consent" | "name" | "email" | "code" | "already-signed-up" | "resume";
 
 /**
- * Signing up asks her age first, so nothing about someone under 18 ever
- * leaves the phone. Signing in starts with her email; if she never finished
- * signing up, the same age, consent and name steps follow.
+ * Signing up asks her age first, so an emailed code never creates an account
+ * for someone under 18. Signing in starts with her email; if she never
+ * finished signing up, the same age, consent and name steps follow.
+ *
+ * On the email step she can continue with Google instead (issue #4). Google
+ * creates the account before ForHer can act, even for someone signing in, so
+ * an under-18 turned away afterwards has it deleted.
+ *
+ * She can also arrive already signed in: back from Google ("googleReturn"),
+ * or later to finish signing up ("finish"). Both carry on from where the code
+ * step would.
  */
 const STEPS = {
   signUp: ["age", "consent", "name", "email", "code"],
@@ -29,7 +39,7 @@ const STEPS = {
   signIn: ["email", "code", "age", "consent", "name"],
 } as const satisfies Record<string, readonly Step[]>;
 
-export type OnboardingMode = keyof typeof STEPS;
+export type OnboardingEntry = keyof typeof STEPS | "googleReturn" | "finish";
 
 const Email = z.email();
 const CODE_PATTERN = "[0-9]{6}";
@@ -44,13 +54,14 @@ function formText(event: SubmitEvent<HTMLFormElement>, name: string): string {
   return typeof value === "string" ? value : "";
 }
 
-export function Onboarding(props: { mode: OnboardingMode }) {
+export function Onboarding(props: { entry: OnboardingEntry }) {
   const { t } = useTranslation();
   const clock = useClock();
   const navigate = useNavigate();
-  const steps: readonly Step[] = STEPS[props.mode];
-  const newAccount = props.mode === "signUp";
-  const [step, setStep] = useState<Step>(steps[0] ?? "email");
+  const newAccount = props.entry === "signUp";
+  const arriving = props.entry === "googleReturn" || props.entry === "finish";
+  const steps: readonly Step[] = STEPS[newAccount ? "signUp" : "signIn"];
+  const [step, setStep] = useState<Step>(arriving ? "resume" : (steps[0] ?? "email"));
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
@@ -59,7 +70,9 @@ export function Onboarding(props: { mode: OnboardingMode }) {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
   const [resent, setResent] = useState(false);
-  const [turnedAwayAfterSignIn, setTurnedAwayAfterSignIn] = useState(false);
+  const [retryGoogleFrom, setRetryGoogleFrom] = useState<"/signup" | "/signin">("/signin");
+  // After signing in, what became of her account when she was turned away.
+  const [accountAfterTurnAway, setAccountAfterTurnAway] = useState<"deleted" | "kept" | null>(null);
   // Set once a save of her Profile may have reached the server, even if the
   // answer was lost. A retry that then finds a Profile is that save landing.
   const saveMayHaveLanded = useRef(false);
@@ -73,9 +86,9 @@ export function Onboarding(props: { mode: OnboardingMode }) {
   const after = (current: Step): Step | undefined => steps[steps.indexOf(current) + 1];
 
   /** Runs one server call, showing "One moment…" and any failure. */
-  const attempt = async <T extends { ok: true }>(
-    call: () => Promise<T | { ok: false; failure: Failure }>,
-  ): Promise<T | { ok: false; failure: Failure }> => {
+  const attempt = async <T extends { ok: true } | { ok: false; failure: Failure }>(
+    call: () => Promise<T>,
+  ): Promise<T | { ok: false; failure: "offline" }> => {
     setBusy(true);
     setFailure(null);
     try {
@@ -90,12 +103,19 @@ export function Onboarding(props: { mode: OnboardingMode }) {
     }
   };
 
-  /** Nothing she typed is kept. If she signed in first, sign her out too. */
-  const turnAway = (afterSignIn: boolean) => {
+  /**
+   * Nothing she typed is kept. If she signed in first, her account is
+   * deleted (it has no Profile yet) and she is signed out.
+   */
+  const turnAway = async (afterSignIn: boolean) => {
     setDateOfBirth("");
+    setDisplayName("");
     if (afterSignIn) {
-      void signOut();
-      setTurnedAwayAfterSignIn(true);
+      setBusy(true);
+      const deleted = await deleteUnfinishedAccountAndSignOut();
+      setBusy(false);
+      setSignedIn(false);
+      setAccountAfterTurnAway(deleted ? "deleted" : "kept");
     }
     show("under-18");
   };
@@ -118,7 +138,7 @@ export function Onboarding(props: { mode: OnboardingMode }) {
       show("age");
       setInvalid(true);
     } else if (saved.failure === "under-18") {
-      turnAway(true);
+      await turnAway(true);
     } else {
       saveMayHaveLanded.current = true;
     }
@@ -143,7 +163,7 @@ export function Onboarding(props: { mode: OnboardingMode }) {
       return;
     }
     if (check === "under-18") {
-      turnAway(signedIn);
+      void turnAway(signedIn);
       return;
     }
     setDateOfBirth(typed);
@@ -192,12 +212,21 @@ export function Onboarding(props: { mode: OnboardingMode }) {
       if (!(await attempt(() => verifySignInCode(email, code))).ok) return;
       setSignedIn(true);
     }
+    await finishOrContinue();
+  };
 
-    if (props.mode === "signUp") {
-      await finish({ displayName, dateOfBirth });
-      return;
-    }
+  /** Saves her answers if she has given them, otherwise carries on as signing in. */
+  const finishOrContinue = async (answers = { displayName, dateOfBirth }) => {
+    if (answers.displayName && answers.dateOfBirth) await finish(answers);
+    else await continueSignedIn();
+  };
+
+  /** Signed in without signing up on this tab: home if she has a Profile, otherwise the remaining steps. */
+  const continueSignedIn = async () => {
+    setBusy(true);
+    setFailure(null);
     const profile = await loadProfile();
+    setBusy(false);
     if (profile) {
       await navigate({ to: "/" });
     } else if (profile === null) {
@@ -207,12 +236,48 @@ export function Onboarding(props: { mode: OnboardingMode }) {
     }
   };
 
+  const onGoogle = async () => {
+    await attempt(() => leaveForGoogle(newAccount ? { dateOfBirth, displayName } : null));
+  };
+
+  /** Arrived signed in, or back from Google: carry on as after the code step. */
+  const onArrive = async () => {
+    if (props.entry === "finish") {
+      if (!(await signedInOnThisPhone())) {
+        await navigate({ to: "/signin" });
+        return;
+      }
+      setSignedIn(true);
+      await continueSignedIn();
+      return;
+    }
+    const arrival = await attempt(arriveFromGoogle);
+    if (!arrival.ok) {
+      if ("signingUp" in arrival && arrival.signingUp) setRetryGoogleFrom("/signup");
+      return;
+    }
+    setSignedIn(true);
+    const answers = arrival.answers ?? { dateOfBirth: "", displayName: "" };
+    setDateOfBirth(answers.dateOfBirth);
+    setDisplayName(answers.displayName);
+    await finishOrContinue(answers);
+  };
+
+  // Runs once. A ref, so React running effects twice in development can't
+  // save her Profile twice.
+  const arrivalHandled = useRef(false);
+  useEffect(() => {
+    if (!arriving || !backendConfigured || arrivalHandled.current) return;
+    arrivalHandled.current = true;
+    void onArrive();
+  });
+
   const onResend = async () => {
     setResent(false);
     if ((await attempt(() => sendSignInCode(email, { newAccount }))).ok) setResent(true);
   };
 
-  const title = props.mode === "signUp" ? t("account.signUpTitle") : t("account.signInTitle");
+  const title = newAccount ? t("account.signUpTitle") : t("account.signInTitle");
 
   if (!backendConfigured) {
     return (
@@ -224,6 +289,11 @@ export function Onboarding(props: { mode: OnboardingMode }) {
   }
 
   const failureNotice = failure && <p role="alert">{t(`account.failures.${failure}`)}</p>;
+  const underAgeBody = {
+    notSignedIn: t("account.underAge.body"),
+    deleted: t("account.underAge.bodyDeleted"),
+    kept: t("account.underAge.bodyKept"),
+  };
   const submit = (label: string) => (
     <button type="submit" disabled={busy} className={button}>
       {busy ? t("account.working") : label}
@@ -249,8 +319,8 @@ export function Onboarding(props: { mode: OnboardingMode }) {
       {step === "under-18" && (
         <section aria-labelledby="under-18" className="flex flex-col gap-3">
           <h2 id="under-18" className="text-2xl font-semibold">{t("account.underAge.heading")}</h2>
-          {/* After signing in, her email is already on the server: say so honestly. */}
-          <p>{turnedAwayAfterSignIn ? t("account.underAge.bodySignedIn") : t("account.underAge.body")}</p>
+          {/* After signing in, the server had her account: say what became of it. */}
+          <p>{underAgeBody[accountAfterTurnAway ?? "notSignedIn"]}</p>
           <p>{t("account.underAge.help")}</p>
           <Link to="/" className={quietButton}>{t("account.backHome")}</Link>
         </section>
@@ -283,14 +353,40 @@ export function Onboarding(props: { mode: OnboardingMode }) {
           {invalid && <p role="alert">{t("account.email.invalid")}</p>}
           {failureNotice}
           {submit(t("account.email.send"))}
+          {googleOffered && (
+            <>
+              <p className="text-center">{t("account.google.or")}</p>
+              <button type="button" disabled={busy} onClick={() => { void onGoogle(); }} className={quietButton}>
+                {t("account.google.continue")}
+              </button>
+            </>
+          )}
         </form>
+      )}
+
+      {step === "resume" && (
+        <section aria-labelledby="resume" className="flex flex-col gap-3">
+          <h2 id="resume" className="text-2xl font-semibold">{t("account.resuming")}</h2>
+          {busy && <p role="status">{t("account.working")}</p>}
+          {failureNotice}
+          {failure === "google-cancelled" && (
+            <Link to={retryGoogleFrom} className={quietButton}>{t("account.retry")}</Link>
+          )}
+          {failure && failure !== "google-cancelled" && (
+            // Signed in: retry only what failed. Not yet: the address still
+            // holds Google's answer, so load it again.
+            <button type="button" onClick={() => { if (signedIn) void finishOrContinue(); else window.location.reload(); }} className={quietButton}>
+              {t("account.retry")}
+            </button>
+          )}
+        </section>
       )}
 
       {step === "code" && signedIn && (
         <form onSubmit={(event) => { void onCode(event); }} className="flex flex-col gap-3">
           <h2 className="text-2xl font-semibold">{t("account.code.signedInHeading")}</h2>
           {failureNotice}
-          {submit(t("account.code.retry"))}
+          {submit(t("account.retry"))}
         </form>
       )}
 

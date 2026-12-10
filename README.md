@@ -34,10 +34,20 @@ Every PR gets an HTTPS preview on Cloudflare Pages. To set this up for the first
 scripts/setup-cloudflare-preview.sh
 ```
 
+## Hosted Supabase setup
+
+Deploying does not change the hosted project. By hand:
+
+1. Apply each new file in `supabase/migrations/`, in order, before merging the code that needs it.
+2. For Google sign-in: create ForHer's Google OAuth client, turn the Google provider on, and allow `<site>/auth/google` as a redirect URL.
+3. Then set the GitHub Actions variable `GOOGLE_SIGN_IN` to `true` and redeploy. Until then the app doesn't offer Google.
+4. Check with real accounts: an email-code account signed in with Google at the same address is the same account, and returning from Google works in the installed app.
+
 ## Test seams
 
 - **The app as she uses it**: Playwright drives the e2e build (`vite build --mode e2e`). Use the `seams` fixture in `e2e/fixtures.ts`.
 - **What main deploys**: tests in `e2e/production/` drive a plain production build (`dist-production-e2e/`), with no seams and no placeholder health content. Use them for what production must or mustn't contain.
 - **Dispatch and the clock**: `src/dispatch/dispatch.ts` is the only code that opens `sms:`, `tel:`, `wa.me` and map links; read time from `useClock()`, never `new Date()`. In the e2e build, `seams.openedLinks()` returns what Dispatch opened instead of leaving the app, and `seams.startAt(date)` sets the clock.
+- **Google sign-in**: the local stack has no Google. `e2e/support/google.ts` answers the app's trip to Google in the browser (`googleSignsIn`, `googleIsCancelled`) with a real local account's session, so everything after Google is real.
 - **ForHer Plus flags**: the e2e build has Plus unlocked, as in the pilot (`src/plus/features.ts`). `seams.lockPlus()` turns it off, so free-tier limits such as three Circle Members apply.
 - **Pure modules**: Vitest, next to the module (`*.test.ts`).

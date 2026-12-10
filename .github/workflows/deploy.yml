@@ -39,6 +39,9 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ github.event_name == 'push' && vars.SUPABASE_URL || '' }}
           VITE_SUPABASE_ANON_KEY: ${{ github.event_name == 'push' && vars.SUPABASE_ANON_KEY || '' }}
+          # Set the GOOGLE_SIGN_IN variable to "true" once the hosted project
+          # has Google turned on (README).
+          VITE_GOOGLE_SIGN_IN: ${{ vars.GOOGLE_SIGN_IN }}
           VITE_ALLOW_PLACEHOLDERS: ${{ github.event_name == 'pull_request' && 'true' || '' }}
       - id: pages
         uses: cloudflare/wrangler-action@v3

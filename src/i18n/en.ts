@@ -12,6 +12,7 @@ export const en = {
     createAccount: "Create your account",
     signIn: "I already have an account",
     yourAccount: "Your account",
+    finishAccount: "Finish creating your account",
     meals: "Food and essentials",
     circle: "Support Circle",
   },
@@ -22,6 +23,8 @@ export const en = {
     backHome: "Back to home",
     continue: "Continue",
     working: "One moment…",
+    retry: "Try again",
+    resuming: "Signing you in",
     age: {
       heading: "When were you born?",
       why: "ForHer is for women aged 18 and over. We keep only the year you were born.",
@@ -31,7 +34,8 @@ export const en = {
     underAge: {
       heading: "ForHer is for adults",
       body: "ForHer is made for women aged 18 and over, so you can't create an account yet. We haven't saved anything you typed.",
-      bodySignedIn: "ForHer is made for women aged 18 and over, so you can't use an account yet. We've signed you out on this phone and saved none of your answers. To have your email address removed too, ask ForHer support.",
+      bodyDeleted: "ForHer is made for women aged 18 and over, so you can't use an account yet. We've deleted the account, signed you out on this phone and saved none of your answers.",
+      bodyKept: "ForHer is made for women aged 18 and over, so you can't use an account yet. We've signed you out on this phone and saved none of your answers. To have the account removed too, ask ForHer support.",
       help: "If you are in pain or need help now, talk to a parent, carer, teacher or nurse you trust, or call 112 in an emergency.",
     },
     // Changing any of this wording? Update CONSENT_VERSION in src/account/consent.ts.
@@ -70,8 +74,11 @@ export const en = {
       resent: "We sent a new code.",
       resentSignIn: "If that email has a ForHer account, we sent it a new code.",
       signedInHeading: "You're signed in",
-      retry: "Try again",
       changeEmail: "Use a different email",
+    },
+    google: {
+      or: "or",
+      continue: "Continue with Google",
     },
     alreadySignedUp: {
       heading: "You already have a ForHer account",
@@ -84,6 +91,7 @@ export const en = {
       "too-many-tries": "Too many tries. Wait a few minutes and try again.",
       "under-18": "ForHer is for women aged 18 and over.",
       "invalid-date": "That date doesn't look right. Check it and try again.",
+      "google-cancelled": "Google sign-in didn't finish. Nothing was saved.",
       unknown: "Something went wrong. Try again.",
     },
     settings: {

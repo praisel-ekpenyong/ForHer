@@ -32,3 +32,19 @@ export function backend(): SupabaseClient {
   }
   return client;
 }
+
+const REACH_TIMEOUT_MS = 8_000;
+
+/** Whether the server answers right now. */
+export async function serverReachable(): Promise<boolean> {
+  if (!config.success) return false;
+  try {
+    const response = await fetch(`${config.data.url}/auth/v1/health`, {
+      headers: { apikey: config.data.anonKey },
+      signal: AbortSignal.timeout(REACH_TIMEOUT_MS),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}

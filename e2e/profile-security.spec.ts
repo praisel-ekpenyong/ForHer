@@ -80,3 +80,26 @@ test("signing up again with an account that has a Profile changes nothing, and s
   const { data } = await fola.client.from("profiles").select("display_name, year_of_birth").single();
   expect(data).toEqual({ display_name: "Fola", year_of_birth: 1990 });
 });
+
+test("only an account without a Profile can be deleted this way, and only by its owner", async () => {
+  const gozie = await signedUp("rls-delete", "Gozie");
+
+  const mine = await gozie.client.rpc("delete_unfinished_account");
+  expect(mine.data).toBe(false);
+  expect((await gozie.client.from("profiles").select("display_name")).data).toEqual([{ display_name: "Gozie" }]);
+
+  const signedOut = await newClient().rpc("delete_unfinished_account");
+  expect(signedOut.error?.code).toBe("42501");
+});
+
+test("an account without a Profile cannot store preferences or Circle Members", async () => {
+  const halima = await signedIn("rls-noprofile");
+
+  const preference = await halima.client.from("preferences").insert({ key: "essentials", ids: ["pads"], updated_at: "2026-12-10T09:00:00Z" });
+  expect(preference.error?.code).toBe("42501");
+
+  const circleMember = await halima.client.from("circle_members").insert({
+    id: "6f1c2a9e-3b7d-4c1e-9a52-0d8e4f6b1c23", name: "Mum", phone: "+2348031234567", channel: "sms", updated_at: "2026-12-10T09:00:00Z",
+  });
+  expect(circleMember.error?.code).toBe("42501");
+});

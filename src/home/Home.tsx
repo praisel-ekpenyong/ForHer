@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { useSignedIn } from "../account/account.ts";
+import { useSignedIn, useUnfinishedAccount } from "../account/account.ts";
 import { useClock, useDispatch } from "../app/services.tsx";
 import { useOfflineReady } from "../app/useOfflineReady.ts";
 import { backendConfigured } from "../backend/backend.ts";
@@ -19,6 +19,7 @@ export function Home() {
   const dispatch = useDispatch();
   const offlineReady = useOfflineReady();
   const signedIn = useSignedIn();
+  const unfinished = useUnfinishedAccount(signedIn);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-6 py-10">
@@ -47,8 +48,8 @@ export function Home() {
       </Link>
       {/* Builds without a backend (PR previews) have no accounts, so this stays empty. */}
       {signedIn === true && (
-        <Link to="/account" className="text-center font-semibold text-berry-800 underline">
-          {t("home.yourAccount")}
+        <Link to={unfinished ? "/finish" : "/account"} className="text-center font-semibold text-berry-800 underline">
+          {unfinished ? t("home.finishAccount") : t("home.yourAccount")}
         </Link>
       )}
       {signedIn === false && backendConfigured && (
