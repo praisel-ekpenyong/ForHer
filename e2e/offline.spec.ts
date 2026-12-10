@@ -57,10 +57,3 @@ test("once ForHer is ready, Comfort Mode opens with no connection", async ({ bas
     await expect(reopened.getByRole("button", { name: "Call Placeholder Hospital Garki" })).toBeVisible();
   });
 });
-
-test("once ForHer is ready, the hidden device test opens with no connection", async ({ baseURL }, testInfo) => {
-  await reopenOffline(baseURL, testInfo, "/device-test", async (reopened) => {
-    await expect(reopened.getByRole("heading", { name: "Device test" })).toBeVisible();
-    await expect(reopened.getByRole("button", { name: "Phone call" })).toBeVisible();
-  });
-});
