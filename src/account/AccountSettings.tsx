@@ -3,6 +3,7 @@ import { useEffect, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { backendConfigured } from "../backend/backend.ts";
 import { changeDisplayName, loadProfile, signOut, useSignedIn, type Failure, type Profile } from "./account.ts";
+import { PinSettings } from "../lock/PinSettings.tsx";
 import { DISPLAY_NAME_MAX, displayNameFrom } from "./displayName.ts";
 
 const field = "rounded-xl border border-ink-700/40 bg-white px-3 py-2 text-lg";
@@ -87,6 +88,8 @@ export function AccountSettings() {
           {saved && <p role="status">{t("account.settings.nameSaved")}</p>}
         </form>
       )}
+
+      {signedIn && profile && <PinSettings />}
 
       {signedIn && (
         <button type="button" onClick={() => { void onSignOut(); }} className={quietButton}>
