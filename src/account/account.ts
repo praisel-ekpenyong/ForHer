@@ -74,14 +74,21 @@ export interface Profile {
   displayName: string;
   /** What she told onboarding about her cycle (issue #5), nulls for "not sure". The cycle rules (src/cycle/rules.ts) start from this. */
   cycleInfo: CycleInfo;
+  /** Whether the daily Period Prep job may push her (issue #16). Off unless she turns it on in Account Settings. */
+  periodPrepOn: boolean;
 }
 
 /** Her Profile, or null if she hasn't finished signing up. Undefined if it couldn't be read. */
 export async function loadProfile(): Promise<Profile | null | undefined> {
   const { data, error } = await backend()
     .from("profiles")
-    .select("display_name, last_period_start, typical_cycle_length")
-    .maybeSingle<{ display_name: string; last_period_start: string | null; typical_cycle_length: number | null }>();
+    .select("display_name, last_period_start, typical_cycle_length, period_prep_on")
+    .maybeSingle<{
+      display_name: string;
+      last_period_start: string | null;
+      typical_cycle_length: number | null;
+      period_prep_on: boolean;
+    }>();
   if (error) return undefined;
   if (!data) return null;
   return {
@@ -90,6 +97,7 @@ export async function loadProfile(): Promise<Profile | null | undefined> {
       lastPeriodStart: data.last_period_start,
       typicalCycleLength: data.typical_cycle_length,
     },
+    periodPrepOn: data.period_prep_on,
   };
 }
 
