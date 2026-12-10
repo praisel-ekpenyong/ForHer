@@ -318,6 +318,8 @@ if [[ -n "$REF" ]]; then
 else
   say "Your Supabase organizations:"
   supabase orgs list
+  note "None listed? A new account gets its organization the first time it opens the dashboard:"
+  note "open https://supabase.com/dashboard once (don't create a project there), then run this wizard again."
   note "Pick an organization on the Free plan: a project in a paid one adds to its bill."
   note "The Free plan allows two active projects, and pauses a project after a week with no use."
   ask ORG_ID "Paste the organization ID to create the project in:"
@@ -344,8 +346,8 @@ pause
 
 # ── 4 ─────────────────────────────────────────────────────────────────────
 stage "Supabase: database tables and their protections"
-say "This links the repo to the project and applies everything in supabase/migrations:"
-say "row-level security on every table, Profiles, and Preferences."
+say "This links the repo to the project and applies every file in supabase/migrations."
+note "Run the wizard from an up-to-date main (or a branch of it), so no migration is missed."
 if [[ -z "${SUPABASE_DB_PASSWORD:-}" ]]; then
   ask_secret SUPABASE_DB_PASSWORD "Paste the database password from your password manager (hidden):"
   export SUPABASE_DB_PASSWORD
