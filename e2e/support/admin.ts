@@ -40,7 +40,13 @@ export function adminClient() {
   return cached;
 }
 
-/** Every User-owned table exposed through the API. App Lock's private tables are not (by design); they are covered by the cascade foreign keys and the enumerated deletion in 20261216000000_quick_wipe.sql. */
+/**
+ * Every User-owned table exposed through the API. App Lock's private
+ * tables are not (by design); they are covered by the cascade foreign keys
+ * and the enumerated deletion in 20261216000000_quick_wipe.sql. staff_audit
+ * (issue #19) is deliberately absent: it is the support record, without
+ * foreign keys, and survives an account's deletion by design.
+ */
 export const USER_OWNED_TABLES = [
   "profiles",
   "preferences",
@@ -50,6 +56,7 @@ export const USER_OWNED_TABLES = [
   "support_requests",
   "acknowledgements",
   "push_subscriptions",
+  "support_staff",
 ] as const;
 
 /**

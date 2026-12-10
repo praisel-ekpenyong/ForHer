@@ -46,7 +46,12 @@ revoke all on table public.pending_account_deletions from public, anon, authenti
 
 -- Deletes every row that references one User, table by table, then (in the
 -- callers) her auth user. Acknowledgements go before Support Requests
--- because of their composite foreign key.
+-- because of their composite foreign key. Tables without a user_id column
+-- are skipped by the loop: public.staff_audit (issue #19) names that array
+-- entry only to say so — its rows are the support record of staff actions,
+-- deliberately foreign-key-free so they survive either account's deletion,
+-- and carry no health data. If erasure is ever required to reach it, delete
+-- there by staff_user_id/target_user_id in this function.
 create function private.delete_user_data(p_user_id uuid)
 returns void
 language plpgsql
@@ -54,9 +59,11 @@ security definer
 set search_path = ''
 as $$
 declare
-  table_name text;
+  v_table_name text;
+  v_schema text;
+  v_bare_name text;
 begin
-  foreach table_name in array array[
+  foreach v_table_name in array array[
     'public.profiles',
     'public.preferences',
     'public.circle_members',
@@ -71,13 +78,23 @@ begin
     'private.trusted_devices',
     'private.pin_unlock_grants',
     'public.pending_account_deletions',
+    -- Support admin (issue #19): her staff role row goes with her account.
+    'public.support_staff',
+    'public.staff_audit',
     -- #20 extension point: pilot events, when that table lands.
     'public.events'
   ]
   loop
-    if to_regclass(table_name) is not null then
-      execute format('delete from %s where user_id = $1', table_name)
-        using p_user_id;
+    if to_regclass(v_table_name) is not null then
+      v_schema := split_part(v_table_name, '.', 1);
+      v_bare_name := split_part(v_table_name, '.', 2);
+      if exists (
+        select 1 from information_schema.columns
+        where table_schema = v_schema and table_name = v_bare_name and column_name = 'user_id'
+      ) then
+        execute format('delete from %s where user_id = $1', v_table_name)
+          using p_user_id;
+      end if;
     end if;
   end loop;
 end;

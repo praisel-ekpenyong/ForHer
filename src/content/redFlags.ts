@@ -4,6 +4,11 @@ import { PLACEHOLDER_V1, PLACEHOLDERS_ALLOWED, type ContentItem } from "./signOf
 // Placeholders stay inside `PLACEHOLDERS_ALLOWED ? … : …` so production builds
 // drop them entirely (signOff.ts). A signed-off item goes outside the guard;
 // if its wording changes, it goes back inside as a placeholder until signed off again.
+//
+// Each `id` is also a preset symptom id in a Log (src/logs/logs.ts): logging
+// that symptom matches this Red Flag (issue #8). Keep the two lists in step —
+// src/logs/redFlagGuidance.test.ts checks it. Custom symptoms use made-up
+// ids, so they never match here unless content says so.
 
 export interface RedFlag extends ContentItem {
   text: string;

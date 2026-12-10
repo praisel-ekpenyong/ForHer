@@ -2,7 +2,9 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { usePushRegistrar } from "../app/services.tsx";
+import { useIsStaff } from "../admin/SupportAdmin.tsx";
 import { AppLockSettings } from "../applock/AppLockSettings.tsx";
+import { DoctorReportExport } from "../report/DoctorReportExport.tsx";
 import { PeriodPrepSettings } from "../push/PeriodPrepSettings.tsx";
 import { backendConfigured } from "../backend/backend.ts";
 import { changeDisplayName, loadProfile, signOut, useSignedIn, type Failure, type Profile } from "./account.ts";
@@ -20,6 +22,7 @@ export function AccountSettings() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const signedIn = useSignedIn();
+  const isStaff = useIsStaff();
   // undefined while loading or if it failed; see `loadFailed`.
   const [profile, setProfile] = useState<Profile | null>();
   const [loadFailed, setLoadFailed] = useState(false);
@@ -143,6 +146,15 @@ export function AccountSettings() {
 
       {wipeNote === "pending" && <p role="status">{t("account.quickWipe.pendingNote")}</p>}
 
+      {/* Shown whenever she is signed in, even if her Profile could not be
+          loaded just now (e.g. offline): the report and export are made
+          from this phone's data, and her name and cycle answers are
+          optional extras in both. */}
+      {signedIn && <DoctorReportExport profile={profile ?? null} />}
+
+      {signedIn && isStaff && (
+        <Link to="/admin" className={quietButton}>{t("admin.link")}</Link>
+      )}
       {signedIn && (
         <button type="button" onClick={() => { void onSignOut(); }} className={quietButton}>
           {t("account.settings.signOut")}

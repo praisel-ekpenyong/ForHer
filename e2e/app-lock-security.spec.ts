@@ -64,11 +64,13 @@ test("the PIN hash is never readable, and the Profile has gained no PIN columns"
 
   const profile = await ada.client.from("profiles").select("*").single<Record<string, unknown>>();
   // Exact column set, PIN columns included would fail here. The two cycle
-  // columns are issue #5's (…_logs_and_cycle_info.sql), not App Lock's.
+  // columns are issue #5's (…_logs_and_cycle_info.sql) and period_prep_on is
+  // issue #16's (…_period_prep.sql), not App Lock's.
   expect(Object.keys(profile.data ?? {}).sort()).toEqual(
     [
       "adult_confirmed", "consent_given_at", "consent_version", "created_at", "display_name",
-      "last_period_start", "typical_cycle_length", "updated_at", "user_id", "year_of_birth",
+      "last_period_start", "period_prep_on", "typical_cycle_length", "updated_at", "user_id",
+      "year_of_birth",
     ],
   );
 });
