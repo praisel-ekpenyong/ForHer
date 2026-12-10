@@ -34,14 +34,21 @@ Every PR gets an HTTPS preview on Cloudflare Pages. To set this up for the first
 scripts/setup-cloudflare-preview.sh
 ```
 
-## Hosted Supabase setup
+## Production backend
 
-Deploying does not change the hosted project. By hand:
+Production (`main`, on forherapp.pages.dev) uses a hosted Supabase project in London (ADR-0006). To set it up the first time, run the wizard. It creates the project, applies the migrations, sends sign-in codes through a dedicated Gmail account, sets the `SUPABASE_URL` and `SUPABASE_ANON_KEY` repo variables, and redeploys `main`:
 
-1. Apply each new file in `supabase/migrations/`, in order, before merging the code that needs it.
-2. For Google sign-in: create ForHer's Google OAuth client, turn the Google provider on, and allow `<site>/auth/google` as a redirect URL.
-3. Then set the GitHub Actions variable `GOOGLE_SIGN_IN` to `true` and redeploy. Until then the app doesn't offer Google.
-4. Check with real accounts: an email-code account signed in with Google at the same address is the same account, and returning from Google works in the installed app.
+```sh
+scripts/setup-supabase-production.sh
+```
+
+Deploying doesn't change the hosted project. When a PR adds a migration, apply it to production **before** merging the code that needs it, from the PR's branch in a checkout linked by the wizard: `pnpm exec supabase db push --remote --dry-run`, then `pnpm exec supabase db push --remote`. Without `--remote` it targets the local stack.
+
+### Google sign-in
+
+1. Create ForHer's Google OAuth client, turn the Google provider on, and allow `<site>/auth/google` as a redirect URL.
+2. Then set the GitHub Actions variable `GOOGLE_SIGN_IN` to `true` and redeploy. Until then the app doesn't offer Google.
+3. Check with real accounts: an email-code account signed in with Google at the same address is the same account, and returning from Google works in the installed app.
 
 ## Test seams
 
