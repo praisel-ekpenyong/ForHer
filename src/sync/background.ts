@@ -1,3 +1,8 @@
+import {
+  ensureDeletionCredential,
+  prepareSyncForQuickWipe,
+} from "../account/quickWipe.ts";
+import { realQuickWipeDeps } from "../account/supabaseQuickWipeServer.ts";
 import { backend, backendConfigured } from "../backend/backend.ts";
 import { localChanges } from "../store/localChanges.ts";
 import { syncAcknowledgements } from "./acknowledgementSync.ts";
@@ -29,6 +34,10 @@ function takeRequest(): boolean {
 
 /** Her preferences, then her Circle Members, her Logs and custom symptoms, then her Support Requests and their Acknowledgements: "failed" if any failed. */
 async function syncEverything(): Promise<SyncOutcome> {
+  // Quick Wipe (issue #18): finish a pending server deletion before syncing,
+  // and never sync for the wiped account — syncing her would pull her old
+  // server rows back onto the wiped phone.
+  if (await prepareSyncForQuickWipe(realQuickWipeDeps()).catch(() => false)) return "signed-out";
   const preferences = await sync(supabaseServer);
   const circle = await syncCircle(supabaseCircleServer);
   const logs = await syncLogs(supabaseLogServer);
@@ -74,6 +83,15 @@ export function startSync(): void {
   localChanges.addEventListener("change", requestSync);
   backend().auth.onAuthStateChange((event) => {
     // Supabase asks that its callbacks don't call back into it directly.
-    if (event === "SIGNED_IN") setTimeout(requestSync, 0);
+    if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
+      setTimeout(() => {
+        // She has a session: keep the deletion token Quick Wipe may need
+        // while offline (issue #18), then sync — which first finishes any
+        // pending deletion for her.
+        void ensureDeletionCredential(realQuickWipeDeps())
+          .catch(() => false)
+          .finally(requestSync);
+      }, 0);
+    }
   });
 }

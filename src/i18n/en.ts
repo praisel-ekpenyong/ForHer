@@ -125,6 +125,19 @@ export const en = {
       notSignedIn: "You're not signed in on this phone.",
       loadFailed: "Your account couldn't be loaded. Check your connection and try again.",
     },
+    quickWipe: {
+      title: "Quick Wipe",
+      intro: "Deletes all your ForHer data on this phone and on the server, then signs you out.",
+      confirmHeading: "Delete everything?",
+      confirmBody:
+        "This removes your Profile, Logs, comfort choices, custom symptoms, Support Circle, Support Requests, Acknowledgements, preferences and account. This phone is wiped straight away, even if you have no connection. Your server copy is deleted as soon as you are back online.",
+      confirmBackups: "Backups are cleared within 7 days.",
+      confirmMessages: "Messages you already sent to your Support Circle can't be unsent.",
+      confirmButton: "Yes, wipe everything",
+      cancel: "Keep my account",
+      working: "Wiping…",
+      pendingNote: "This phone is wiped. We'll finish deleting your account on the server when you're back online.",
+    },
   },
   appLock: {
     title: "Unlock ForHer",
