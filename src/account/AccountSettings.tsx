@@ -3,7 +3,7 @@ import { useEffect, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { backendConfigured } from "../backend/backend.ts";
 import { changeDisplayName, loadProfile, signOut, useSignedIn, type Failure, type Profile } from "./account.ts";
-import { displayNameFrom } from "./displayName.ts";
+import { DISPLAY_NAME_MAX, displayNameFrom } from "./displayName.ts";
 
 const field = "rounded-xl border border-ink-700/40 bg-white px-3 py-2 text-lg";
 const button =
@@ -76,10 +76,10 @@ export function AccountSettings() {
         <form onSubmit={(event) => { void onSave(event); }} className="flex flex-col gap-3" noValidate>
           <label className="flex flex-col gap-1">
             {t("account.name.label")}
-            <input name="displayName" required maxLength={40} defaultValue={profile.displayName} autoComplete="nickname" aria-invalid={invalid} className={field} />
+            <input name="displayName" required maxLength={DISPLAY_NAME_MAX} defaultValue={profile.displayName} autoComplete="nickname" aria-invalid={invalid} className={field} />
           </label>
           <p>{t("account.name.why")}</p>
-          {invalid && <p role="alert">{t("account.name.invalid")}</p>}
+          {invalid && <p role="alert">{t("account.name.invalid", { max: DISPLAY_NAME_MAX })}</p>}
           {failure && <p role="alert">{t(`account.failures.${failure}`)}</p>}
           <button type="submit" disabled={busy} className={button}>
             {busy ? t("account.working") : t("account.settings.save")}

@@ -9,7 +9,7 @@ import { CONSENT_VERSION } from "./consent.ts";
  * and her Profile. Every screen goes through here, never to Supabase directly.
  */
 
-export type Failure = "offline" | "wrong-code" | "too-many-tries" | "under-18" | "invalid-date" | "unknown";
+export type Failure = "offline" | "no-account" | "wrong-code" | "too-many-tries" | "under-18" | "invalid-date" | "unknown";
 export type Outcome = { ok: true } | { ok: false; failure: Failure };
 
 const ok: Outcome = { ok: true };
@@ -19,6 +19,10 @@ function authFailure(error: AuthError): Failure {
   if (error.name === "AuthRetryableFetchError" || error.status === 0) return "offline";
   if (error.status === 429 || error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit") {
     return "too-many-tries";
+  }
+  // Asked for a code with `newAccount: false` for an email that has no account.
+  if (error.code === "otp_disabled" || error.code === "signup_disabled" || error.code === "user_not_found") {
+    return "no-account";
   }
   if (error.code === "otp_expired" || error.status === 403 || error.status === 401) return "wrong-code";
   return "unknown";
@@ -31,9 +35,14 @@ function databaseFailure(error: PostgrestError): Failure {
   return "unknown";
 }
 
-/** Emails her a one-time code. New and returning Users are signed in the same way. */
-export async function sendSignInCode(email: string): Promise<Outcome> {
-  const { error } = await backend().auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+/**
+ * Emails her a one-time code. Only sign-up passes `newAccount: true`, and it
+ * asks her age first, so the server never holds an account (even just an
+ * email) for someone the app has turned away as under 18. Signing in never
+ * creates one.
+ */
+export async function sendSignInCode(email: string, options: { newAccount: boolean }): Promise<Outcome> {
+  const { error } = await backend().auth.signInWithOtp({ email, options: { shouldCreateUser: options.newAccount } });
   return error ? failed(authFailure(error)) : ok;
 }
 

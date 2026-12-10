@@ -14,7 +14,7 @@ import {
   type Outcome,
 } from "./account.ts";
 import { ageCheck, todayInNigeria } from "./age.ts";
-import { displayNameFrom } from "./displayName.ts";
+import { DISPLAY_NAME_MAX, displayNameFrom } from "./displayName.ts";
 
 type Step = "age" | "under-18" | "consent" | "name" | "email" | "code";
 
@@ -25,6 +25,8 @@ type Step = "age" | "under-18" | "consent" | "name" | "email" | "code";
  */
 const STEPS = {
   signUp: ["age", "consent", "name", "email", "code"],
+  // Signing in never creates an account (`sendSignInCode`), so the steps
+  // after "code" only run for someone whose sign-up didn't finish saving.
   signIn: ["email", "code", "age", "consent", "name"],
 } as const satisfies Record<string, readonly Step[]>;
 
@@ -48,6 +50,7 @@ export function Onboarding(props: { mode: OnboardingMode }) {
   const clock = useClock();
   const navigate = useNavigate();
   const steps: readonly Step[] = STEPS[props.mode];
+  const newAccount = props.mode === "signUp";
   const [step, setStep] = useState<Step>(steps[0] ?? "email");
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -57,6 +60,7 @@ export function Onboarding(props: { mode: OnboardingMode }) {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
   const [resent, setResent] = useState(false);
+  const [turnedAwayAfterSignIn, setTurnedAwayAfterSignIn] = useState(false);
   const today = todayInNigeria(clock.now());
 
   const show = (next: Step) => {
@@ -110,7 +114,10 @@ export function Onboarding(props: { mode: OnboardingMode }) {
     if (check === "under-18") {
       // Nothing she typed is kept. If she signed in first, sign her out too.
       setDateOfBirth("");
-      if (signedIn) void signOut();
+      if (signedIn) {
+        void signOut();
+        setTurnedAwayAfterSignIn(true);
+      }
       show("under-18");
       return;
     }
@@ -142,7 +149,7 @@ export function Onboarding(props: { mode: OnboardingMode }) {
       return;
     }
     setEmail(typed);
-    if (await attempt(() => sendSignInCode(typed))) show("code");
+    if (await attempt(() => sendSignInCode(typed, { newAccount }))) show("code");
   };
 
   const onCode = async (event: SubmitEvent<HTMLFormElement>) => {
@@ -167,7 +174,7 @@ export function Onboarding(props: { mode: OnboardingMode }) {
 
   const onResend = async () => {
     setResent(false);
-    if (await attempt(() => sendSignInCode(email))) setResent(true);
+    if (await attempt(() => sendSignInCode(email, { newAccount }))) setResent(true);
   };
 
   const title = props.mode === "signUp" ? t("account.signUpTitle") : t("account.signInTitle");
@@ -207,7 +214,8 @@ export function Onboarding(props: { mode: OnboardingMode }) {
       {step === "under-18" && (
         <section aria-labelledby="under-18" className="flex flex-col gap-3">
           <h2 id="under-18" className="text-2xl font-semibold">{t("account.underAge.heading")}</h2>
-          <p>{t("account.underAge.body")}</p>
+          {/* After signing in, her email is already on the server: say so honestly. */}
+          <p>{turnedAwayAfterSignIn ? t("account.underAge.bodySignedIn") : t("account.underAge.body")}</p>
           <p>{t("account.underAge.help")}</p>
           <Link to="/" className={quietButton}>{t("account.backHome")}</Link>
         </section>
@@ -221,9 +229,9 @@ export function Onboarding(props: { mode: OnboardingMode }) {
           <p>{t("account.name.why")}</p>
           <label className="flex flex-col gap-1">
             {t("account.name.label")}
-            <input name="displayName" required maxLength={40} defaultValue={displayName} autoComplete="nickname" aria-invalid={invalid} className={field} />
+            <input name="displayName" required maxLength={DISPLAY_NAME_MAX} defaultValue={displayName} autoComplete="nickname" aria-invalid={invalid} className={field} />
           </label>
-          {invalid && <p role="alert">{t("account.name.invalid")}</p>}
+          {invalid && <p role="alert">{t("account.name.invalid", { max: DISPLAY_NAME_MAX })}</p>}
           {failureNotice}
           {submit(t("account.continue"))}
         </form>

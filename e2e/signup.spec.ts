@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { findIndiscreetWords } from "../src/privacy/discreet.ts";
 import { expect, test } from "./fixtures.ts";
+import { newClient, signedInWithoutProfile, signedUp } from "./support/accounts.ts";
 import { newEmail, signInEmailTo } from "./support/mail.ts";
 
 // Signing up and in with a one-time email code (issue #3), against local
@@ -84,11 +85,31 @@ test("she signs in again on a new phone with a fresh code", async ({ page, brows
   await newPhone.close();
 });
 
-test("signing in before finishing sign-up asks the remaining steps", async ({ page }) => {
-  const email = newEmail("unfinished");
+test("signing in never creates an account: a new email is sent to sign-up", async ({ page }) => {
+  const email = newEmail("nosuchaccount");
   await page.goto("/signin");
 
-  await enterEmailAndCode(page, email);
+  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("button", { name: "Email me a code" }).click();
+
+  await expect(page.getByRole("alert")).toHaveText(
+    "There's no ForHer account for that email. Check it, or go back and create an account.",
+  );
+  // Still no account: asking again without creating one is refused too.
+  const again = await newClient().auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+  expect(again.error?.code).toBe("otp_disabled");
+});
+
+test("signing in to an account whose sign-up never finished asks the remaining steps", async ({ page }) => {
+  const unfinished = await signedInWithoutProfile("unfinished");
+  await page.goto("/signin");
+
+  await page.getByLabel("Email address").fill(unfinished.email);
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await page.getByLabel("Code").fill((await signInEmailTo(unfinished.email, 1)).code);
+  await page.getByRole("button", { name: "Sign in" }).click();
+
   await expect(page.getByRole("heading", { name: "When were you born?" })).toBeVisible();
   await enterAgeConsentAndName(page, { dateOfBirth: "1990-01-15", name: "Chi" });
 
@@ -98,11 +119,11 @@ test("signing in before finishing sign-up asks the remaining steps", async ({ pa
 });
 
 test("a wrong code is refused kindly and a new one can be sent", async ({ page }) => {
-  const email = newEmail("wrongcode");
+  const { email } = await signedUp("wrongcode", "Ngozi");
   await page.goto("/signin");
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Email me a code" }).click();
-  const first = await signInEmailTo(email);
+  const first = await signInEmailTo(email, 1);
 
   const wrong = first.code === "000000" ? "111111" : "000000";
   await page.getByLabel("Code").fill(wrong);
@@ -112,7 +133,7 @@ test("a wrong code is refused kindly and a new one can be sent", async ({ page }
   await page.waitForTimeout(1_100); // local Supabase allows one email a second per address
   await page.getByRole("button", { name: "Send a new code" }).click();
   await expect(page.getByText("We sent a new code.")).toBeVisible();
-  await signInEmailTo(email, 1);
+  await signInEmailTo(email, 2);
 });
 
 test("someone under 18 is turned away kindly, and nothing is sent anywhere", async ({ page, seams }) => {

@@ -29,6 +29,7 @@ export const en = {
     underAge: {
       heading: "ForHer is for adults",
       body: "ForHer is made for women aged 18 and over, so you can't create an account yet. We haven't saved anything you typed.",
+      bodySignedIn: "ForHer is made for women aged 18 and over, so you can't use an account yet. We've signed you out on this phone and saved none of your answers. To have your email address removed too, ask ForHer support.",
       help: "If you are in pain or need help now, talk to a parent, carer, teacher or nurse you trust, or call 112 in an emergency.",
     },
     // Changing any of this wording? Update CONSENT_VERSION in src/account/consent.ts.
@@ -48,7 +49,7 @@ export const en = {
       heading: "What should we call you?",
       why: "Your Circle Members see this name in the messages you send them. A nickname is fine.",
       label: "Your name",
-      invalid: "Please type a name of up to 40 letters.",
+      invalid: "Please type a name of up to {{max}} letters.",
     },
     email: {
       heading: "Your email",
@@ -68,6 +69,7 @@ export const en = {
     },
     failures: {
       offline: "You're not connected to the internet. Connect and try again.",
+      "no-account": "There's no ForHer account for that email. Check it, or go back and create an account.",
       "wrong-code": "That code didn't work. Check it, or send a new one.",
       "too-many-tries": "Too many tries. Wait a few minutes and try again.",
       "under-18": "ForHer is for women aged 18 and over.",

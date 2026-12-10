@@ -1,38 +1,10 @@
-import { createClient } from "@supabase/supabase-js";
-import { loadEnv } from "vite";
 import { expect, test } from "./fixtures.ts";
-import { newEmail, signInEmailTo } from "./support/mail.ts";
+import { newClient, signedInWithoutProfile as signedIn, signedUp } from "./support/accounts.ts";
 
 // Row-level security on Profiles (issue #3; spec, "Security checks"): each
 // User reads and changes only her own Profile, and nobody can skip the age
 // check by writing a Profile directly. These talk to local Supabase the way
 // a modified app could, with only the public anon key.
-
-const env = loadEnv("e2e", process.cwd(), "VITE_");
-const url = env["VITE_SUPABASE_URL"] ?? "";
-const anonKey = env["VITE_SUPABASE_ANON_KEY"] ?? "";
-
-function newClient() {
-  return createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-}
-
-async function signedIn(label: string): Promise<{ client: ReturnType<typeof newClient>; userId: string }> {
-  const client = newClient();
-  const email = newEmail(label);
-  const { error } = await client.auth.signInWithOtp({ email });
-  if (error) throw error;
-  const { code } = await signInEmailTo(email);
-  const { data, error: verifyError } = await client.auth.verifyOtp({ email, token: code, type: "email" });
-  if (verifyError || !data.user) throw verifyError ?? new Error("no user");
-  return { client, userId: data.user.id };
-}
-
-async function signedUp(label: string, name: string) {
-  const user = await signedIn(label);
-  const { error } = await user.client.rpc("complete_signup", { name, born_on: "1996-03-14", consent: "2026-12-10" });
-  if (error) throw error;
-  return user;
-}
 
 test.describe.configure({ mode: "serial" });
 
