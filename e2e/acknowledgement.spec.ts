@@ -38,6 +38,22 @@ async function sendAndToken(phone: Page, memberName: RegExp): Promise<string> {
   return token;
 }
 
+/**
+ * Foregrounds her phone as the OS would when she comes back to ForHer:
+ * a visible visibilitychange and a window focus. Playwright's bringToFront
+ * alone fires neither across separate browser contexts (her page never
+ * stopped being "visible" there), so the sync those events trigger in
+ * src/sync/background.ts would never run — the same simulation
+ * app-lock.spec.ts uses to background and foreground a tab.
+ */
+async function foreground(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("focus"));
+  });
+}
+
 /** Opens a link as the Circle Member would: a fresh browser, signed in as nobody. */
 async function memberOpens(browser: Browser, path: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
@@ -78,6 +94,7 @@ test("member taps On it, and the User sees On it with her name", async ({ browse
   await expect
     .poll(async () => {
       await phone.bringToFront();
+      await foreground(phone);
       return phone.getByText("On it · Ada", { exact: true }).isVisible().catch(() => false);
     }, { timeout: 10_000 })
     .toBe(true);

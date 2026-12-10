@@ -80,6 +80,10 @@ export function startSync(): void {
   if (!backendConfigured) return;
   requestSync();
   window.addEventListener("online", requestSync);
+  // Regaining focus as well as becoming visible (#12): an Acknowledgement
+  // pulled here is what turns Sent into On it on her phone, and focus can
+  // return (another window/app side by side) without a visibility change.
+  window.addEventListener("focus", requestSync);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") requestSync();
   });
