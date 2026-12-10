@@ -33,6 +33,7 @@ Before every commit, rebase, merge or push: `cd` to your worktree, then check th
 - Stay in your own worktree. Another worktree is someone else's live work: read it if you need to, write to it never.
 - A branch can be checked out in only one worktree. If `git worktree add` says the branch is already checked out, someone owns it: pick a new branch or ask them.
 - Install dependencies and build inside your worktree; they are not shared.
+- Docker is not required on your machine. Before pushing, run `pnpm typecheck`, `pnpm lint`, `pnpm test` and `pnpm build && pnpm check:trackers`. The database tests (`pnpm db:test`) and the full Playwright suite (`pnpm test:e2e`) need local Supabase in Docker, so they run in CI; run them locally only if you have Docker.
 - Changes reach `main` only through a merged PR (see `docs/agents/issue-tracker.md`).
 
 ### Finish a ticket

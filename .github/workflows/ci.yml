@@ -34,7 +34,7 @@ jobs:
         run: "! grep -rl __FORHER_E2E__ dist"
 
   e2e:
-    name: Playwright (mobile Chrome, local Supabase)
+    name: Database tests and Playwright (mobile Chrome, local Supabase)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +46,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Start local Supabase and apply migrations
         run: pnpm db:start
+      - name: Database tests (pgTAP)
+        run: pnpm db:test
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - uses: actions/upload-artifact@v4

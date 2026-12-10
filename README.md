@@ -4,12 +4,19 @@ An installable PWA for adult women in Nigeria that connects cycle tracking to pr
 
 ## Run it
 
-Needs Node 24, pnpm (the version in `package.json`) and Docker (or Podman with `DOCKER_HOST` pointing at its socket) for local Supabase.
+Needs Node 24 and pnpm (the version in `package.json`; `corepack pnpm` runs exactly that version). That is enough to develop, typecheck, lint, run the Vitest tests and build:
 
 ```sh
 pnpm install
-pnpm db:start   # local Supabase on http://127.0.0.1:54321, migrations applied
 pnpm dev
+```
+
+Docker is not needed for this. The database tests and the full Playwright suite need local Supabase, which runs in Docker, so they run in CI. If you do have Docker (or Podman with `DOCKER_HOST` pointing at its socket), you can run them locally too:
+
+```sh
+pnpm db:start   # local Supabase on http://127.0.0.1:54321, migrations applied
+pnpm db:test    # pgTAP tests in supabase/tests/
+pnpm test:e2e
 ```
 
 `pnpm db:stop` stops Supabase. `pnpm db:reset` rebuilds the local database from `supabase/migrations/`.
@@ -21,6 +28,7 @@ pnpm dev
 | `pnpm typecheck` | TypeScript, strict |
 | `pnpm lint` | ESLint, including the rule that only Dispatch opens outbound links |
 | `pnpm test` | Vitest, for pure modules |
+| `pnpm db:test` | pgTAP tests of the database (`supabase/tests/`), local Supabase |
 | `pnpm test:e2e` | Playwright on the built PWA, Android Chrome viewport, local Supabase |
 | `pnpm build && pnpm check:trackers` | Fails if an analytics, ads or attribution SDK is in the production dependencies or the build (ADR-0005) |
 
