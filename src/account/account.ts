@@ -68,7 +68,7 @@ export const GOOGLE_RETURN_PATH = "/auth/google";
  *
  * Unlike `sendSignInCode`, the server creates an account for anyone Google
  * signs in, so sign-up asks her age before she goes, and anyone turned away
- * afterwards has that account deleted (`turnAwaySignedIn`). The same email
+ * afterwards has that account deleted (`deleteUnfinishedAccountAndSignOut`). The same email
  * reaches the same account whether she uses Google or a code.
  */
 export async function continueWithGoogle(): Promise<Outcome> {
@@ -79,11 +79,15 @@ export async function continueWithGoogle(): Promise<Outcome> {
   return error ? failed(authFailure(error)) : ok;
 }
 
-/** Whether she came back from Google signed in. The client reads her session from the address. */
+/**
+ * Whether she came back from Google signed in. The client reads her session
+ * from the address. Anything but a session, other than being offline, means
+ * Google didn't finish: she stopped, or Google refused.
+ */
 export async function returnFromGoogle(): Promise<Outcome> {
   const { data, error } = await backend().auth.getSession();
-  if (error) return failed(authFailure(error));
-  return data.session ? ok : failed("google-cancelled");
+  if (data.session) return ok;
+  return failed(error && authFailure(error) === "offline" ? "offline" : "google-cancelled");
 }
 
 /** Signs her in on this phone with the code from her email. */
@@ -144,7 +148,7 @@ export async function signOut(): Promise<void> {
  * `delete_unfinished_account`), then signs her out on this phone. Returns
  * whether the account is gone, so the app can say so honestly.
  */
-export async function turnAwaySignedIn(): Promise<boolean> {
+export async function deleteUnfinishedAccountAndSignOut(): Promise<boolean> {
   let deleted = false;
   try {
     const result = await backend().rpc("delete_unfinished_account");

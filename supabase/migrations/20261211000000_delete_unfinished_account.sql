@@ -8,7 +8,7 @@
 -- stays on the server: the promise sign-up makes (issue #3).
 --
 -- It only ever deletes an account without a Profile: someone who finished
--- signing up deletes her data through the data-deletion flow instead, never
+-- signing up deletes her data with Quick Wipe instead, never
 -- by accident here. It returns whether an account was deleted.
 create function public.delete_unfinished_account()
 returns boolean

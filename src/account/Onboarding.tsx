@@ -7,10 +7,10 @@ import { backendConfigured } from "../backend/backend.ts";
 import {
   completeSignup,
   continueWithGoogle,
+  deleteUnfinishedAccountAndSignOut,
   loadProfile,
   returnFromGoogle,
   sendSignInCode,
-  turnAwaySignedIn,
   verifySignInCode,
   type Failure,
 } from "./account.ts";
@@ -109,7 +109,7 @@ export function Onboarding(props: { mode: OnboardingMode; returnedFromGoogle?: b
     setDisplayName("");
     if (afterSignIn) {
       setBusy(true);
-      const deleted = await turnAwaySignedIn();
+      const deleted = await deleteUnfinishedAccountAndSignOut();
       setBusy(false);
       setSignedIn(false);
       setTurnedAwayAfterSignIn(deleted ? "deleted" : "kept");
@@ -230,8 +230,11 @@ export function Onboarding(props: { mode: OnboardingMode; returnedFromGoogle?: b
 
   const onGoogle = async () => {
     // Signing up: keep her answers on this phone for when she comes back.
+    // Signing in: forget any from an earlier sign-up she left, so they are
+    // never saved without her going through the steps on this visit.
     if (newAccount) keepPendingSignup(sessionStorage, { dateOfBirth, displayName });
-    await attempt(continueWithGoogle);
+    else takePendingSignup(sessionStorage);
+    if (!(await attempt(continueWithGoogle)).ok) takePendingSignup(sessionStorage);
   };
 
   /** Back from Google: carry on as after the code step. */
@@ -281,7 +284,7 @@ export function Onboarding(props: { mode: OnboardingMode; returnedFromGoogle?: b
   const underAgeBody = {
     notSignedIn: t("account.underAge.body"),
     deleted: t("account.underAge.bodyDeleted"),
-    kept: t("account.underAge.bodySignedIn"),
+    kept: t("account.underAge.bodyKept"),
   };
   const submit = (label: string) => (
     <button type="submit" disabled={busy} className={button}>

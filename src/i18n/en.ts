@@ -31,7 +31,7 @@ export const en = {
       heading: "ForHer is for adults",
       body: "ForHer is made for women aged 18 and over, so you can't create an account yet. We haven't saved anything you typed.",
       bodyDeleted: "ForHer is made for women aged 18 and over, so you can't use an account yet. We've deleted the account, signed you out on this phone and saved none of your answers.",
-      bodySignedIn: "ForHer is made for women aged 18 and over, so you can't use an account yet. We've signed you out on this phone and saved none of your answers. To have your email address removed too, ask ForHer support.",
+      bodyKept: "ForHer is made for women aged 18 and over, so you can't use an account yet. We've signed you out on this phone and saved none of your answers. To have the account removed too, ask ForHer support.",
       help: "If you are in pain or need help now, talk to a parent, carer, teacher or nurse you trust, or call 112 in an emergency.",
     },
     // Changing any of this wording? Update CONSENT_VERSION in src/account/consent.ts.
