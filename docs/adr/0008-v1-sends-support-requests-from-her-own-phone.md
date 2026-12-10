@@ -6,5 +6,5 @@ We chose this over sending through Termii or the WhatsApp Cloud API so the pilot
 
 ## Consequences
 
-- Nobody has yet confirmed that an installed PWA can open an `sms:` link with the message (and several recipients) already filled in. It must be tested on Tecno, Infinix, itel and Samsung phones before the Support Circle work is built on it. The fallback is to copy the message to the clipboard and open the SMS app with the recipient filled in.
+- Nobody has yet confirmed that an installed PWA can open an `sms:` link with the message (and several recipients) already filled in. It must be tested on Tecno, Infinix, itel and Samsung phones before the Support Circle work is built on it. The fallback is to copy the message to the clipboard and open the SMS app with the recipient filled in. The test is done: see [Device test: outbound links from the installed PWA](../device-test-outbound-links.md).
 - Sign-in cannot use SMS codes. It uses an email one-time code or Google sign-in instead.
