@@ -108,22 +108,22 @@ export function SupportAdmin() {
     );
   };
 
-  const onRemoveNumber = async (member: CircleMemberSummary) => {
-    if (!account || askedFor[member.id] !== true) return;
+  const onRemoveNumber = async (circleMember: CircleMemberSummary) => {
+    if (!account || askedFor[circleMember.id] !== true) return;
     setBusy(true);
     setRemoveFailure(null);
-    const outcome = await supabaseSupportAdminServer.removeCircleMember(account.userId, member.id);
+    const outcome = await supabaseSupportAdminServer.removeCircleMember(account.userId, circleMember.id);
     setBusy(false);
     if (!outcome.ok) {
       setRemoveFailure(outcome.failure);
       return;
     }
-    setRemovedHere([...removedHere, member.id]);
+    setRemovedHere([...removedHere, circleMember.id]);
     if (circle.status === "loaded") {
       setCircle({
         status: "loaded",
         members: circle.members.map((listed) =>
-          listed.id === member.id
+          listed.id === circleMember.id
             ? { ...listed, name: null, channel: null, removed: true, hasPhone: false }
             : listed,
         ),
@@ -196,37 +196,37 @@ export function SupportAdmin() {
                 {circle.status === "failed" && <p role="alert">{t(`admin.failures.${circle.failure}`)}</p>}
                 {circle.status === "loaded" && circle.members.length === 0 && <p>{t("admin.noCircleMembers")}</p>}
                 {circle.status === "loaded" &&
-                  circle.members.map((member) => (
-                    <div key={member.id} className="flex flex-col gap-1">
-                      {member.removed ? (
+                  circle.members.map((circleMember) => (
+                    <div key={circleMember.id} className="flex flex-col gap-1">
+                      {circleMember.removed ? (
                         <p>{t("admin.alreadyRemoved")}</p>
                       ) : (
                         <>
-                          <p>{member.name}</p>
-                          {member.channel && (
+                          <p>{circleMember.name}</p>
+                          {circleMember.channel && (
                             <p>
-                              {member.channel === "whatsapp"
+                              {circleMember.channel === "whatsapp"
                                 ? t("circle.channels.whatsapp")
-                                : member.channel === "sms"
+                                : circleMember.channel === "sms"
                                   ? t("circle.channels.sms")
-                                  : member.channel}
+                                  : circleMember.channel}
                             </p>
                           )}
-                          <p>{member.hasPhone ? t("admin.hasPhone") : t("admin.noPhone")}</p>
+                          <p>{circleMember.hasPhone ? t("admin.hasPhone") : t("admin.noPhone")}</p>
                           <label className="flex items-start gap-2">
                             <input
                               type="checkbox"
-                              checked={askedFor[member.id] === true}
+                              checked={askedFor[circleMember.id] === true}
                               onChange={(event) => {
-                                setAskedFor({ ...askedFor, [member.id]: event.target.checked });
+                                setAskedFor({ ...askedFor, [circleMember.id]: event.target.checked });
                               }}
                             />
                             <span>{t("admin.personAsked")}</span>
                           </label>
                           <button
                             type="button"
-                            disabled={busy || askedFor[member.id] !== true}
-                            onClick={() => { void onRemoveNumber(member); }}
+                            disabled={busy || askedFor[circleMember.id] !== true}
+                            onClick={() => { void onRemoveNumber(circleMember); }}
                             className={button}
                           >
                             {t("admin.removeNumber")}
