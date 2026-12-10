@@ -1,5 +1,6 @@
 import { Outlet, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 import { AccountSettings } from "../account/AccountSettings.tsx";
+import { AppLockGate, AppLockProvider } from "../applock/AppLock.tsx";
 import { GOOGLE_RETURN_PATH } from "../account/google.ts";
 import { Onboarding } from "../account/Onboarding.tsx";
 import { AddCircleMember, ChangeCircleMember, FirstCircleMember } from "../circle/CircleMemberScreens.tsx";
@@ -10,7 +11,17 @@ import { Home } from "../home/Home.tsx";
 import { PeriodCalendar } from "../logs/PeriodCalendar.tsx";
 import { MealsAndEssentials } from "../meals/MealsAndEssentials.tsx";
 
-const rootRoute = createRootRoute({ component: Outlet });
+function AppRoot() {
+  return (
+    <AppLockProvider>
+      <AppLockGate>
+        <Outlet />
+      </AppLockGate>
+    </AppLockProvider>
+  );
+}
+
+const rootRoute = createRootRoute({ component: AppRoot });
 
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
