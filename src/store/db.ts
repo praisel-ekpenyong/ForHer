@@ -2,14 +2,16 @@ import { Dexie, type EntityTable } from "dexie";
 import type { CircleMember, CircleMemberDetails } from "../circle/circleMembers.ts";
 import type { Log, LogFlow } from "../logs/logs.ts";
 import type { ListKey } from "../preferences/lists.ts";
+import type { AcknowledgementRecord } from "../support-requests/acknowledgements.ts";
 import type { SupportRequestRecord } from "../support-requests/supportRequests.ts";
 
 /**
  * ForHer's on-phone database (spec, module 2). It holds local preferences,
  * the outbox of preference changes waiting to sync, and where sync got to;
  * her Circle Members, with their own outbox; her Logs (period days), with
- * theirs; and her recent Support Requests, with their own outbox for the
- * ones sent offline.
+ * theirs; her recent Support Requests, with their own outbox for the ones
+ * sent offline; and the Acknowledgements of those requests, pulled from
+ * the server.
  */
 export interface Preference {
   key: string;
@@ -48,7 +50,7 @@ export interface LogOutboxEntry {
 
 /** How far sync has pulled, for one account: the newest server time seen. */
 export interface SyncState {
-  id: "preferences" | "circle-members" | "logs" | "support-requests";
+  id: "preferences" | "circle-members" | "logs" | "support-requests" | "acknowledgements";
   userId: string;
   cursor: string | null;
 }
@@ -63,6 +65,7 @@ export const db = new Dexie("forher") as Dexie & {
   logOutbox: EntityTable<LogOutboxEntry, "date">;
   supportRequests: EntityTable<SupportRequestRecord, "id">;
   supportRequestOutbox: EntityTable<SupportRequestRecord, "id">;
+  acknowledgements: EntityTable<AcknowledgementRecord, "id">;
 };
 
 db.version(1).stores({ preferences: "key" });
@@ -84,3 +87,6 @@ const version5 = {
 };
 db.version(4).stores(version5);
 db.version(5).stores(version5);
+// Acknowledgements (#12) arrived after that reconciliation, so they are
+// version 6: every phone on version 5 gains the table, nothing else moves.
+db.version(6).stores({ ...version5, acknowledgements: "id" });

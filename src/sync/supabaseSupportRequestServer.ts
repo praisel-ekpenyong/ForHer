@@ -65,6 +65,7 @@ export const supabaseSupportRequestRegistrar: SupportRequestRegistrar = {
       recipients: request.recipientMemberIds,
       location_attached: request.locationAttached,
       sent_at: request.createdAt,
+      message_text: request.requestText,
     });
     if (result.error) throw new Error(result.error.message);
     const returned: unknown = result.data;
