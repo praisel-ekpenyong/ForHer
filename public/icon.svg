@@ -1,5 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#8a2452"/>
-  <circle cx="256" cy="256" r="132" fill="none" stroke="#fbf6f1" stroke-width="36"/>
-  <circle cx="256" cy="256" r="44" fill="#fbf6f1"/>
+  <!-- ForHer: a soft crescent on deep plum. Discreet by design: nothing about periods. -->
+  <rect width="512" height="512" fill="#4f1d41"/>
+  <circle cx="256" cy="256" r="132" fill="#f1e2eb"/>
+  <circle cx="312" cy="214" r="116" fill="#4f1d41"/>
+  <circle cx="356" cy="330" r="12" fill="#e3c6d8"/>
 </svg>

@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { requestTextFor, type AcknowledgementRequestInfo } from "./acknowledgement.ts";
 import { supabaseAcknowledgementServer } from "./supabaseAcknowledgementServer.ts";
+import { CheckIcon, MessageIcon } from "../ui/icons.tsx";
+import { Screen } from "../ui/Screen.tsx";
 
 /**
  * The Acknowledgement page (issue #12; spec, module 5): the public page a
@@ -20,8 +22,6 @@ type PageState =
   | { status: "ready"; info: AcknowledgementRequestInfo }
   | { status: "done"; info: AcknowledgementRequestInfo };
 
-const button =
-  "rounded-2xl bg-berry-700 px-6 py-3 text-lg font-semibold text-white active:bg-berry-800 disabled:opacity-50";
 
 export function AcknowledgementPage() {
   const { t } = useTranslation();
@@ -56,40 +56,49 @@ export function AcknowledgementPage() {
     }
   };
 
+  if (state.status === "loading") {
+    return (
+      <Screen title={null}>
+        <p role="status" className="text-muted">{t("acknowledgement.loading")}</p>
+      </Screen>
+    );
+  }
+  if (state.status === "invalid") {
+    return (
+      <Screen title={t("acknowledgement.invalidHeading")}>
+        <p className="panel text-lg">{t("acknowledgement.invalidBody")}</p>
+      </Screen>
+    );
+  }
+  if (state.status === "done") {
+    return (
+      <Screen title={t("acknowledgement.doneHeading")}>
+        <p className="note-ok text-lg">
+          <CheckIcon className="mt-1 size-5 shrink-0" />
+          {t("acknowledgement.doneBody", { name: state.info.displayName })}
+        </p>
+      </Screen>
+    );
+  }
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-6 py-8">
-      {state.status === "loading" && <p role="status">{t("acknowledgement.loading")}</p>}
-      {state.status === "invalid" && (
-        <>
-          <h1 className="font-display text-4xl font-semibold tracking-tight text-berry-800">
-            {t("acknowledgement.invalidHeading")}
-          </h1>
-          <p className="text-lg">{t("acknowledgement.invalidBody")}</p>
-        </>
-      )}
-      {state.status === "ready" && (
-        <>
-          <h1 className="font-display text-4xl font-semibold tracking-tight text-berry-800">
-            {state.info.displayName}
-          </h1>
-          <p className="text-lg">{requestTextFor(state.info)}</p>
-          {state.info.acknowledged ? (
-            <p>{t("acknowledgement.alreadyBody", { name: state.info.displayName })}</p>
-          ) : (
-            <button type="button" disabled={busy} onClick={() => { void onIt(); }} className={button}>
-              {t("acknowledgement.onIt")}
-            </button>
-          )}
-        </>
-      )}
-      {state.status === "done" && (
-        <>
-          <h1 className="font-display text-4xl font-semibold tracking-tight text-berry-800">
-            {t("acknowledgement.doneHeading")}
-          </h1>
-          <p className="text-lg">{t("acknowledgement.doneBody", { name: state.info.displayName })}</p>
-        </>
-      )}
-    </main>
+    <Screen title={state.info.displayName}>
+      <div className="panel flex flex-col gap-5">
+        <p className="flex gap-3 text-xl font-medium leading-snug">
+          <MessageIcon className="mt-1 size-6 shrink-0 text-ink-soft" />
+          {requestTextFor(state.info)}
+        </p>
+        {state.info.acknowledged ? (
+          <p className="note-ok">
+            <CheckIcon className="mt-0.5 size-5 shrink-0" />
+            {t("acknowledgement.alreadyBody", { name: state.info.displayName })}
+          </p>
+        ) : (
+          <button type="button" disabled={busy} onClick={() => { void onIt(); }} className="btn btn-block min-h-[3.75rem] bg-sage-600 text-lg text-white hover:bg-sage-700">
+            <CheckIcon className="size-6" />
+            {t("acknowledgement.onIt")}
+          </button>
+        )}
+      </div>
+    </Screen>
   );
 }

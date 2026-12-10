@@ -6,6 +6,8 @@ import { useCircleMembers, type CircleMember } from "../circle/circleMembers.ts"
 import { supabaseSupportRequestRegistrar } from "../sync/supabaseSupportRequestServer.ts";
 import { supportRequestStatus, useAcknowledgements } from "./acknowledgements.ts";
 import { isSupportRequestKind } from "./composer.ts";
+import { MemberInitial } from "../comfort/SupportRequests.tsx";
+import { CheckIcon, MessageIcon } from "../ui/icons.tsx";
 import { sendSupportRequest, useSupportRequestRecords, type SupportRequestRecord } from "./supportRequests.ts";
 
 /**
@@ -36,7 +38,7 @@ export function RecentRequests() {
   );
 
   const memberButton =
-    "flex items-center justify-between gap-3 rounded-2xl bg-white p-4 text-left shadow-sm disabled:opacity-60";
+    "flex min-h-[3.75rem] w-full items-center gap-3 rounded-[var(--radius-control)] border-[1.5px] border-line-strong px-3 py-2 text-left transition-colors hover:border-ink disabled:opacity-60";
 
   // The same request again, to someone else (issue #12): her tap, her
   // phone, a fresh record — never on its own. An everyday kind only: a
@@ -65,21 +67,28 @@ export function RecentRequests() {
   };
 
   return (
-    <section aria-labelledby="recent-requests-heading" className="flex flex-col gap-2">
-      <h2 id="recent-requests-heading" className="font-display text-2xl font-semibold text-berry-800">
+    <section aria-labelledby="recent-requests-heading" className="flex flex-col gap-3">
+      <h2 id="recent-requests-heading" className="h-section">
         {t("home.requests.heading")}
       </h2>
-      <ul className="flex flex-col gap-2">
+      <ul className="panel flex flex-col divide-y divide-line py-1">
         {recent.map((record) => {
           const status = supportRequestStatus(acknowledgements, record.id);
           const others = members.filter(
             (circleMember) => !record.recipientMemberIds.includes(circleMember.id),
           );
           return (
-            <li key={record.id} className="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm">
+            <li key={record.id} className="flex flex-col gap-2 py-3">
               <div className="flex items-center justify-between gap-3">
                 <span className="font-semibold">{t(`circle.form.kinds.${record.kind}`)}</span>
-                <span className="text-sm">
+                {/* Stamped onto the request: Sent until someone says On it. */}
+                <span
+                  className={[
+                    "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold",
+                    status.state === "on-it" ? "bg-sage-50 text-sage-700" : "bg-canvas text-ink-soft",
+                  ].join(" ")}
+                >
+                  {status.state === "on-it" ? <CheckIcon className="size-4 shrink-0" /> : <MessageIcon className="size-4 shrink-0" />}
                   {status.state === "on-it"
                     ? status.memberName
                       ? t("home.requests.onItBy", { name: status.memberName })
@@ -92,8 +101,9 @@ export function RecentRequests() {
                   <button
                     type="button"
                     disabled={sending}
+                    aria-expanded={resendForId === record.id}
                     onClick={() => { setResendForId(resendForId === record.id ? null : record.id); }}
-                    className="self-start font-semibold text-berry-800 underline disabled:opacity-60"
+                    className="link-quiet self-start text-[0.9375rem]"
                   >
                     {t("home.requests.sendToSomeoneElse")}
                   </button>
@@ -109,13 +119,16 @@ export function RecentRequests() {
                             onClick={() => { void sendToSomeoneElse(circleMember, record); }}
                             className={memberButton}
                           >
-                            <span className="font-semibold">{circleMember.name}</span>
-                            <span className="text-sm">{t(`circle.channels.${circleMember.channel}`)}</span>
+                            <MemberInitial name={circleMember.name} />
+                            <span className="flex min-w-0 flex-1 flex-col">
+                              <span className="truncate font-semibold">{circleMember.name}</span>
+                              <span className="text-sm text-muted">{t(`circle.channels.${circleMember.channel}`)}</span>
+                            </span>
                           </button>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-sm">{t("home.requests.noSomeoneElse")}</p>
+                      <p className="text-sm text-muted">{t("home.requests.noSomeoneElse")}</p>
                     ))}
                 </>
               )}
@@ -123,7 +136,7 @@ export function RecentRequests() {
           );
         })}
       </ul>
-      {anySent && <p className="text-sm text-ink-700">{t("home.requests.sentNote")}</p>}
+      {anySent && <p className="text-sm text-muted">{t("home.requests.sentNote")}</p>}
     </section>
   );
 }

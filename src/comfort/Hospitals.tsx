@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch } from "../app/services.tsx";
+import { PhoneIcon } from "../ui/icons.tsx";
 import { withPatience } from "../app/patience.ts";
 import { shipped } from "../content/content.ts";
 import { locationPermission, positionIfAllowed, type Position } from "../location/location.ts";
@@ -18,8 +19,6 @@ export const hasHospitalList = hospitals.length > 0;
  */
 const LOCATION_PATIENCE_MS = 1_000;
 
-const callButton =
-  "rounded-2xl bg-berry-700 px-5 py-3 font-semibold text-white active:bg-berry-800";
 
 /**
  * Where she is, for sorting hospitals. Her permission is settled first — a
@@ -71,21 +70,21 @@ export function Hospitals(props: { savedClinic: SavedClinic | null; position: Po
 
   return (
     <>
-      {hasHospitalList && !props.position && <p className="text-sm">{t("comfort.notByDistance")}</p>}
-      <ul className="flex flex-col gap-3">
+      {hasHospitalList && !props.position && <p className="text-sm text-muted">{t("comfort.notByDistance")}</p>}
+      <ul className="flex flex-col gap-2">
         {places.map((place) => (
-          <li key={place.id} className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm">
-            <div>
-              <p className="font-semibold">{place.name}</p>
-              <p className="text-sm">{place.detail}</p>
+          <li key={place.id} className="panel flex items-center justify-between gap-3 py-3.5 pl-4 pr-3">
+            <div className="min-w-0">
+              <p className="font-semibold leading-snug">{place.name}</p>
+              <p className="text-sm text-muted">{place.detail}</p>
             </div>
             <button
               type="button"
               aria-label={t("comfort.callPlace", { name: place.name })}
               onClick={() => { dispatch.open(`tel:${place.phone}`); }}
-              className={callButton}
+              className="grid size-12 shrink-0 place-items-center rounded-full bg-sage-600 text-white transition-colors hover:bg-sage-700 active:scale-95"
             >
-              📞
+              <PhoneIcon />
             </button>
           </li>
         ))}

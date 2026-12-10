@@ -1,14 +1,11 @@
 import { useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { LockIcon } from "../ui/icons.tsx";
 import { useAppLock } from "./AppLock.tsx";
 import { removePin, setPin, type PinOutcome } from "./lock.ts";
 import { isPin } from "./pin.ts";
 import { PinField } from "./PinField.tsx";
 import { useWaitText } from "./useWaitText.ts";
-
-const button =
-  "rounded-2xl bg-berry-700 px-6 py-3 text-lg font-semibold text-white active:bg-berry-800 disabled:opacity-50";
-const quietButton = "self-start font-semibold text-berry-800 underline disabled:opacity-50";
 
 type Message =
   | { kind: "saved" | "removed" | "mismatch" | "invalid" | "wrong" | "offline" | "unknown" }
@@ -44,9 +41,12 @@ export function PinSettings() {
   if (lock.server === undefined) return null;
   if (lock.server === "unreachable") {
     return (
-      <section aria-labelledby="app-lock" className="flex flex-col gap-3">
-        <h2 id="app-lock" className="text-2xl font-semibold">{t("lock.settings.heading")}</h2>
-        <p>{t("lock.settings.offline")}</p>
+      <section aria-labelledby="app-lock" className="panel flex flex-col gap-3">
+        <h2 id="app-lock" className="h-section flex items-center gap-2.5">
+          <LockIcon className="size-6 shrink-0 text-ink-soft" />
+          {t("lock.settings.heading")}
+        </h2>
+        <p className="text-muted">{t("lock.settings.offline")}</p>
       </section>
     );
   }
@@ -112,29 +112,37 @@ export function PinSettings() {
   };
 
   return (
-    <section aria-labelledby="app-lock" className="flex flex-col gap-3">
-      <h2 id="app-lock" className="text-2xl font-semibold">{t("lock.settings.heading")}</h2>
+    <section aria-labelledby="app-lock" className="panel flex flex-col gap-3">
+      <h2 id="app-lock" className="h-section flex items-center gap-2.5">
+        <LockIcon className="size-6 shrink-0 text-ink-soft" />
+        {t("lock.settings.heading")}
+      </h2>
       <p>{pinSet ? t("lock.settings.on") : t("lock.settings.off")}</p>
-      <p className="text-sm">{t("lock.settings.honest")}</p>
+      <p className="text-[0.9375rem] text-muted">{t("lock.settings.honest")}</p>
 
-      <form onSubmit={onSave} className="flex flex-col gap-3" noValidate>
+      <form onSubmit={onSave} className="mt-1 flex flex-col gap-4" noValidate>
         {pinSet && <PinField name="currentPin" label={t("lock.settings.currentPin")} disabled={busy} />}
         <PinField name="newPin" label={t("lock.settings.newPin")} disabled={busy} />
         <PinField name="confirmPin" label={t("lock.settings.confirmPin")} disabled={busy} />
-        <button type="submit" disabled={busy} className={button}>
+        <button type="submit" disabled={busy} className="btn btn-primary btn-block">
           {pinSet ? t("lock.settings.change") : t("lock.settings.set")}
         </button>
       </form>
 
       {pinSet && (
-        <form onSubmit={onRemove} className="flex flex-col gap-3" noValidate>
+        <form onSubmit={onRemove} className="flex flex-col gap-4" noValidate>
           <PinField name="pinToRemove" label={t("lock.settings.pinToRemove")} disabled={busy} />
-          <button type="submit" disabled={busy} className={quietButton}>{t("lock.settings.remove")}</button>
+          <button type="submit" disabled={busy} className="btn btn-secondary btn-block">{t("lock.settings.remove")}</button>
         </form>
       )}
 
       {message && (
-        <p role={message.kind === "saved" || message.kind === "removed" ? "status" : "alert"}>{messageText(message)}</p>
+        <p
+          role={message.kind === "saved" || message.kind === "removed" ? "status" : "alert"}
+          className={message.kind === "saved" || message.kind === "removed" ? "note-ok" : "note-error"}
+        >
+          {messageText(message)}
+        </p>
       )}
     </section>
   );

@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { todayInNigeria } from "../account/age.ts";
@@ -7,6 +8,8 @@ import { LOCALE } from "../i18n/i18n.ts";
 import { addMonths, daysOfMonth, leadingBlankDays, monthOf } from "./calendar.ts";
 import { matchingRedFlags } from "./redFlagGuidance.ts";
 import { RedFlagGuidance } from "./RedFlagGuidance.tsx";
+import { ArrowLeftIcon } from "../ui/icons.tsx";
+import { Screen, topLink } from "../ui/Screen.tsx";
 import {
   createCustomSymptom,
   customSymptomNameFrom,
@@ -52,16 +55,8 @@ function utcDate(date: string): Date {
   return new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, day ?? 1));
 }
 
-const toggleButtonClass = (pressed: boolean) =>
-  [
-    "rounded-2xl px-4 py-3 text-lg font-semibold",
-    pressed ? "bg-berry-700 text-white active:bg-berry-800" : "border-2 border-berry-700 text-berry-800",
-  ].join(" ");
-
-const fieldClass =
-  "w-full rounded-xl border-2 border-ink-700/40 bg-white px-4 py-3 text-lg text-ink-700";
-const smallButtonClass =
-  "rounded-xl border-2 border-berry-700 px-3 py-2 font-semibold text-berry-800";
+const chipGroup = "flex flex-wrap gap-2";
+const groupBlock = "flex flex-col gap-3 border-t border-line pt-5";
 
 /**
  * Her daily Log on a calendar (issues #5 and #7). Each day holds at most one
@@ -148,38 +143,41 @@ export function PeriodCalendar() {
       .catch(() => {});
   };
 
-  return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-6 py-10">
-      <div>
-        <h1 className="font-display text-4xl font-semibold tracking-tight text-berry-800">{t("logs.title")}</h1>
-        <p className="mt-2 text-ink-700">{t("logs.intro")}</p>
-      </div>
+  const chip = (pressed: boolean) => ({ "aria-pressed": pressed, className: "chip" });
 
-      <section aria-label={t("logs.calendarLabel")}>
-        <div className="mb-2 flex items-center justify-between">
+  return (
+    <Screen
+      title={t("logs.title")}
+      intro={t("logs.intro")}
+      back={<Link to="/" className={topLink}><ArrowLeftIcon className="size-[1.125rem]" />{t("account.backHome")}</Link>}
+    >
+      <section aria-label={t("logs.calendarLabel")} className="panel px-3 pb-4 pt-3">
+        <div className="mb-3 flex items-center justify-between gap-2">
           <button
             type="button"
+            aria-label={t("logs.previousMonth")}
             onClick={() => { setMonth((current) => addMonths(current, -1)); }}
-            className="rounded-xl border border-ink-700/40 px-3 py-2 font-semibold text-berry-800"
+            className="grid size-11 place-items-center rounded-full text-ink transition-colors hover:bg-canvas"
           >
-            {t("logs.previousMonth")}
+            <ArrowLeftIcon />
           </button>
-          <h2 className="text-xl font-semibold">{monthTitleFormat.format(new Date(Date.UTC(month.year, month.month - 1, 1)))}</h2>
+          <h2 className="h-sub">{monthTitleFormat.format(new Date(Date.UTC(month.year, month.month - 1, 1)))}</h2>
           <button
             type="button"
+            aria-label={t("logs.nextMonth")}
             onClick={() => { setMonth((current) => addMonths(current, 1)); }}
-            className="rounded-xl border border-ink-700/40 px-3 py-2 font-semibold text-berry-800"
+            className="grid size-11 place-items-center rounded-full text-ink transition-colors hover:bg-canvas"
           >
-            {t("logs.nextMonth")}
+            <ArrowLeftIcon className="size-5 rotate-180" />
           </button>
         </div>
 
-        <div className="grid grid-cols-7 gap-1 text-center text-sm font-semibold text-ink-700" aria-hidden="true">
+        <div className="grid grid-cols-7 gap-1 text-center text-[0.8125rem] font-medium text-ink-faint" aria-hidden="true">
           {Array.from({ length: 7 }, (_, index) => (
             <span key={index}>{weekdayFormat.format(new Date(MONDAY + index * 86_400_000))}</span>
           ))}
         </div>
-        <div className="mt-1 grid grid-cols-7 gap-1">
+        <div className="mt-1.5 grid grid-cols-7 gap-1">
           {Array.from({ length: leadingBlankDays(month) }, (_, index) => (
             <span key={`blank-${index}`} />
           ))}
@@ -199,10 +197,16 @@ export function PeriodCalendar() {
                 aria-pressed={selected === date}
                 onClick={() => { setSelected(date); }}
                 className={[
-                  "aspect-square rounded-xl text-lg",
-                  log ? "bg-berry-700 font-semibold text-white" : "bg-white text-ink-700",
-                  selected === date ? "ring-2 ring-ink-700" : "",
-                  date === today && selected !== date ? "ring-2 ring-berry-700" : "",
+                  "relative mx-auto grid aspect-square w-full max-w-11 place-items-center rounded-full text-base tabular transition-colors",
+                  log?.flow
+                    ? "bg-plum-800 font-semibold text-white"
+                    : log
+                      ? "bg-plum-100 font-semibold text-plum-900 after:absolute after:bottom-[0.3rem] after:size-1 after:rounded-full after:bg-plum-700"
+                      : date > today
+                        ? "text-ink-faint"
+                        : "text-ink hover:bg-canvas",
+                  selected === date ? "ring-[2.5px] ring-ink ring-offset-2 ring-offset-surface" : "",
+                  date === today && selected !== date ? "ring-2 ring-plum-600" : "",
                 ].filter(Boolean).join(" ")}
               >
                 {dayNumber}
@@ -210,41 +214,41 @@ export function PeriodCalendar() {
             );
           })}
         </div>
+        <div aria-hidden="true" className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1 text-[0.8125rem] text-ink-soft">
+          <span className="flex items-center gap-1.5"><span className="size-3 rounded-full bg-plum-800" />{t("logs.legendFlow")}</span>
+          <span className="flex items-center gap-1.5"><span className="relative grid size-3.5 place-items-center rounded-full bg-plum-100"><span className="size-1 rounded-full bg-plum-700" /></span>{t("logs.legendLogged")}</span>
+          <span className="flex items-center gap-1.5"><span className="size-3 rounded-full ring-2 ring-plum-600" />{t("logs.legendToday")}</span>
+        </div>
       </section>
 
-      <section aria-label={t("logs.flowForDate", { date: selectedLabel })} className="flex flex-col gap-5">
-        <h2 className="text-2xl font-semibold">{selectedLabel}</h2>
+      <section aria-label={t("logs.flowForDate", { date: selectedLabel })} className="panel flex flex-col gap-5">
+        <h2 className="h-section">{selectedLabel}</h2>
         {selectedFuture ? (
-          <p className="text-ink-700">{t("logs.notYet")}</p>
+          <p className="text-muted">{t("logs.notYet")}</p>
         ) : (
           <>
-            <div className="flex flex-col gap-2">
-              <div role="group" aria-label={t("logs.flow")} className="flex flex-wrap gap-2">
+            <div className="flex flex-col gap-3">
+              <h3 className="h-sub">{t("logs.flow")}</h3>
+              <div role="group" aria-label={t("logs.flow")} className={chipGroup}>
                 {FLOW_LEVELS.map((flow) => (
-                  <button
-                    key={flow}
-                    type="button"
-                    aria-pressed={selectedLog?.flow === flow}
-                    onClick={() => { chooseFlow(flow); }}
-                    className={toggleButtonClass(selectedLog?.flow === flow)}
-                  >
+                  <button key={flow} type="button" {...chip(selectedLog?.flow === flow)} onClick={() => { chooseFlow(flow); }}>
                     {t(`logs.flows.${flow}`)}
                   </button>
                 ))}
               </div>
-              {selectedLog && !selectedLog.flow ? <p className="text-ink-700">{t("logs.noFlowYet")}</p> : null}
+              {selectedLog && !selectedLog.flow ? <p className="text-[0.9375rem] text-muted">{t("logs.noFlowYet")}</p> : null}
             </div>
 
-            <div className="flex flex-col gap-2">
-              <h3 className="text-xl font-semibold">{t("logs.painScore")}</h3>
-              <div role="group" aria-label={t("logs.painScoreLabel")} className="flex flex-wrap gap-2">
+            <div className={groupBlock}>
+              <h3 className="h-sub">{t("logs.painScore")}</h3>
+              <div role="group" aria-label={t("logs.painScoreLabel")} className="grid grid-cols-6 gap-2">
                 {PAIN_SCORES.map((score) => (
                   <button
                     key={score}
                     type="button"
-                    aria-pressed={selectedLog?.painScore === score}
+                    {...chip(selectedLog?.painScore === score)}
+                    className="chip tabular px-0"
                     onClick={() => { patch({ painScore: selectedLog?.painScore === score ? null : score }); }}
-                    className={toggleButtonClass(selectedLog?.painScore === score)}
                   >
                     {score}
                   </button>
@@ -252,16 +256,15 @@ export function PeriodCalendar() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <h3 className="text-xl font-semibold">{t("logs.painLocations")}</h3>
-              <div role="group" aria-label={t("logs.painLocations")} className="flex flex-wrap gap-2">
+            <div className={groupBlock}>
+              <h3 className="h-sub">{t("logs.painLocations")}</h3>
+              <div role="group" aria-label={t("logs.painLocations")} className={chipGroup}>
                 {PAIN_LOCATIONS.map((location) => (
                   <button
                     key={location}
                     type="button"
-                    aria-pressed={(selectedLog?.painLocations ?? []).includes(location)}
+                    {...chip((selectedLog?.painLocations ?? []).includes(location))}
                     onClick={() => { togglePainLocation(location); }}
-                    className={toggleButtonClass((selectedLog?.painLocations ?? []).includes(location))}
                   >
                     {t(`logs.painLocationsList.${location}`)}
                   </button>
@@ -269,16 +272,15 @@ export function PeriodCalendar() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <h3 className="text-xl font-semibold">{t("logs.symptoms")}</h3>
-              <div role="group" aria-label={t("logs.symptoms")} className="flex flex-wrap gap-2">
+            <div className={groupBlock}>
+              <h3 className="h-sub">{t("logs.symptoms")}</h3>
+              <div role="group" aria-label={t("logs.symptoms")} className={chipGroup}>
                 {PRESET_SYMPTOM_IDS.map((symptomId) => (
                   <button
                     key={symptomId}
                     type="button"
-                    aria-pressed={(selectedLog?.symptomIds ?? []).includes(symptomId)}
+                    {...chip((selectedLog?.symptomIds ?? []).includes(symptomId))}
                     onClick={() => { toggleSymptom(symptomId); }}
-                    className={toggleButtonClass((selectedLog?.symptomIds ?? []).includes(symptomId))}
                   >
                     {t(`logs.symptomsList.${symptomId}`)}
                   </button>
@@ -287,9 +289,8 @@ export function PeriodCalendar() {
                   <button
                     key={symptom.id}
                     type="button"
-                    aria-pressed={(selectedLog?.symptomIds ?? []).includes(symptom.id)}
+                    {...chip((selectedLog?.symptomIds ?? []).includes(symptom.id))}
                     onClick={() => { toggleSymptom(symptom.id); }}
-                    className={toggleButtonClass((selectedLog?.symptomIds ?? []).includes(symptom.id))}
                   >
                     {symptom.name}
                   </button>
@@ -299,33 +300,33 @@ export function PeriodCalendar() {
 
             {matchedRedFlags.length > 0 && <RedFlagGuidance flags={matchedRedFlags} />}
 
-            <div className="flex flex-col gap-2">
-              <h3 className="text-xl font-semibold">{t("logs.customSymptoms")}</h3>
+            <div className={groupBlock}>
+              <h3 className="h-sub">{t("logs.customSymptoms")}</h3>
               {(customSymptoms ?? []).length === 0 ? (
-                <p className="text-ink-700">{t("logs.noCustomSymptomsYet")}</p>
+                <p className="text-[0.9375rem] text-muted">{t("logs.noCustomSymptomsYet")}</p>
               ) : (
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col divide-y divide-line">
                   {(customSymptoms ?? []).map((symptom) => (
-                    <li key={symptom.id} className="flex flex-col gap-2">
+                    <li key={symptom.id} className="flex flex-col gap-2 py-3 first:pt-0">
+                      <span className="font-medium">{symptom.name}</span>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-lg text-ink-700">{symptom.name}</span>
                         <button
                           type="button"
                           onClick={() => { setRenamingId(symptom.id); setRenameDraft(symptom.name); }}
-                          className={smallButtonClass}
+                          className="btn-small"
                         >
                           {t("logs.renameCustomSymptom", { name: symptom.name })}
                         </button>
                         <button
                           type="button"
                           onClick={() => { void removeCustomSymptom(symptom.id, clock.now()).catch(() => {}); }}
-                          className={smallButtonClass}
+                          className="btn-small"
                         >
                           {t("logs.deleteCustomSymptom", { name: symptom.name })}
                         </button>
                       </div>
                       {renamingId === symptom.id ? (
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-col gap-2">
                           <label className="sr-only" htmlFor={`rename-${symptom.id}`}>
                             {t("logs.newNameForCustomSymptom", { name: symptom.name })}
                           </label>
@@ -334,12 +335,12 @@ export function PeriodCalendar() {
                             aria-label={t("logs.newNameForCustomSymptom", { name: symptom.name })}
                             value={renameDraft}
                             onChange={(event) => { setRenameDraft(event.target.value); }}
-                            className={fieldClass}
+                            className="field"
                           />
                           <button
                             type="button"
                             onClick={() => { saveRename(symptom.id); }}
-                            className={smallButtonClass}
+                            className="btn-small self-start"
                           >
                             {t("logs.saveCustomSymptomName")}
                           </button>
@@ -350,68 +351,54 @@ export function PeriodCalendar() {
                 </ul>
               )}
               <div className="flex flex-col gap-2">
-                <label htmlFor="new-custom-symptom" className="font-semibold text-ink-700">
+                <label htmlFor="new-custom-symptom" className="font-medium">
                   {t("logs.customSymptomName")}
                 </label>
-                <input
-                  id="new-custom-symptom"
-                  value={newSymptomName}
-                  placeholder={t("logs.customSymptomName")}
-                  onChange={(event) => { setNewSymptomName(event.target.value); }}
-                  className={fieldClass}
-                />
-                <button
-                  type="button"
-                  onClick={addCustomSymptom}
-                  disabled={customSymptomNameFrom(newSymptomName) === null}
-                  className={`${smallButtonClass} self-start disabled:opacity-40`}
-                >
-                  {t("logs.addCustomSymptom")}
-                </button>
+                <div className="flex gap-2">
+                  <input
+                    id="new-custom-symptom"
+                    value={newSymptomName}
+                    placeholder={t("logs.customSymptomName")}
+                    onChange={(event) => { setNewSymptomName(event.target.value); }}
+                    className="field min-w-0 flex-1"
+                  />
+                  <button
+                    type="button"
+                    onClick={addCustomSymptom}
+                    disabled={customSymptomNameFrom(newSymptomName) === null}
+                    className="btn btn-secondary shrink-0 px-4"
+                  >
+                    {t("logs.addCustomSymptom")}
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <h3 className="text-xl font-semibold">{t("logs.mood")}</h3>
-              <div role="group" aria-label={t("logs.mood")} className="flex flex-wrap gap-2">
+            <div className={groupBlock}>
+              <h3 className="h-sub">{t("logs.mood")}</h3>
+              <div role="group" aria-label={t("logs.mood")} className={chipGroup}>
                 {MOODS.map((mood) => (
-                  <button
-                    key={mood}
-                    type="button"
-                    aria-pressed={selectedLog?.mood === mood}
-                    onClick={() => { chooseMood(mood); }}
-                    className={toggleButtonClass(selectedLog?.mood === mood)}
-                  >
+                  <button key={mood} type="button" {...chip(selectedLog?.mood === mood)} onClick={() => { chooseMood(mood); }}>
                     {t(`logs.moods.${mood}`)}
                   </button>
                 ))}
               </div>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <h3 className="text-xl font-semibold">{t("logs.painRelief")}</h3>
-              <div role="group" aria-label={t("logs.painRelief")} className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  aria-pressed={selectedLog?.painReliefTaken === true}
-                  onClick={() => { choosePainRelief(true); }}
-                  className={toggleButtonClass(selectedLog?.painReliefTaken === true)}
-                >
+            <div className={groupBlock}>
+              <h3 className="h-sub">{t("logs.painRelief")}</h3>
+              <div role="group" aria-label={t("logs.painRelief")} className={chipGroup}>
+                <button type="button" {...chip(selectedLog?.painReliefTaken === true)} onClick={() => { choosePainRelief(true); }}>
                   {t("logs.painReliefYes")}
                 </button>
-                <button
-                  type="button"
-                  aria-pressed={selectedLog?.painReliefTaken === false}
-                  onClick={() => { choosePainRelief(false); }}
-                  className={toggleButtonClass(selectedLog?.painReliefTaken === false)}
-                >
+                <button type="button" {...chip(selectedLog?.painReliefTaken === false)} onClick={() => { choosePainRelief(false); }}>
                   {t("logs.painReliefNo")}
                 </button>
               </div>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <label htmlFor="log-notes" className="text-xl font-semibold">
+            <div className={groupBlock}>
+              <label htmlFor="log-notes" className="h-sub">
                 {t("logs.notes")}
               </label>
               <textarea
@@ -421,27 +408,29 @@ export function PeriodCalendar() {
                 onChange={(event) => { setNotesDraft(event.target.value); }}
                 rows={4}
                 maxLength={1000}
-                className={fieldClass}
+                className="field"
               />
-              <button type="button" onClick={saveNotes} className={`${smallButtonClass} self-start`}>
+              <button type="button" onClick={saveNotes} className="btn-small self-start">
                 {t("logs.saveNotes")}
               </button>
             </div>
 
-            {selectedLog ? (
-              <button
-                type="button"
-                onClick={() => { void removeLogForDate(selected, clock.now()).catch(() => {}); }}
-                className="text-center font-semibold text-berry-800 underline"
-              >
-                {t("logs.removeLog")}
-              </button>
-            ) : (
-              <p className="text-ink-700">{t("logs.noLogYet")}</p>
-            )}
+            <div className="border-t border-line pt-4">
+              {selectedLog ? (
+                <button
+                  type="button"
+                  onClick={() => { void removeLogForDate(selected, clock.now()).catch(() => {}); }}
+                  className="link-quiet w-full text-crimson-700"
+                >
+                  {t("logs.removeLog")}
+                </button>
+              ) : (
+                <p className="text-center text-[0.9375rem] text-muted">{t("logs.noLogYet")}</p>
+              )}
+            </div>
           </>
         )}
       </section>
-    </main>
+    </Screen>
   );
 }

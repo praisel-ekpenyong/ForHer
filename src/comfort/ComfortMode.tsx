@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useClock, useDispatch } from "../app/services.tsx";
@@ -9,6 +10,8 @@ import { BreathingGuide } from "./BreathingGuide.tsx";
 import { hasHospitalList, Hospitals, hospitalPosition } from "./Hospitals.tsx";
 import { ReliefIllustration } from "./ReliefIllustration.tsx";
 import { SupportRequests } from "./SupportRequests.tsx";
+import { topLink } from "../ui/Screen.tsx";
+import { AlertIcon, ArrowLeftIcon, CheckIcon, DropIcon, PhoneIcon } from "../ui/icons.tsx";
 import { helpfulFirst } from "./ordering.ts";
 import {
   DEFAULT_COMFORT_PREFERENCES,
@@ -62,58 +65,80 @@ export function ComfortMode() {
   const showHospitalsSection = hasHospitalList || (storageAnsweredOrWaitOver && preferences.savedClinic !== null);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-8 px-6 py-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-display text-4xl font-semibold tracking-tight text-berry-800">{t("comfort.title")}</h1>
-        <p className="text-lg">{t("comfort.intro")}</p>
-        {anyPlaceholder && (
-          <p className="rounded-xl border border-dashed border-berry-700 px-3 py-2 text-sm">
-            {t("comfort.placeholderNotice")}
-          </p>
-        )}
+    <div className="flex min-h-dvh flex-col">
+      {/* Where Home's Comfort Mode card lands when she opens it. */}
+      <header className="pb-2 pt-[max(env(safe-area-inset-top),0.75rem)] [view-transition-name:comfort-door]">
+        <div className="mx-auto w-full max-w-lg px-5">
+          <div className="flex min-h-11 items-center">
+            <Link to="/" className={topLink}>
+              <ArrowLeftIcon className="size-[1.125rem]" />
+              {t("account.backHome")}
+            </Link>
+          </div>
+          <h1 className="h-display mt-6">{t("comfort.title")}</h1>
+          <p className="mt-3 max-w-[34ch] text-lg text-ink-soft">{t("comfort.intro")}</p>
+        </div>
       </header>
 
-      <button
-        type="button"
-        onClick={() => { dispatch.open("tel:112"); }}
-        className="rounded-2xl bg-berry-700 px-6 py-4 text-lg font-semibold text-white active:bg-berry-800"
-      >
-        {t("comfort.call112")}
-      </button>
+      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col gap-8 px-5 pb-[calc(3rem+env(safe-area-inset-bottom))] pt-6">
+        <button
+          type="button"
+          onClick={() => { dispatch.open("tel:112"); }}
+          className="btn btn-danger btn-block min-h-[3.75rem] text-lg"
+        >
+          <PhoneIcon className="size-6" />
+          {t("comfort.call112")}
+        </button>
 
-      {storageAnsweredOrWaitOver && <SupportRequests chosenKinds={preferences.supportRequestKinds} />}
+        {anyPlaceholder && <p className="note-placeholder">{t("comfort.placeholderNotice")}</p>}
 
-      {painRelief.length > 0 && storageAnsweredOrWaitOver && <ReliefCards helpfulStored={preferences.helpfulTechniques} />}
+        {storageAnsweredOrWaitOver && <SupportRequests chosenKinds={preferences.supportRequestKinds} />}
 
-      {breathingGuide && <BreathingGuide guide={breathingGuide} />}
+        {painRelief.length > 0 && storageAnsweredOrWaitOver && <ReliefCards helpfulStored={preferences.helpfulTechniques} />}
 
-      {hydration && (
-        <section aria-labelledby="hydration" className="rounded-2xl bg-white p-4 shadow-sm">
-          <h2 id="hydration" className="text-xl font-semibold">💧 {hydration.title}</h2>
-          <p>{hydration.body}</p>
-        </section>
-      )}
+        {breathingGuide && <BreathingGuide guide={breathingGuide} />}
 
-      {redFlags.length > 0 && (
-        <section aria-labelledby="red-flags" className="flex flex-col gap-2">
-          <h2 id="red-flags" className="text-2xl font-semibold">{t("comfort.redFlagsHeading")}</h2>
-          <ul className="list-disc pl-6">
-            {redFlags.map((flag) => <li key={flag.id}>{flag.text}</li>)}
-          </ul>
-        </section>
-      )}
+        {hydration && (
+          <section aria-labelledby="hydration" className="panel flex gap-4">
+            <span className="icon-mark size-12">
+              <DropIcon className="size-6" />
+            </span>
+            <div className="flex flex-col gap-1">
+              <h2 id="hydration" className="h-sub">{hydration.title}</h2>
+              <p className="text-muted">{hydration.body}</p>
+            </div>
+          </section>
+        )}
 
-      {showHospitalsSection && (
-        <section aria-labelledby="hospitals" className="flex flex-col gap-3">
-          <h2 id="hospitals" className="text-2xl font-semibold">{t("comfort.hospitalsHeading")}</h2>
-          {storageAnsweredOrWaitOver && position !== undefined ? (
-            <Hospitals savedClinic={preferences.savedClinic} position={position} />
-          ) : (
-            <p role="status">{t("comfort.findingHospitals")}</p>
-          )}
-        </section>
-      )}
-    </main>
+        {redFlags.length > 0 && (
+          <section aria-labelledby="red-flags" className="flex flex-col gap-3 rounded-[var(--radius-panel)] border-[1.5px] border-crimson-600 bg-crimson-50 p-5">
+            <h2 id="red-flags" className="h-section flex items-center gap-2.5">
+              <AlertIcon className="size-6 shrink-0 text-crimson-600" />
+              {t("comfort.redFlagsHeading")}
+            </h2>
+            <ul className="flex flex-col gap-2 pl-1">
+              {redFlags.map((flag) => (
+                <li key={flag.id} className="flex gap-3">
+                  <span aria-hidden="true" className="mt-[0.6rem] size-1.5 shrink-0 rounded-full bg-crimson-600" />
+                  <span>{flag.text}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {showHospitalsSection && (
+          <section aria-labelledby="hospitals" className="flex flex-col gap-3">
+            <h2 id="hospitals" className="h-section">{t("comfort.hospitalsHeading")}</h2>
+            {storageAnsweredOrWaitOver && position !== undefined ? (
+              <Hospitals savedClinic={preferences.savedClinic} position={position} />
+            ) : (
+              <p role="status" className="text-muted">{t("comfort.findingHospitals")}</p>
+            )}
+          </section>
+        )}
+      </main>
+    </div>
   );
 }
 
@@ -136,23 +161,26 @@ function ReliefCards(props: { helpfulStored: readonly string[] }) {
 
   return (
     <section aria-labelledby="relief" className="flex flex-col gap-4">
-      <h2 id="relief" className="text-2xl font-semibold">{t("comfort.reliefHeading")}</h2>
+      <h2 id="relief" className="h-section">{t("comfort.reliefHeading")}</h2>
       {ordered.map((technique) => (
-        <article key={technique.id} className="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-3">
-            <ReliefIllustration id={technique.illustration} />
-            <h3 className="text-xl font-semibold">{technique.title}</h3>
+        <article key={technique.id} className="panel flex flex-col gap-4">
+          <div className="flex items-center gap-4">
+            <span className="grid size-14 shrink-0 place-items-center">
+              <ReliefIllustration id={technique.illustration} />
+            </span>
+            <h3 className="h-sub text-[1.25rem]">{technique.title}</h3>
           </div>
-          <ol className="list-decimal pl-6">
-            {technique.steps.map((step) => <li key={step}>{step}</li>)}
+          <ol className="flex list-decimal flex-col gap-1.5 pl-6 marker:font-semibold marker:text-ink-soft">
+            {technique.steps.map((step) => <li key={step} className="pl-1">{step}</li>)}
           </ol>
           <button
             type="button"
             aria-pressed={isHelpful(technique.id)}
             onClick={() => { toggle(technique.id); }}
-            className="self-start rounded-full border-2 border-berry-700 px-4 py-1 text-sm font-semibold text-berry-800 aria-pressed:bg-berry-700 aria-pressed:text-white"
+            className="chip self-start"
           >
-            {isHelpful(technique.id) ? "✓ " : ""}{t("comfort.markHelpful")}
+            <CheckIcon hidden={false} className="chip-tick size-[1.125rem]" />
+            {t("comfort.markHelpful")}
           </button>
         </article>
       ))}

@@ -24,6 +24,8 @@
     "db:test": "supabase test db"
   },
   "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource/young-serif": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-router": "^1.171.0",
     "dexie": "^4.4.7",

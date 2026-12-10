@@ -2,16 +2,14 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch } from "../app/services.tsx";
+import { DoorwayIcon, LockIcon, PhoneIcon } from "../ui/icons.tsx";
+import { Screen } from "../ui/Screen.tsx";
 import { useAppLock } from "./AppLock.tsx";
 import type { LockState } from "./decision.ts";
 import { verifyPin, type PinOutcome } from "./lock.ts";
 import { isPin } from "./pin.ts";
 import { PinField } from "./PinField.tsx";
 import { useWaitText } from "./useWaitText.ts";
-
-const button =
-  "rounded-2xl bg-berry-700 px-6 py-3 text-lg font-semibold text-white active:bg-berry-800 disabled:opacity-50";
-const quietLink = "text-center font-semibold text-berry-800 underline";
 
 type Shown = { kind: "wrong" } | { kind: "wait"; seconds: number } | { kind: "invalid" | "offline" | "unknown" };
 
@@ -40,33 +38,30 @@ export function LockScreen(props: { state: Exclude<LockState, { kind: "open" }> 
   const { state } = props;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-6 py-10">
-      <h1 className="font-display text-4xl font-semibold tracking-tight text-berry-800">{t("lock.title")}</h1>
-
-      {state.kind === "checking" && <p role="status">{t("lock.checking")}</p>}
-      {state.kind === "offline" && <p>{t("lock.offlineIntro")}</p>}
+    <Screen title={t("lock.title")}>
+      {state.kind === "checking" && <p role="status" className="panel text-muted">{t("lock.checking")}</p>}
+      {state.kind === "offline" && <p className="panel text-muted">{t("lock.offlineIntro")}</p>}
       {state.kind === "signed-out" && (
         <>
-          <p>{t("lock.signedOutIntro")}</p>
-          <Link to="/signin" className={quietLink}>{t("lock.signIn")}</Link>
+          <p className="text-muted">{t("lock.signedOutIntro")}</p>
+          <Link to="/signin" viewTransition className="btn btn-primary btn-block">{t("lock.signIn")}</Link>
         </>
       )}
       {state.kind === "pin" && <PinForm newSession={state.newSession} retryAfterSeconds={state.retryAfterSeconds} />}
 
-      <Link
-        to="/comfort"
-        className="mt-auto rounded-2xl border-2 border-berry-700 px-6 py-4 text-center text-lg font-semibold text-berry-800"
-      >
+      <Link to="/comfort" viewTransition className="btn btn-secondary btn-block mt-auto">
+        <DoorwayIcon />
         {t("lock.comfort")}
       </Link>
       <button
         type="button"
         onClick={() => { dispatch.open("tel:112"); }}
-        className="rounded-2xl bg-berry-700 px-6 py-4 text-lg font-semibold text-white active:bg-berry-800"
+        className="btn btn-danger-outline btn-block"
       >
+        <PhoneIcon />
         {t("lock.call112")}
       </button>
-    </main>
+    </Screen>
   );
 }
 
@@ -112,15 +107,18 @@ function PinForm(props: { newSession: boolean; retryAfterSeconds: number }) {
   const waiting = waitLeft > 0;
 
   return (
-    <form onSubmit={(event) => { void onSubmit(event); }} className="flex flex-col gap-3" noValidate>
+    <form onSubmit={(event) => { void onSubmit(event); }} className="panel flex flex-col gap-4" noValidate>
+      <span className="icon-mark">
+        <LockIcon className="size-6" />
+      </span>
       <p>{props.newSession ? t("lock.newSessionIntro") : t("lock.pinIntro")}</p>
       <PinField name="pin" label={t("lock.pinLabel")} invalid={shown !== null && !waiting} disabled={busy || waiting} />
-      {shown && shown.kind !== "wait" && <p role="alert">{t(`lock.${shown.kind}`)}</p>}
-      {shown?.kind === "wait" && waiting && <p role="alert">{t("lock.wait", { time: waitText(waitLeft) })}</p>}
-      <button type="submit" disabled={busy || waiting} className={button}>
+      {shown && shown.kind !== "wait" && <p role="alert" className="note-error">{t(`lock.${shown.kind}`)}</p>}
+      {shown?.kind === "wait" && waiting && <p role="alert" className="note-error">{t("lock.wait", { time: waitText(waitLeft) })}</p>}
+      <button type="submit" disabled={busy || waiting} className="btn btn-primary btn-block">
         {busy ? t("lock.working") : t("lock.unlock")}
       </button>
-      <p className="text-sm">{t("lock.forgot")}</p>
+      <p className="text-[0.9375rem] text-muted">{t("lock.forgot")}</p>
     </form>
   );
 }

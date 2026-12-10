@@ -10,6 +10,8 @@ import {
   setSupportRequestKinds,
   useStoredComfortPreferences,
 } from "./preferences.ts";
+import { ArrowLeftIcon, CheckIcon, DoorwayIcon, MessageIcon, PhoneIcon, PinIcon } from "../ui/icons.tsx";
+import { Screen, topLink } from "../ui/Screen.tsx";
 
 type LocationState = "not-asked" | "allowed" | "refused";
 
@@ -68,40 +70,46 @@ export function ComfortSetup() {
     setClinicSaved(true);
   };
 
-  const field = "rounded-xl border border-ink-700/40 bg-white px-3 py-2 text-lg";
-  const button = "rounded-2xl bg-berry-700 px-6 py-3 text-lg font-semibold text-white active:bg-berry-800";
-
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-8 px-6 py-8">
-      <h1 className="font-display text-4xl font-semibold tracking-tight text-berry-800">{t("setup.title")}</h1>
-      <p className="text-lg">{t("setup.intro")}</p>
-
+    <Screen
+      title={t("setup.title")}
+      intro={t("setup.intro")}
+      back={<Link to="/" className={topLink}><ArrowLeftIcon className="size-[1.125rem]" />{t("account.backHome")}</Link>}
+    >
       {/* Location sorts hospitals and can attach to a Support Request (issue #11),
           so setup asks for it whether or not any hospitals are listed yet. */}
-      <section aria-labelledby="setup-location" className="flex flex-col gap-3">
-        <h2 id="setup-location" className="text-2xl font-semibold">{t("setup.locationHeading")}</h2>
-        <p>{t("setup.locationWhy")}</p>
-        <button type="button" onClick={() => { void allowLocation(); }} className={button}>
+      <section aria-labelledby="setup-location" className="panel flex flex-col gap-3">
+        <h2 id="setup-location" className="h-section flex items-center gap-2.5">
+          <PinIcon className="size-6 shrink-0 text-ink-soft" />
+          {t("setup.locationHeading")}
+        </h2>
+        <p className="text-[0.9375rem] text-muted">{t("setup.locationWhy")}</p>
+        <button type="button" onClick={() => { void allowLocation(); }} className="btn btn-primary btn-block mt-1">
           {t("setup.allowLocation")}
         </button>
         {location !== "not-asked" && (
-          <p role="status">{location === "allowed" ? t("setup.locationAllowed") : t("setup.locationRefused")}</p>
+          <p role="status" className={location === "allowed" ? "note-ok" : "rounded-[var(--radius-control)] bg-canvas px-4 py-3 text-ink-soft"}>
+            {location === "allowed" ? t("setup.locationAllowed") : t("setup.locationRefused")}
+          </p>
         )}
       </section>
 
-      <section aria-labelledby="setup-support-requests" className="flex flex-col gap-3">
-        <h2 id="setup-support-requests" className="text-2xl font-semibold">{t("setup.supportRequestsHeading")}</h2>
-        <p>{t("setup.supportRequestsWhy")}</p>
-        <fieldset className="flex flex-col gap-2">
-          <legend>{t("setup.supportRequestsLegend")}</legend>
+      <section aria-labelledby="setup-support-requests" className="panel flex flex-col gap-3">
+        <h2 id="setup-support-requests" className="h-section flex items-center gap-2.5">
+          <MessageIcon className="size-6 shrink-0 text-ink-soft" />
+          {t("setup.supportRequestsHeading")}
+        </h2>
+        <p className="text-[0.9375rem] text-muted">{t("setup.supportRequestsWhy")}</p>
+        <fieldset className="flex flex-col">
+          <legend className="mb-1 font-medium">{t("setup.supportRequestsLegend")}</legend>
           {SUPPORT_REQUEST_KINDS.map((kind) => (
-            <label key={kind} className="flex items-center gap-3 text-lg">
+            <label key={kind} className="check-row items-center border-b border-line last:border-b-0">
               <input
                 type="checkbox"
                 checked={shownKinds?.includes(kind) ?? false}
                 disabled={shownKinds === undefined}
                 onChange={(event) => { chooseKind(kind, event.currentTarget.checked); }}
-                className="size-5 accent-berry-700"
+                className="mt-0"
               />
               {t(`circle.form.kinds.${kind}`)}
             </label>
@@ -109,27 +117,31 @@ export function ComfortSetup() {
         </fieldset>
       </section>
 
-      <section aria-labelledby="setup-clinic" className="flex flex-col gap-3">
-        <h2 id="setup-clinic" className="text-2xl font-semibold">{t("setup.clinicHeading")}</h2>
-        <p>{t("setup.clinicWhy")}</p>
-        <form onSubmit={(event) => { void onSaveClinic(event); }} className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1">
+      <section aria-labelledby="setup-clinic" className="panel flex flex-col gap-3">
+        <h2 id="setup-clinic" className="h-section flex items-center gap-2.5">
+          <PhoneIcon className="size-6 shrink-0 text-ink-soft" />
+          {t("setup.clinicHeading")}
+        </h2>
+        <p className="text-[0.9375rem] text-muted">{t("setup.clinicWhy")}</p>
+        <form onSubmit={(event) => { void onSaveClinic(event); }} className="flex flex-col gap-4">
+          <label className="field-label">
             {t("setup.clinicName")}
-            <input name="name" required autoComplete="off" className={field} />
+            <input name="name" required autoComplete="off" className="field" />
           </label>
-          <label className="flex flex-col gap-1">
+          <label className="field-label">
             {t("setup.clinicPhone")}
-            <input name="phone" type="tel" required autoComplete="off" aria-invalid={phoneInvalid} className={field} />
+            <input name="phone" type="tel" required autoComplete="off" aria-invalid={phoneInvalid} className="field tabular" />
           </label>
-          {phoneInvalid && <p role="alert">{t("setup.clinicPhoneInvalid")}</p>}
-          <button type="submit" className={button}>{t("setup.saveClinic")}</button>
-          {clinicSaved && <p role="status">{t("setup.clinicSaved")}</p>}
+          {phoneInvalid && <p role="alert" className="note-error">{t("setup.clinicPhoneInvalid")}</p>}
+          <button type="submit" className="btn btn-secondary btn-block">{t("setup.saveClinic")}</button>
+          {clinicSaved && <p role="status" className="note-ok"><CheckIcon className="mt-0.5 size-5" />{t("setup.clinicSaved")}</p>}
         </form>
       </section>
 
-      <Link to="/comfort" className="text-center text-lg font-semibold text-berry-800 underline">
+      <Link to="/comfort" viewTransition className="btn btn-primary btn-block">
+        <DoorwayIcon />
         {t("setup.openComfortMode")}
       </Link>
-    </main>
+    </Screen>
   );
 }
