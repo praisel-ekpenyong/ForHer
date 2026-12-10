@@ -121,7 +121,7 @@ export function CircleMemberForm(props: { member?: CircleMember; onSaved: (id: s
             {t(`circle.form.kinds.${kind}`)}
             <textarea
               value={wording[kind] ?? ""}
-              placeholder={defaultWording(kind, circleMemberNameFrom(name) ?? "")}
+              placeholder={defaultWording(kind, circleMemberNameFrom(name))}
               onChange={(event) => {
                 const text = event.currentTarget.value;
                 setWording((current) => ({ ...current, [kind]: text }));

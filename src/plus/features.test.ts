@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { canAddCircleMember } from "./features.ts";
+import { i18n } from "../i18n/i18n.ts";
+import { FREE_CIRCLE_MEMBERS, canAddCircleMember } from "./features.ts";
 
 describe("Circle Member limit (ADR-0004; spec, story 51)", () => {
   const free = { plusUnlocked: false };
@@ -8,6 +9,15 @@ describe("Circle Member limit (ADR-0004; spec, story 51)", () => {
     expect(canAddCircleMember(0, free)).toBe(true);
     expect(canAddCircleMember(2, free)).toBe(true);
     expect(canAddCircleMember(3, free)).toBe(false);
+  });
+
+  it("the limit message states the free limit without claiming she has that many Circle Members", () => {
+    // She may have more than the free limit (added during the pilot), so the
+    // message must stay true whatever her count is.
+    const message = i18n.t("circle.atLimit", { count: FREE_CIRCLE_MEMBERS });
+
+    expect(message).toBe("A free Support Circle holds up to 3 people.");
+    expect(message).not.toContain("has 3 people");
   });
 
   it("with Plus unlocked there is no limit", () => {

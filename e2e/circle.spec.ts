@@ -103,10 +103,33 @@ test("a free Support Circle holds three Circle Members", async ({ page, seams })
   await addCircleMember(page, { name: "Bisi", phone: "0812 222 3333", channel: "SMS" });
 
   await expect(page.getByRole("link", { name: "Add someone" })).toHaveCount(0);
-  await expect(page.getByText("Your Support Circle has 3 people, the most a free Support Circle holds.")).toBeVisible();
+  await expect(page.getByText("A free Support Circle holds up to 3 people.")).toBeVisible();
 
   await page.goto("/circle/add");
-  await expect(page.getByText("Your Support Circle has 3 people, the most a free Support Circle holds.")).toBeVisible();
+  await expect(page.getByText("A free Support Circle holds up to 3 people.")).toBeVisible();
+  await expect(page.getByLabel("Name")).toHaveCount(0);
+});
+
+test("with more than three Circle Members and Plus locked, the limit message does not say she has three", async ({ page, seams }) => {
+  await page.goto("/circle");
+  await addCircleMember(page, MUM);
+  await addCircleMember(page, ADA);
+  await addCircleMember(page, { name: "Bisi", phone: "0812 222 3333", channel: "SMS" });
+  await addCircleMember(page, { name: "Chi", phone: "0901 444 5555", channel: "WhatsApp" });
+  await addCircleMember(page, { name: "Funmi", phone: "0705 666 7777", channel: "SMS" });
+
+  // As after the pilot: Plus is locked, but her five Circle Members stay.
+  await seams.lockPlus();
+  await page.goto("/circle");
+
+  await expect(page.getByRole("listitem")).toHaveCount(5);
+  await expect(page.getByRole("link", { name: "Add someone" })).toHaveCount(0);
+  await expect(page.getByText("A free Support Circle holds up to 3 people.")).toBeVisible();
+  await expect(page.getByText("Your Support Circle has 3 people")).toHaveCount(0);
+
+  await page.goto("/circle/add");
+  await expect(page.getByText("A free Support Circle holds up to 3 people.")).toBeVisible();
+  await expect(page.getByText("Your Support Circle has 3 people")).toHaveCount(0);
   await expect(page.getByLabel("Name")).toHaveCount(0);
 });
 
