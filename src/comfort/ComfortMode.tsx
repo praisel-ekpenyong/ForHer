@@ -7,6 +7,7 @@ import { isPlaceholder, shipped } from "../content/content.ts";
 import { locationPermission, positionIfAllowed, type Position } from "../location/location.ts";
 import { BreathingGuide } from "./BreathingGuide.tsx";
 import { ReliefIllustration } from "./ReliefIllustration.tsx";
+import { SupportRequests } from "./SupportRequests.tsx";
 import { byDistanceFrom, helpfulFirst, placesToCall } from "./ordering.ts";
 import {
   DEFAULT_COMFORT_PREFERENCES,
@@ -76,6 +77,8 @@ export function ComfortMode() {
       >
         {t("comfort.call112")}
       </button>
+
+      {storageAnsweredOrWaitOver && <SupportRequests chosenKinds={preferences.supportRequestKinds} />}
 
       {painRelief.length > 0 && storageAnsweredOrWaitOver && <ReliefCards helpfulStored={preferences.helpfulTechniques} />}
 

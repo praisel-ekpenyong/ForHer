@@ -2,12 +2,14 @@ import { Dexie, type EntityTable } from "dexie";
 import type { CircleMember, CircleMemberDetails } from "../circle/circleMembers.ts";
 import type { Log, LogFlow } from "../logs/logs.ts";
 import type { ListKey } from "../preferences/lists.ts";
+import type { SupportRequestRecord } from "../support-requests/supportRequests.ts";
 
 /**
  * ForHer's on-phone database (spec, module 2). It holds local preferences,
  * the outbox of preference changes waiting to sync, and where sync got to;
- * her Circle Members, with their own outbox; and her Logs (period days),
- * with theirs.
+ * her Circle Members, with their own outbox; her Logs (period days), with
+ * theirs; and her recent Support Requests, with their own outbox for the
+ * ones sent offline.
  */
 export interface Preference {
   key: string;
@@ -46,7 +48,7 @@ export interface LogOutboxEntry {
 
 /** How far sync has pulled, for one account: the newest server time seen. */
 export interface SyncState {
-  id: "preferences" | "circle-members" | "logs";
+  id: "preferences" | "circle-members" | "logs" | "support-requests";
   userId: string;
   cursor: string | null;
 }
@@ -59,12 +61,17 @@ export const db = new Dexie("forher") as Dexie & {
   circleOutbox: EntityTable<CircleOutboxEntry, "id">;
   logs: EntityTable<Log, "id">;
   logOutbox: EntityTable<LogOutboxEntry, "date">;
+  supportRequests: EntityTable<SupportRequestRecord, "id">;
+  supportRequestOutbox: EntityTable<SupportRequestRecord, "id">;
 };
 
 db.version(1).stores({ preferences: "key" });
 db.version(2).stores({ preferences: "key", outbox: "key", syncState: "id" });
 db.version(3).stores({ preferences: "key", outbox: "key", syncState: "id", circleMembers: "id", circleOutbox: "id" });
-db.version(4).stores({
+// Logs (#5) and Support Requests (#11) each added their tables as version 4
+// on their own branches, so version 5 holds both: a phone that ran either
+// pilot build upgrades to it and gains the tables it was missing.
+const version5 = {
   preferences: "key",
   outbox: "key",
   syncState: "id",
@@ -72,4 +79,8 @@ db.version(4).stores({
   circleOutbox: "id",
   logs: "id, date",
   logOutbox: "date",
-});
+  supportRequests: "id",
+  supportRequestOutbox: "id",
+};
+db.version(4).stores(version5);
+db.version(5).stores(version5);
