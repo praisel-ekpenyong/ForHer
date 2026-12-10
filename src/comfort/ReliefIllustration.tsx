@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import type { ReliefIllustrationId } from "../content/comfort.ts";
-import { PLACEHOLDERS_ALLOWED } from "../content/signOff.ts";
 
 // Small drawn illustrations for the pain-relief cards (#27), replacing the
 // emoji stand-ins. Vector-only and inline, so they ship inside the precached
@@ -9,18 +8,16 @@ import { PLACEHOLDERS_ALLOWED } from "../content/signOff.ts";
 // walking, a bowl of soup — so nothing on screen hints at periods.
 //
 // Decorative only: the card title carries the meaning, so every illustration
-// is aria-hidden. The artwork goes to the clinician with the card wording for
-// review (ADR-0002); until then the cards stay placeholders, so the artwork
-// below sits behind the same build-time guard as the wording (signOff.ts)
-// and production builds drop it entirely, not just hide it.
+// is aria-hidden. The artwork was signed off with the card wording by
+// Dr James Smith on 2026-12-10 (#35, following #27), so it ships in
+// production with the cards.
 
 const ROSE_TINT = "#f9e3ec";
 const AMBER = "#d97706";
 
 // Stroke/fill defaults live on the <g> in ReliefIllustration; the berry
 // comes from the theme via text-berry-700 + currentColor below.
-const artwork: Partial<Record<ReliefIllustrationId, ReactNode>> = PLACEHOLDERS_ALLOWED
-  ? {
+const artwork: Record<ReliefIllustrationId, ReactNode> = {
   // A hot water bottle with warmth rising from it.
   heat: (
     <>
@@ -65,8 +62,7 @@ const artwork: Partial<Record<ReliefIllustrationId, ReactNode>> = PLACEHOLDERS_A
       <path d="M21 56h22" strokeWidth="3" />
     </>
   ),
-    }
-  : {};
+};
 
 /** The drawn illustration for a relief technique. Decorative; see file note. */
 export function ReliefIllustration(props: { id: ReliefIllustrationId }) {
