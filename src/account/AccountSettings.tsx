@@ -2,6 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { AppLockSettings } from "../applock/AppLockSettings.tsx";
+import { DoctorReportExport } from "../report/DoctorReportExport.tsx";
 import { backendConfigured } from "../backend/backend.ts";
 import { changeDisplayName, loadProfile, signOut, useSignedIn, type Failure, type Profile } from "./account.ts";
 import { DISPLAY_NAME_MAX, displayNameFrom } from "./displayName.ts";
@@ -90,6 +91,12 @@ export function AccountSettings() {
       )}
 
       {signedIn && profile && <AppLockSettings />}
+
+      {/* Shown whenever she is signed in, even if her Profile could not be
+          loaded just now (e.g. offline): the report and export are made
+          from this phone's data, and her name and cycle answers are
+          optional extras in both. */}
+      {signedIn && <DoctorReportExport profile={profile ?? null} />}
 
       {signedIn && (
         <button type="button" onClick={() => { void onSignOut(); }} className={quietButton}>
