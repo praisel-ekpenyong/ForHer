@@ -545,7 +545,7 @@ export const en = {
       detailedReport: "A detailed Doctor Report",
       mealPlans: "Full meal plans",
     },
-    price: "{{price}} a month.",
+    price: "{{monthly}} a month or {{yearly}} a year — save {{saving}} a year versus monthly.",
     pilotNote:
       "During the pilot every feature is unlocked and nothing is charged. This is the planned price — we are not taking it today.",
     payButton: "I'd pay for this",

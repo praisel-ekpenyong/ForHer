@@ -3,7 +3,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useClock } from "../app/services.tsx";
 import { recordEvent } from "../events/events.ts";
-import { PLUS_PILOT_PRICE_LABEL } from "./features.ts";
+import {
+  PLUS_MONTHLY_PRICE_LABEL,
+  PLUS_YEARLY_PRICE_LABEL,
+  PLUS_YEARLY_SAVING_LABEL,
+} from "./features.ts";
 
 const button =
   "rounded-2xl bg-berry-700 px-6 py-4 text-center text-lg font-semibold text-white active:bg-berry-800 disabled:opacity-50";
@@ -11,9 +15,10 @@ const button =
 /**
  * The ForHer Plus screen (issue #20; ADR-0004). During the pilot every
  * feature is unlocked and nothing is charged — this screen only shows what
- * Plus would include and its (placeholder, see PLUS_PILOT_PRICE_NAIRA in
- * features.ts) price, and records a plus-interest pilot event when she taps
- * "I'd pay for this". Nothing on ADR-0004's free list is ever gated here.
+ * Plus would include and its planned prices (see the PLUS_*_PRICE_NAIRA
+ * constants in features.ts), and records a plus-interest pilot event when
+ * she taps "I'd pay for this". Nothing on ADR-0004's free list is ever
+ * gated here.
  */
 export function PlusScreen() {
   const { t } = useTranslation();
@@ -38,7 +43,13 @@ export function PlusScreen() {
         <li>{t("plus.includes.detailedReport")}</li>
         <li>{t("plus.includes.mealPlans")}</li>
       </ul>
-      <p className="text-xl font-semibold text-berry-800">{t("plus.price", { price: PLUS_PILOT_PRICE_LABEL })}</p>
+      <p className="text-xl font-semibold text-berry-800">
+        {t("plus.price", {
+          monthly: PLUS_MONTHLY_PRICE_LABEL,
+          yearly: PLUS_YEARLY_PRICE_LABEL,
+          saving: PLUS_YEARLY_SAVING_LABEL,
+        })}
+      </p>
       <p>{t("plus.pilotNote")}</p>
       {interested && <p role="status">{t("plus.thanks")}</p>}
       <button type="button" onClick={onPayTap} disabled={interested} className={button}>
