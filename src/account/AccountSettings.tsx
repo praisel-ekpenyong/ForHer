@@ -3,6 +3,7 @@ import { useEffect, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useIsStaff } from "../admin/SupportAdmin.tsx";
 import { AppLockSettings } from "../applock/AppLockSettings.tsx";
+import { PeriodPrepSettings } from "../push/PeriodPrepSettings.tsx";
 import { backendConfigured } from "../backend/backend.ts";
 import { changeDisplayName, loadProfile, signOut, useSignedIn, type Failure, type Profile } from "./account.ts";
 import { DISPLAY_NAME_MAX, displayNameFrom } from "./displayName.ts";
@@ -92,6 +93,8 @@ export function AccountSettings() {
       )}
 
       {signedIn && profile && <AppLockSettings />}
+
+      {signedIn && profile && <PeriodPrepSettings initialOn={profile.periodPrepOn} />}
 
       {signedIn && isStaff && (
         <Link to="/admin" className={quietButton}>{t("admin.link")}</Link>

@@ -1,6 +1,7 @@
 import { Dexie, type EntityTable } from "dexie";
 import type { CircleMember, CircleMemberDetails } from "../circle/circleMembers.ts";
-import type { Log, LogFlow } from "../logs/logs.ts";
+import type { CustomSymptom } from "../logs/customSymptoms.ts";
+import type { Log, LogDetails } from "../logs/logs.ts";
 import type { ListKey } from "../preferences/lists.ts";
 import type { AcknowledgementRecord } from "../support-requests/acknowledgements.ts";
 import type { SupportRequestRecord } from "../support-requests/supportRequests.ts";
@@ -8,10 +9,10 @@ import type { SupportRequestRecord } from "../support-requests/supportRequests.t
 /**
  * ForHer's on-phone database (spec, module 2). It holds local preferences,
  * the outbox of preference changes waiting to sync, and where sync got to;
- * her Circle Members, with their own outbox; her Logs (period days), with
- * theirs; her recent Support Requests, with their own outbox for the ones
- * sent offline; and the Acknowledgements of those requests, pulled from
- * the server.
+ * her Circle Members, with their own outbox; her Logs, with theirs; her
+ * custom symptoms, with their own outbox; her recent Support Requests, with
+ * their own outbox for the ones sent offline; and the Acknowledgements of
+ * those requests, pulled from the server.
  */
 export interface Preference {
   key: string;
@@ -38,19 +39,28 @@ export interface CircleOutboxEntry {
 }
 
 /**
- * A period day logged, changed or removed on this phone and not yet on the
- * server, keyed by the day (one Log per day). `flow` is null for a removal.
+ * A day's Log logged, changed or removed on this phone and not yet on the
+ * server, keyed by the day (one Log per day). A removal holds no details.
  */
-export interface LogOutboxEntry {
+export interface LogOutboxEntry extends LogDetails {
   date: string;
   id: string;
-  flow: LogFlow | null;
+  updatedAt: string;
+}
+
+/**
+ * A custom symptom created, renamed or removed on this phone and not yet on
+ * the server. `name` is null for a removal.
+ */
+export interface CustomSymptomOutboxEntry {
+  id: string;
+  name: string | null;
   updatedAt: string;
 }
 
 /** How far sync has pulled, for one account: the newest server time seen. */
 export interface SyncState {
-  id: "preferences" | "circle-members" | "logs" | "support-requests" | "acknowledgements";
+  id: "preferences" | "circle-members" | "logs" | "custom-symptoms" | "support-requests" | "acknowledgements";
   userId: string;
   cursor: string | null;
 }
@@ -63,6 +73,8 @@ export const db = new Dexie("forher") as Dexie & {
   circleOutbox: EntityTable<CircleOutboxEntry, "id">;
   logs: EntityTable<Log, "id">;
   logOutbox: EntityTable<LogOutboxEntry, "date">;
+  customSymptoms: EntityTable<CustomSymptom, "id">;
+  customSymptomOutbox: EntityTable<CustomSymptomOutboxEntry, "id">;
   supportRequests: EntityTable<SupportRequestRecord, "id">;
   supportRequestOutbox: EntityTable<SupportRequestRecord, "id">;
   acknowledgements: EntityTable<AcknowledgementRecord, "id">;
@@ -87,6 +99,29 @@ const version5 = {
 };
 db.version(4).stores(version5);
 db.version(5).stores(version5);
-// Acknowledgements (#12) arrived after that reconciliation, so they are
-// version 6: every phone on version 5 gains the table, nothing else moves.
-db.version(6).stores({ ...version5, acknowledgements: "id" });
+// Custom symptoms (#7) and Acknowledgements (#12) each added their tables
+// as version 6 on their own branches, so version 7 holds both: a phone that
+// ran either pilot build upgrades to it and gains the tables it was missing.
+// Logs written by earlier versions hold only flow; give their missing
+// fields the empty values the full daily Log uses for "nothing recorded".
+const version7 = {
+  ...version5,
+  customSymptoms: "id",
+  customSymptomOutbox: "id",
+  acknowledgements: "id",
+};
+db.version(6).stores(version7);
+db.version(7)
+  .stores(version7)
+  .upgrade(async (tx) => {
+    for (const table of [tx.table("logs"), tx.table("logOutbox")]) {
+      await table.toCollection().modify((row: Record<string, unknown>) => {
+        row.painScore ??= null;
+        row.painLocations ??= [];
+        row.symptomIds ??= [];
+        row.mood ??= null;
+        row.painReliefTaken ??= null;
+        row.notes ??= null;
+      });
+    }
+  });
