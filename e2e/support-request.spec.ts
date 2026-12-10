@@ -4,6 +4,7 @@ import { expect, test } from "./fixtures.ts";
 import { signedUp } from "./support/accounts.ts";
 import { addCircleMember } from "./support/circle.ts";
 import { phoneSignedInAs } from "./support/signup.ts";
+import { expectStoredSupportRequestKinds } from "./support/storage.ts";
 
 // Sending a Support Request from Comfort Mode (issue #11), through Dispatch
 // (ADR-0008): online she gets WhatsApp with an "On it" link and a server
@@ -108,6 +109,8 @@ test("attach my location adds the map link, the kind she uses most comes first n
   await page.goto("/comfort/setup");
   await page.getByLabel("Call me").uncheck();
   await page.getByLabel("Bring pads").uncheck();
+  // Setup shows the change before it is saved: wait, or leaving the page can lose it.
+  await expectStoredSupportRequestKinds(page, ["check-on-me", "bring-food"]);
   await page.goto("/comfort");
 
   await expect(page.getByRole("button", { name: "Call me" })).toHaveCount(0);

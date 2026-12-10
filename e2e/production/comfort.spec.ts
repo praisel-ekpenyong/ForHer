@@ -3,7 +3,8 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures.ts";
 
-// What main deploys: the five signed-off pain-relief cards (#35), and no
+// What main deploys: the five signed-off pain-relief cards (#35), the
+// signed-off Red Flag list v1 (#8, Dr James Smith, 2026-12-10), and no
 // placeholder health content (ADR-0002). There are no test seams in this build.
 
 /**
@@ -19,7 +20,7 @@ async function openSettledComfortMode(page: Page): Promise<void> {
 
 const reliefTitles = ["Warmth on your belly", "A comfortable position", "Slow breathing", "Gentle movement", "Warm food and drink"];
 
-test("Comfort Mode offers 112 and the signed-off relief cards, nothing unreviewed", async ({ page }) => {
+test("Comfort Mode offers 112, the signed-off relief cards and Red Flags, nothing unreviewed", async ({ page }) => {
   await openSettledComfortMode(page);
 
   await expect(page.getByRole("button", { name: "Call 112" })).toBeVisible();
@@ -30,7 +31,8 @@ test("Comfort Mode offers 112 and the signed-off relief cards, nothing unreviewe
   }
   await expect(page.getByRole("heading", { name: "Breathe with me" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Have some water" })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Get medical help if…" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Get medical help if…" })).toBeVisible();
+  await expect(page.getByText("You faint or feel like you are about to faint")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Hospitals with 24-hour emergency care" })).toHaveCount(0);
   await expect(page.getByText("Placeholder content")).toHaveCount(0);
 });
@@ -82,6 +84,8 @@ test("the production build ships the signed-off cards and no unreviewed content"
     "M11 29h42",
     "Dr James Smith",
     "2026-12-10",
+    // The signed-off Red Flag list v1 (#8).
+    "You faint or feel like you are about to faint",
   ]) {
     expect(code.includes(signedOff), `"${signedOff}" is not in the production build`).toBe(true);
   }
@@ -92,7 +96,6 @@ test("the production build ships the signed-off cards and no unreviewed content"
   for (const unreviewed of [
     "Breathe with me",
     "Have some water",
-    "You faint or feel like you are about to faint",
     "Placeholder Hospital",
     "+2340000",
   ]) {
