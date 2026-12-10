@@ -6,7 +6,8 @@ import { db } from "../store/db.ts";
  * Acknowledgements of her Support Requests (issue #12): a Circle Member
  * tapping the "On it" link in her message. One is recorded on the server
  * against the request and pulled here by src/sync/acknowledgementSync, so
- * Comfort Mode can show each recent request as Sent or On it (and by whom).
+ * Home can show each recent request as Sent or On it (and by whom) —
+ * behind App Lock, never in PIN-free Comfort Mode (#61).
  * The Circle Member needs no account and never reaches this phone's copy:
  * all that lands here is who acted, and when.
  */

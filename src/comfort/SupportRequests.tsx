@@ -8,19 +8,13 @@ import { useCircleMembers, type CircleMember } from "../circle/circleMembers.ts"
 import { messageLink } from "../circle/links.ts";
 import { locationPermission, positionIfAllowed, type Position } from "../location/location.ts";
 import { supabaseSupportRequestRegistrar } from "../sync/supabaseSupportRequestServer.ts";
-import { isSupportRequestKind, type SupportRequestKind } from "../support-requests/composer.ts";
-import {
-  supportRequestStatus,
-  useAcknowledgements,
-  type AcknowledgementRecord,
-} from "../support-requests/acknowledgements.ts";
+import { type SupportRequestKind } from "../support-requests/composer.ts";
 import {
   copyTextToClipboard,
   sendMedicalHelpRequest,
   sendSupportRequest,
   supportRequestUses,
   useSupportRequestRecords,
-  type SupportRequestRecord,
 } from "../support-requests/supportRequests.ts";
 import { mostUsedFirst } from "./ordering.ts";
 import { loadLastKnownPosition } from "./preferences.ts";
@@ -57,19 +51,21 @@ async function attachablePosition(): Promise<Position | null> {
  * SMS to every Circle Member with her location attached by default, and
  * afterwards this section offers live location on WhatsApp with one member,
  * 112, and points to the hospitals listed further down Comfort Mode.
+ *
+ * Her recent requests (Sent / On it) deliberately do not render here:
+ * Comfort Mode bypasses App Lock and shows nothing from her history
+ * (GLOSSARY), so that list lives on Home (RecentRequests.tsx, #61). The
+ * Medical Help follow-up above stays: it is part of sending, not history.
  */
 export function SupportRequests(props: { chosenKinds: readonly SupportRequestKind[] }) {
   const members = useCircleMembers();
   const records = useSupportRequestRecords();
-  const acknowledgements = useAcknowledgements();
-  if (!members || !records || !acknowledgements) return null;
+  if (!members || !records) return null;
   return (
     <SupportRequestButtons
       chosenKinds={props.chosenKinds}
       members={members}
       uses={supportRequestUses(records)}
-      records={records}
-      acknowledgements={acknowledgements}
     />
   );
 }
@@ -78,8 +74,6 @@ function SupportRequestButtons(props: {
   chosenKinds: readonly SupportRequestKind[];
   members: readonly CircleMember[];
   uses: ReadonlyMap<string, number>;
-  records: readonly SupportRequestRecord[];
-  acknowledgements: readonly AcknowledgementRecord[];
 }) {
   const { t } = useTranslation();
   const clock = useClock();
@@ -93,7 +87,6 @@ function SupportRequestButtons(props: {
   const [includeLocation, setIncludeLocation] = useState(true);
   const [medicalSending, setMedicalSending] = useState(false);
   const [medicalSent, setMedicalSent] = useState(false);
-  const [resendForId, setResendForId] = useState<string | null>(null);
 
   if (!kind) return null;
 
@@ -155,21 +148,6 @@ function SupportRequestButtons(props: {
     }
     dispatch.open(messageLink({ phone: member.phone, channel: "whatsapp" }, text));
   };
-
-  // The same request again, to someone else (issue #12): through the same
-  // send as above — her tap, her phone, a fresh record — never on its own.
-  // An everyday kind only: a Medical Help Request already went to everyone,
-  // so sending it to one person would not be a Medical Help Request.
-  const sendToSomeoneElse = async (member: CircleMember, record: SupportRequestRecord) => {
-    if (!isSupportRequestKind(record.kind)) return;
-    await send(member, record.kind);
-    setResendForId(null);
-  };
-
-  const recent = props.records.slice(0, 5);
-  const anySent = recent.some(
-    (record) => supportRequestStatus(props.acknowledgements, record.id).state === "sent",
-  );
 
   const kindButton =
     "rounded-full border-2 border-berry-700 px-4 py-2 font-semibold text-berry-800 aria-pressed:bg-berry-700 aria-pressed:text-white";
@@ -278,66 +256,6 @@ function SupportRequestButtons(props: {
           </section>
         </>
       )}
-      {recent.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <h3 className="text-lg font-semibold">{t("comfort.recentRequestsHeading")}</h3>
-              <ul className="flex flex-col gap-2">
-                {recent.map((record) => {
-                  const status = supportRequestStatus(props.acknowledgements, record.id);
-                  const others = props.members.filter(
-                    (member) => !record.recipientMemberIds.includes(member.id),
-                  );
-                  return (
-                    <li key={record.id} className="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-sm">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="font-semibold">{t(`circle.form.kinds.${record.kind}`)}</span>
-                        <span className="text-sm">
-                          {status.state === "on-it"
-                            ? status.memberName
-                              ? t("comfort.onItBy", { name: status.memberName })
-                              : t("comfort.onIt")
-                            : t("comfort.sent")}
-                        </span>
-                      </div>
-                      {status.state === "sent" && isSupportRequestKind(record.kind) && (
-                        <>
-                          <button
-                            type="button"
-                            disabled={sending}
-                            onClick={() => { setResendForId(resendForId === record.id ? null : record.id); }}
-                            className="self-start font-semibold text-berry-800 underline disabled:opacity-60"
-                          >
-                            {t("comfort.sendToSomeoneElse")}
-                          </button>
-                          {resendForId === record.id &&
-                            (others.length > 0 ? (
-                              <div className="flex flex-col gap-2">
-                                {others.map((member) => (
-                                  <button
-                                    key={member.id}
-                                    type="button"
-                                    aria-label={t("comfort.sendRequestTo", { name: member.name })}
-                                    disabled={sending}
-                                    onClick={() => { void sendToSomeoneElse(member, record); }}
-                                    className={memberButton}
-                                  >
-                                    <span className="font-semibold">{member.name}</span>
-                                    <span className="text-sm">{t(`circle.channels.${member.channel}`)}</span>
-                                  </button>
-                                ))}
-                              </div>
-                            ) : (
-                              <p className="text-sm">{t("comfort.noSomeoneElse")}</p>
-                            ))}
-                        </>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-              {anySent && <p className="text-sm">{t("comfort.sentNote")}</p>}
-            </div>
-          )}
     </section>
   );
 }

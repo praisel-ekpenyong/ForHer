@@ -38,6 +38,22 @@ async function sendAndToken(phone: Page, memberName: RegExp): Promise<string> {
   return token;
 }
 
+/**
+ * Foregrounds her phone as the OS would when she comes back to ForHer:
+ * a visible visibilitychange and a window focus. Playwright's bringToFront
+ * alone fires neither across separate browser contexts (her page never
+ * stopped being "visible" there), so the sync those events trigger in
+ * src/sync/background.ts would never run — the same simulation
+ * app-lock.spec.ts uses to background and foreground a tab.
+ */
+async function foreground(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("focus"));
+  });
+}
+
 /** Opens a link as the Circle Member would: a fresh browser, signed in as nobody. */
 async function memberOpens(browser: Browser, path: string): Promise<Page> {
   const page = await (await browser.newContext()).newPage();
@@ -53,6 +69,12 @@ test("member taps On it, and the User sees On it with her name", async ({ browse
   await addCircleMember(phone, ADA);
   await phone.goto("/comfort");
   const token = await sendAndToken(phone, /Ada/);
+
+  // Comfort Mode shows nothing from her history (#61): no recent-requests
+  // list behind the PIN-free exemption. That list is on Home, behind App Lock.
+  await expect(phone.getByRole("heading", { name: "Your recent requests" })).toHaveCount(0);
+  await phone.goto("/");
+  await expect(phone.getByRole("heading", { name: "Your recent requests" })).toBeVisible();
 
   // Before anyone taps: Sent, with the honest note about phones that can't confirm.
   await expect(phone.getByText("Sent", { exact: true })).toBeVisible();
@@ -78,6 +100,7 @@ test("member taps On it, and the User sees On it with her name", async ({ browse
   await expect
     .poll(async () => {
       await phone.bringToFront();
+      await foreground(phone);
       return phone.getByText("On it · Ada", { exact: true }).isVisible().catch(() => false);
     }, { timeout: 10_000 })
     .toBe(true);
@@ -146,11 +169,17 @@ test("send to someone else re-composes the same request for another Circle Membe
   const firstToken = await sendAndToken(phone, /Ada/);
   expect(await openedLinks(phone)).toHaveLength(1);
 
+  // The recent-requests list (and its re-send) is on Home now (#61), not
+  // in PIN-free Comfort Mode.
+  await expect(phone.getByRole("button", { name: "Send to someone else" })).toHaveCount(0);
+  await phone.goto("/");
+  // The reload reset the e2e seam's opened-links list; count from here.
+  const openedBeforeResend = (await openedLinks(phone)).length;
   await phone.getByRole("button", { name: "Send to someone else" }).click();
   await phone.getByRole("button", { name: "Send this request to Bisi" }).click();
 
-  await expect.poll(() => openedLinks(phone)).toHaveLength(2);
-  const [, second] = await openedLinks(phone);
+  await expect.poll(() => openedLinks(phone)).toHaveLength(openedBeforeResend + 1);
+  const second = (await openedLinks(phone)).at(-1);
   expect(second).toContain("https://wa.me/2348031234567?text=");
   const text = messageOf(second ?? "");
   expect(text).toContain("Please call me when you can.");

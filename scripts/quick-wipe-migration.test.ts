@@ -35,4 +35,12 @@ describe("Quick Wipe server deletion (issue #18)", () => {
     expect(wipeSql).toContain("#20");
     expect(wipeSql).toContain("public.events");
   });
+
+  it("deletes staff_audit rows referencing her by target or staff (#61)", () => {
+    const wipeSql = readFileSync(
+      join(process.cwd(), "supabase", "migrations", "20261216000000_quick_wipe.sql"),
+      "utf8",
+    );
+    expect(wipeSql).toMatch(/delete from public\.staff_audit\s+where target_user_id = p_user_id or staff_user_id = p_user_id/);
+  });
 });

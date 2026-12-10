@@ -58,6 +58,13 @@ async function seedLogsThroughCalendar(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Save notes" }).click();
   await dayButton(page, "2026-12-09").click();
   await groupButton(page, "Flow", "Light").click();
+  // The flow tap saves fire-and-forget (PeriodCalendar chooseFlow); the
+  // button only shows pressed once that save has landed in Dexie and the
+  // live query re-renders. Waiting for it makes this last seeded day
+  // durable before the test navigates away — without it, the reload to
+  // /account could abort the pending put and 2026-12-09 silently vanished
+  // from the report (#61).
+  await expect(groupButton(page, "Flow", "Light")).toHaveAttribute("aria-pressed", "true");
 }
 
 /** Puts records straight into this phone's database, as sync or another screen would leave them. */
@@ -144,9 +151,12 @@ test("she generates a Doctor Report PDF offline for her chosen range, and it say
   expect(text).toContain("Pain: 7/10");
   expect(text).toContain("Where it hurts: Lower belly");
   expect(text).toContain("Symptoms: Headache, Zobo days");
-  expect(text).toContain("Mood: Low");
-  expect(text).toContain("Pain relief: Yes");
-  expect(text).toContain("MARKER-IN-RANGE stayed home and rested.");
+  // Out of the PDF's scope (#17): mood, pain relief and free-text notes
+  // stay out even though she logged them that day (the JSON export below
+  // still carries them).
+  expect(text).not.toContain("Mood: Low");
+  expect(text).not.toContain("Pain relief:");
+  expect(text).not.toContain("MARKER-IN-RANGE");
   // Nothing from outside the range she picked.
   expect(text).not.toContain("MARKER-OUT-OF-RANGE");
 });

@@ -24,7 +24,12 @@ export interface DateRange {
   to: CalendarDate;
 }
 
-/** One day of the report, in words: what she recorded, nothing she didn't. */
+/**
+ * One day of the report, in words: what she recorded, nothing she didn't.
+ * The Doctor Report's scope is cycles, period days, pain and symptoms
+ * (#17): mood, pain relief and free-text notes stay in her Logs and the
+ * raw JSON export, never in this shape or the PDF made from it (#61).
+ */
 export interface ReportDay {
   date: CalendarDate;
   /** Flow in words ("Medium"), or null when she logged no flow that day. */
@@ -32,9 +37,6 @@ export interface ReportDay {
   painScore: number | null;
   painLocations: string[];
   symptoms: string[];
-  mood: string | null;
-  painReliefTaken: boolean | null;
-  notes: string | null;
 }
 
 export interface DoctorReport {
@@ -102,9 +104,6 @@ export function buildDoctorReport(input: {
       painScore: stored.painScore ?? null,
       painLocations: (stored.painLocations ?? []).map((location) => en.logs.painLocationsList[location]),
       symptoms: (stored.symptomIds ?? []).map((id) => symptomLabel(id, customById)),
-      mood: stored.mood ? en.logs.moods[stored.mood] : null,
-      painReliefTaken: stored.painReliefTaken ?? null,
-      notes: stored.notes ?? null,
     };
   });
   return {

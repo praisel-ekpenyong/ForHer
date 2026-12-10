@@ -7,7 +7,7 @@ import {
   isEmptyLogDetails,
 } from "../logs/logs.ts";
 import type { LogServer, ServerLog } from "./logSync.ts";
-import { PULL_OVERLAP_MS, userIdToSync } from "./supabaseServer.ts";
+import { pullRowsSince, userIdToSync } from "./supabaseServer.ts";
 
 const Row = z.object({
   id: z.string(),
@@ -77,10 +77,6 @@ export const supabaseLogServer: LogServer = {
   },
 
   async pullSince(cursor) {
-    let query = backend().from("logs").select(COLUMNS).order("synced_at");
-    if (cursor !== null) query = query.gt("synced_at", new Date(Date.parse(cursor) - PULL_OVERLAP_MS).toISOString());
-    const { data, error } = await query;
-    if (error) throw new Error(error.message);
-    return z.array(Row).parse(data).map(fromRow);
+    return z.array(Row).parse(await pullRowsSince("logs", COLUMNS, cursor)).map(fromRow);
   },
 };

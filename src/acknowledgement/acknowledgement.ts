@@ -1,4 +1,4 @@
-import { defaultWording, isMessageKind } from "../circle/wording.ts";
+import { defaultWording, type MessageKind } from "../circle/wording.ts";
 
 /**
  * The public Acknowledgement page (issue #12; spec, module 5): what a Circle
@@ -15,7 +15,7 @@ export interface AcknowledgementRequestInfo {
   /** The message as it was sent, without its link lines; null if none was stored. */
   requestText: string | null;
   /** The kind of Support Request, for the fallback wording below. */
-  kind: string;
+  kind: MessageKind;
   /** Whether a Circle Member has already tapped "On it" for this request. */
   acknowledged: boolean;
 }
@@ -37,5 +37,7 @@ export interface AcknowledgementServer {
 export function requestTextFor(info: AcknowledgementRequestInfo): string {
   const sent = info.requestText?.trim() ?? "";
   if (sent) return sent;
-  return isMessageKind(info.kind) ? defaultWording(info.kind, null) : "";
+  // kind is a MessageKind by construction: the server boundary validates
+  // it against MESSAGE_KINDS, so no render-time re-check is needed (#61).
+  return defaultWording(info.kind, null);
 }

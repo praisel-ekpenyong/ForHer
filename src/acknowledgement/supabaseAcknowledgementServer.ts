@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { backend, backendConfigured } from "../backend/backend.ts";
+import { MESSAGE_KINDS } from "../circle/wording.ts";
 import type { AcknowledgementRequestInfo, AcknowledgementServer } from "./acknowledgement.ts";
 
 const Returned = z.array(
   z.object({
     display_name: z.string(),
     request_text: z.string().nullable(),
-    kind: z.string(),
+    kind: z.enum(MESSAGE_KINDS),
     acknowledged: z.boolean(),
   }),
 );

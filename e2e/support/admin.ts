@@ -44,8 +44,10 @@ export function adminClient() {
  * Every User-owned table exposed through the API. App Lock's private
  * tables are not (by design); they are covered by the cascade foreign keys
  * and the enumerated deletion in 20261216000000_quick_wipe.sql. staff_audit
- * (issue #19) is deliberately absent: it is the support record, without
- * foreign keys, and survives an account's deletion by design.
+ * (issue #19) has no `user_id` column — it references her by
+ * target_user_id / staff_user_id — so it is counted separately below:
+ * Quick Wipe deletes those rows too, so no row referencing her remains
+ * anywhere (#61).
  */
 export const USER_OWNED_TABLES = [
   "profiles",
@@ -80,6 +82,17 @@ export async function rowsReferencing(userId: string): Promise<Record<string, nu
     } else {
       counts[table] = data.length;
     }
+  }
+  const audit = await admin
+    .from("staff_audit")
+    .select("id")
+    .or(`target_user_id.eq.${userId},staff_user_id.eq.${userId}`);
+  if (audit.error && (audit.error.code === "PGRST205" || audit.error.message.includes("does not exist"))) {
+    counts["staff_audit"] = null;
+  } else if (audit.error) {
+    throw audit.error;
+  } else {
+    counts["staff_audit"] = audit.data.length;
   }
   return counts;
 }

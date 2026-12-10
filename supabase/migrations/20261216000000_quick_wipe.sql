@@ -46,12 +46,10 @@ revoke all on table public.pending_account_deletions from public, anon, authenti
 
 -- Deletes every row that references one User, table by table, then (in the
 -- callers) her auth user. Acknowledgements go before Support Requests
--- because of their composite foreign key. Tables without a user_id column
--- are skipped by the loop: public.staff_audit (issue #19) names that array
--- entry only to say so — its rows are the support record of staff actions,
--- deliberately foreign-key-free so they survive either account's deletion,
--- and carry no health data. If erasure is ever required to reach it, delete
--- there by staff_user_id/target_user_id in this function.
+-- because of their composite foreign key. public.staff_audit (issue #19)
+-- has no user_id column, so the loop handles it by its own two columns:
+-- rows where she was the target or the staff member are deleted too, so
+-- no row referencing her remains anywhere (#61).
 create function private.delete_user_data(p_user_id uuid)
 returns void
 language plpgsql
@@ -94,6 +92,9 @@ begin
       ) then
         execute format('delete from %s where user_id = $1', v_table_name)
           using p_user_id;
+      elsif v_table_name = 'public.staff_audit' then
+        delete from public.staff_audit
+        where target_user_id = p_user_id or staff_user_id = p_user_id;
       end if;
     end if;
   end loop;

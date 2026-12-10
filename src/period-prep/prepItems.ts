@@ -41,14 +41,14 @@ export function essentialsForPrep<T extends string>(
 export function headsUpMembers<T extends { headsUp: boolean }>(
   members: readonly T[] | undefined,
 ): T[] {
-  return (members ?? []).filter((member) => member.headsUp);
+  return (members ?? []).filter((circleMember) => circleMember.headsUp);
 }
 
 /**
- * The pre-filled WhatsApp/SMS link for a Circle Heads-up to this member:
+ * The pre-filled WhatsApp/SMS link for a Circle Heads-up to this Circle Member:
  * her own wording for "circle-heads-up" if she wrote some, else the discreet
  * default. She sends it from her own phone (ADR-0008); Dispatch opens it.
  */
-export function circleHeadsUpLink(member: CircleMember): string {
-  return messageLink(member, messageText("circle-heads-up", member));
+export function circleHeadsUpLink(circleMember: CircleMember): string {
+  return messageLink(circleMember, messageText("circle-heads-up", circleMember));
 }

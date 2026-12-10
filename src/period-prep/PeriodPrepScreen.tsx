@@ -94,14 +94,14 @@ export function PeriodPrepScreen() {
         </h2>
         <p>{t("periodPrep.headsUpIntro")}</p>
         {nudges.length > 0 ? (
-          nudges.map((member) => (
+          nudges.map((circleMember) => (
             <button
-              key={member.id}
+              key={circleMember.id}
               type="button"
-              onClick={() => { dispatch.open(circleHeadsUpLink(member)); }}
+              onClick={() => { dispatch.open(circleHeadsUpLink(circleMember)); }}
               className={button}
             >
-              {t("periodPrep.headsUpTo", { name: member.name })}
+              {t("periodPrep.headsUpTo", { name: circleMember.name })}
             </button>
           ))
         ) : (

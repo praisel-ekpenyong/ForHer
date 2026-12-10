@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "./fixtures.ts";
-import { authUserGone, rowsReferencing } from "./support/admin.ts";
+import { adminClient, authUserGone, rowsReferencing } from "./support/admin.ts";
 import { newClient, signedUp, type TestAccount } from "./support/accounts.ts";
 
 // The Quick Wipe server functions (issue #18): `delete_my_account` for the
@@ -83,6 +83,15 @@ test("redeeming her token signed in as someone else deletes her account and ever
   const ada = await signedUp("qw-sec-ada", "Adaeze");
   const bola = await signedUp("qw-sec-bola", "Bisi");
   await seedHerData(ada);
+
+  // Staff audit rows referencing her, both ways: Bola acted on Ada, and
+  // Ada (as staff) acted on Bola. Quick Wipe must delete both (#61).
+  const auditSeed = await adminClient().from("staff_audit").insert([
+    { staff_user_id: bola.userId, action: "pin_reset", target_user_id: ada.userId },
+    { staff_user_id: ada.userId, action: "lookup", target_user_id: bola.userId },
+  ]);
+  expect(auditSeed.error).toBeNull();
+  expect((await rowsReferencing(ada.userId))["staff_audit"]).toBe(2);
 
   const minted = await ada.client.rpc("register_account_deletion_token", { p_token: TOKEN });
   expect(minted.error).toBeNull();

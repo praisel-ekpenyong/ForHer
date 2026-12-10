@@ -64,6 +64,8 @@ describe("buildDoctorReport", () => {
     expect(built.to).toBe("2026-12-10");
     expect(built.days.map((day) => day.date)).toEqual(["2026-11-26", "2026-11-27", "2026-12-05"]);
     expect(JSON.stringify(built)).not.toContain("OUT OF RANGE MARKER");
+    // Her free-text notes never enter the Doctor Report data (#61, #17 scope).
+    expect(JSON.stringify(built)).not.toContain("Rested at home.");
   });
 
   it("names her period days: the in-range days she logged flow for", () => {
@@ -74,17 +76,14 @@ describe("buildDoctorReport", () => {
     expect(report().cycles).toEqual([{ start: "2026-11-26", lengthDays: 28 }]);
   });
 
-  it("says what her ids mean: flow, pain, places, symptoms, mood and relief", () => {
+  it("says what her ids mean: flow, pain, places and symptoms — no mood, relief or notes", () => {
     const [first] = report().days;
-    expect(first).toMatchObject({
+    expect(first).toEqual({
       date: "2026-11-26",
       flow: "Medium",
       painScore: 7,
       painLocations: ["Lower belly"],
       symptoms: ["Headache", "Zobo days"],
-      mood: "Low",
-      painReliefTaken: true,
-      notes: "Rested at home.",
     });
   });
 
@@ -92,7 +91,6 @@ describe("buildDoctorReport", () => {
     const second = report().days[1];
     expect(second?.symptoms).toEqual(["mystery-symptom"]);
     expect(second?.painScore).toBeNull();
-    expect(second?.mood).toBeNull();
   });
 
   it("carries her name and the cycle length she told ForHer, for the report's heading", () => {
