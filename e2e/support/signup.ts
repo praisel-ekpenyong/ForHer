@@ -5,7 +5,16 @@ import { signInEmailTo } from "./mail.ts";
 // Signing up through the app, as she does (issue #3), for tests that need a
 // new account made the real way.
 
-export async function enterAgeConsentAndName(page: Page, details: { dateOfBirth: string; name: string }) {
+export async function enterAgeConsentAndName(
+  page: Page,
+  details: {
+    dateOfBirth: string;
+    name: string;
+    lastPeriodStart?: string;
+    typicalCycleLength?: string;
+    periodNotSure?: boolean;
+  },
+) {
   await page.getByLabel("Date of birth").fill(details.dateOfBirth);
   await page.getByRole("button", { name: "Continue" }).click();
 
@@ -15,6 +24,38 @@ export async function enterAgeConsentAndName(page: Page, details: { dateOfBirth:
   await agree.click();
 
   await page.getByLabel("Your name").fill(details.name);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await enterLastPeriod(page, details);
+}
+
+/**
+ * The last-period step of onboarding (issue #5), reached after her name in
+ * both sign-up and unfinished sign-in. By default she remembers a period
+ * that started twenty days ago and a 28-day cycle; `periodNotSure` says
+ * "not sure" about both instead.
+ */
+export async function enterLastPeriod(
+  page: Page,
+  details: { lastPeriodStart?: string; typicalCycleLength?: string; periodNotSure?: boolean } = {},
+) {
+  await expect(page.getByRole("heading", { name: "Your last period" })).toBeVisible();
+  if (details.periodNotSure) {
+    await page.getByLabel("I'm not sure when it started").check();
+    await page.getByLabel("I'm not sure how long my cycle usually is").check();
+  } else {
+    const lastPeriodStart =
+      details.lastPeriodStart ??
+      (await page.evaluate(() =>
+        new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Africa/Lagos",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).format(new Date(Date.now() - 20 * 86_400_000)),
+      ));
+    await page.getByLabel("When did your last period start?").fill(lastPeriodStart);
+    await page.getByLabel("How long is your cycle usually, in days?").fill(details.typicalCycleLength ?? "28");
+  }
   await page.getByRole("button", { name: "Continue" }).click();
 }
 

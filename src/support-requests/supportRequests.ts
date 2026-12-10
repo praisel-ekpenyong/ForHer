@@ -1,5 +1,6 @@
 import { liveQuery } from "dexie";
 import { useEffect, useState } from "react";
+import { defaultWording, messageText } from "../circle/wording.ts";
 import type { Dispatch } from "../dispatch/dispatch.ts";
 import type { Position } from "../location/location.ts";
 import { db } from "../store/db.ts";
@@ -23,9 +24,11 @@ import {
  * src/sync/supportRequestSync to push when she is back online. An online
  * request is registered on the server first, which returns an unguessable
  * token for the "On it" link; only the token's SHA-256 hash is kept, here
- * and on the server. The message itself always leaves from her own phone
- * through Dispatch (ADR-0008), after a silent copy to the clipboard as a
- * backup (docs/device-test-outbound-links.md).
+ * and on the server. The server also keeps the message text itself, so the
+ * Acknowledgement page can show it to the Circle Member who taps it
+ * (issue #12); this phone does not. The message itself always leaves from
+ * her own phone through Dispatch (ADR-0008), after a silent copy to the
+ * clipboard as a backup (docs/device-test-outbound-links.md).
  */
 export interface SupportRequestRecord {
   /** Made on the phone that sent it, so it is the same on every phone. */
@@ -51,6 +54,17 @@ export interface NewSupportRequest {
   recipientMemberIds: string[];
   locationAttached: boolean;
   createdOffline: boolean;
+  /**
+   * The message text as sent (without its link and location lines), kept on
+   * the server so the public Acknowledgement page can show the Circle
+   * Member the discreet request she asked for (issue #12). It is the text
+   * for the first recipient; Comfort Mode sends an everyday request to one
+   * Circle Member at a time. A Medical Help Request (issue #13) carries the
+   * one group wording instead: one message cannot carry different wording
+   * per person. Never stored on this phone's record, and never sent for an
+   * offline request, which has no page to show it on.
+   */
+  requestText: string;
   createdAt: string;
 }
 
@@ -156,6 +170,8 @@ async function recordAndDispatch<M extends { text: string; link: string }>(
   compose: (parts: { location: Position | null; onItLink: string | null }) => readonly M[],
 ): Promise<{ record: SupportRequestRecord; messages: readonly M[] }> {
   if (input.recipients.length === 0) throw new Error("A Support Request needs someone to send it to");
+  const firstRecipient = input.recipients[0];
+  if (!firstRecipient) throw new Error("A Support Request needs someone to send it to");
   const attached = input.attachLocation && input.position !== null;
   const request: NewSupportRequest = {
     id: deps.newId?.() ?? crypto.randomUUID(),
@@ -163,6 +179,7 @@ async function recordAndDispatch<M extends { text: string; link: string }>(
     recipientMemberIds: input.recipients.map((recipient) => recipient.id),
     locationAttached: attached,
     createdOffline: true,
+    requestText: input.kind === MEDICAL_HELP_KIND ? defaultWording(MEDICAL_HELP_KIND, null) : messageText(input.kind, firstRecipient),
     createdAt: deps.now.toISOString(),
   };
 
@@ -182,10 +199,14 @@ async function recordAndDispatch<M extends { text: string; link: string }>(
   }
 
   const record: SupportRequestRecord = {
-    ...request,
+    id: request.id,
+    kind: request.kind,
+    recipientMemberIds: request.recipientMemberIds,
+    locationAttached: request.locationAttached,
     createdOffline: token === null,
     tokenHash: token === null ? null : await sha256Hex(token),
     expiresAt: token === null ? null : expiresAt,
+    createdAt: request.createdAt,
   };
   const messages = compose({
     location: attached ? input.position : null,

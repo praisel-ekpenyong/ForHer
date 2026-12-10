@@ -1,5 +1,6 @@
 import { Outlet, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 import { AccountSettings } from "../account/AccountSettings.tsx";
+import { AcknowledgementPage } from "../acknowledgement/AcknowledgementPage.tsx";
 import { AppLockGate, AppLockProvider } from "../applock/AppLock.tsx";
 import { GOOGLE_RETURN_PATH } from "../account/google.ts";
 import { Onboarding } from "../account/Onboarding.tsx";
@@ -8,6 +9,7 @@ import { SupportCircle } from "../circle/SupportCircle.tsx";
 import { ComfortMode } from "../comfort/ComfortMode.tsx";
 import { ComfortSetup } from "../comfort/ComfortSetup.tsx";
 import { Home } from "../home/Home.tsx";
+import { PeriodCalendar } from "../logs/PeriodCalendar.tsx";
 import { MealsAndEssentials } from "../meals/MealsAndEssentials.tsx";
 
 function AppRoot() {
@@ -73,6 +75,12 @@ const accountRoute = createRoute({
   component: AccountSettings,
 });
 
+const calendarRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/calendar",
+  component: PeriodCalendar,
+});
+
 const mealsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/meals",
@@ -97,6 +105,15 @@ const changeMemberRoute = createRoute({
   component: ChangeCircleMember,
 });
 
+// The public "On it" page a Circle Member opens from a Support Request
+// message (issue #12) — the link issue #11 sends. No account, no App Lock:
+// AppLock exempts /on-it/* alongside /acknowledgement/*.
+const acknowledgementRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/on-it/$token",
+  component: AcknowledgementPage,
+});
+
 // Where onboarding ends once her account is created (src/account/Onboarding.tsx).
 const welcomeRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -114,11 +131,13 @@ export const router = createRouter({
     googleReturnRoute,
     finishRoute,
     accountRoute,
+    calendarRoute,
     mealsRoute,
     circleRoute,
     addMemberRoute,
     changeMemberRoute,
     welcomeRoute,
+    acknowledgementRoute,
   ]),
 });
 

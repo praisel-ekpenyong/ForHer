@@ -51,6 +51,7 @@ async function registerOnline(account: TestAccount, overrides: Partial<SupportRe
     recipients: request.recipient_member_ids,
     location_attached: request.location_attached,
     sent_at: request.created_at,
+    message_text: "I'm not feeling well. Could you bring me something to eat?",
   });
   return { request, result, after: Date.now(), before };
 }
@@ -67,7 +68,7 @@ test("registering an online request returns an unguessable token and stores only
 
   const stored = await ada.client
     .from("support_requests")
-    .select("kind, recipient_member_ids, location_attached, created_offline, token_hash, expires_at")
+    .select("kind, recipient_member_ids, location_attached, created_offline, token_hash, expires_at, request_text")
     .eq("id", request.id)
     .single<{
       kind: string;
@@ -76,7 +77,11 @@ test("registering an online request returns an unguessable token and stores only
       created_offline: boolean;
       token_hash: string;
       expires_at: string;
+      request_text: string;
     }>();
+  // The sent text is kept for the Acknowledgement page (issue #12) — and
+  // only the text: never the token, which is hash-only above.
+  expect(stored.data?.request_text).toBe("I'm not feeling well. Could you bring me something to eat?");
   expect(stored.data?.kind).toBe("bring-food");
   expect(stored.data?.recipient_member_ids).toEqual(request.recipient_member_ids);
   expect(stored.data?.location_attached).toBe(true);
@@ -149,6 +154,7 @@ test("signed-out visitors cannot read, push or register Support Requests", async
     recipients: [randomUUID()],
     location_attached: false,
     sent_at: "2026-12-10T09:00:00Z",
+    message_text: "Please call me when you can.",
   });
   expect(registered.error).not.toBeNull();
 });

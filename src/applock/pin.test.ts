@@ -29,5 +29,9 @@ describe("which routes App Lock protects (issue #14; spec module 7)", () => {
     expect(isProtectedPath("/finish")).toBe(false);
     expect(isProtectedPath(GOOGLE_RETURN_PATH)).toBe(false);
     expect(isProtectedPath("/acknowledgement/some-token")).toBe(false);
+    // The Acknowledgement page itself is the "On it" link a Circle Member
+    // taps (issue #12): /on-it/<token>, the link issue #11's messages carry.
+    expect(isProtectedPath("/on-it/some-token")).toBe(false);
+    expect(isProtectedPath("/on-it")).toBe(false);
   });
 });
