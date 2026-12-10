@@ -9,6 +9,9 @@ blob-report/
 .wrangler/
 supabase/.branches/
 supabase/.temp/
+supabase/functions/*/node_modules/
+supabase/functions/deno.lock
+supabase/functions/*/deno.lock
 .env.local
 .env.*.local
 *.tsbuildinfo

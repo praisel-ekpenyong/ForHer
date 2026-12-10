@@ -11,6 +11,7 @@ import { ComfortSetup } from "../comfort/ComfortSetup.tsx";
 import { Home } from "../home/Home.tsx";
 import { PeriodCalendar } from "../logs/PeriodCalendar.tsx";
 import { MealsAndEssentials } from "../meals/MealsAndEssentials.tsx";
+import { PeriodPrepScreen } from "../period-prep/PeriodPrepScreen.tsx";
 
 function AppRoot() {
   return (
@@ -81,6 +82,14 @@ const calendarRoute = createRoute({
   component: PeriodCalendar,
 });
 
+// Opened by the Period Prep notification (issue #16, src/sw.ts), and
+// linked from Home so she can reach it herself too.
+const periodPrepRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/period-prep",
+  component: PeriodPrepScreen,
+});
+
 const mealsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/meals",
@@ -132,6 +141,7 @@ export const router = createRouter({
     finishRoute,
     accountRoute,
     calendarRoute,
+    periodPrepRoute,
     mealsRoute,
     circleRoute,
     addMemberRoute,
