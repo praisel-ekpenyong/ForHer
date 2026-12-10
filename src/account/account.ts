@@ -72,13 +72,25 @@ export async function verifySignInCode(email: string, code: string): Promise<Out
 
 export interface Profile {
   displayName: string;
+  /** What she told onboarding about her cycle (issue #5), nulls for "not sure". The cycle rules (src/cycle/rules.ts) start from this. */
+  cycleInfo: CycleInfo;
 }
 
 /** Her Profile, or null if she hasn't finished signing up. Undefined if it couldn't be read. */
 export async function loadProfile(): Promise<Profile | null | undefined> {
-  const { data, error } = await backend().from("profiles").select("display_name").maybeSingle<{ display_name: string }>();
+  const { data, error } = await backend()
+    .from("profiles")
+    .select("display_name, last_period_start, typical_cycle_length")
+    .maybeSingle<{ display_name: string; last_period_start: string | null; typical_cycle_length: number | null }>();
   if (error) return undefined;
-  return data ? { displayName: data.display_name } : null;
+  if (!data) return null;
+  return {
+    displayName: data.display_name,
+    cycleInfo: {
+      lastPeriodStart: data.last_period_start,
+      typicalCycleLength: data.typical_cycle_length,
+    },
+  };
 }
 
 export type SignupOutcome = { ok: true; created: boolean } | { ok: false; failure: Failure };
@@ -175,6 +187,30 @@ export function useSignedIn(): boolean | undefined {
  * Whether she is signed in but never finished signing up. False while
  * checking, and when it can't be checked.
  */
+/**
+ * Her Profile, for screens that need her cycle answers as well as her name
+ * (Home's Period Window, issue #6). Undefined while signing-in state or the
+ * Profile is still being read; null when signed out, when she has no Profile
+ * yet, or when it couldn't be read — so local Logs can still drive the cycle
+ * rules without her Profile.
+ */
+export function useProfile(signedIn: boolean | undefined): Profile | null | undefined {
+  const [loaded, setLoaded] = useState<{ profile: Profile | null }>();
+  useEffect(() => {
+    if (signedIn !== true) return;
+    let current = true;
+    void loadProfile().then((profile) => {
+      if (current) setLoaded({ profile: profile ?? null });
+    });
+    return () => {
+      current = false;
+    };
+  }, [signedIn]);
+  if (signedIn === undefined) return undefined;
+  if (!signedIn || !backendConfigured) return null;
+  return loaded?.profile;
+}
+
 export function useUnfinishedAccount(signedIn: boolean | undefined): boolean {
   const [unfinished, setUnfinished] = useState(false);
   useEffect(() => {

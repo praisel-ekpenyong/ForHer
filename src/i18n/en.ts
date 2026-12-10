@@ -16,6 +16,17 @@ export const en = {
     meals: "Food and essentials",
     circle: "Support Circle",
     calendar: "Period calendar",
+    window: {
+      heading: "Your Period Window",
+      range: "Your next period is likely to start between {{start}} and {{end}}.",
+      irregular:
+        "Irregular Cycle: your recent cycles vary too much for ForHer to predict your next period confidently. ForHer will show a Period Window again when a clearer pattern emerges.",
+      notYet: "ForHer can't estimate your next Period Window yet. As you log more period days, an estimate will appear here.",
+      doctorNote:
+        "One of your recent cycles was shorter than {{min}} days or longer than {{max}} days. It can be worth mentioning this to a doctor, especially if it keeps happening.",
+      pastHeading: "Your past cycles",
+      cycleLength: "{{date}}: {{days}} days",
+    },
   },
   account: {
     signUpTitle: "Create your account",

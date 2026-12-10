@@ -45,7 +45,7 @@ export function AccountSettings() {
     setBusy(false);
     if (outcome.ok) {
       setSaved(true);
-      setProfile({ displayName: name });
+      if (profile) setProfile({ ...profile, displayName: name });
     } else {
       setFailure(outcome.failure);
     }
