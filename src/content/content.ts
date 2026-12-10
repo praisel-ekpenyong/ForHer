@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { breathingGuide, hydration, painRelief } from "./comfort.ts";
 import { hospitals } from "./hospitals.ts";
+import { meals } from "./meals.ts";
 import { redFlags } from "./redFlags.ts";
 import type { ContentItem } from "./signOff.ts";
 
@@ -40,7 +41,7 @@ export function isPlaceholder(item: ContentItem): boolean {
 }
 
 /** Everything bundled, before the sign-off check. Screens read `shipped`. */
-export const bundled = { painRelief, redFlags, hospitals, breathingGuide, hydration };
+export const bundled = { painRelief, redFlags, hospitals, breathingGuide, hydration, meals };
 
 const thisBuild = { allowPlaceholders: PLACEHOLDERS_ALLOWED };
 
@@ -51,4 +52,5 @@ export const shipped = {
   hospitals: shippable(bundled.hospitals, thisBuild),
   breathingGuide: shippable([bundled.breathingGuide], thisBuild)[0],
   hydration: shippable([bundled.hydration], thisBuild)[0],
+  meals: shippable(bundled.meals, thisBuild),
 };

@@ -6,6 +6,7 @@ import { browserDispatch } from "./dispatch/dispatch.ts";
 import { createE2EServices } from "./app/e2e-seams.ts";
 import { router } from "./app/router.tsx";
 import { ServicesProvider, type AppServices } from "./app/services.tsx";
+import { startSync } from "./sync/background.ts";
 import "./i18n/i18n.ts";
 import "./index.css";
 
@@ -15,6 +16,8 @@ const services: AppServices =
   import.meta.env.MODE === "e2e"
     ? createE2EServices()
     : { clock: systemClock, dispatch: browserDispatch };
+
+startSync();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html has no #root element");
