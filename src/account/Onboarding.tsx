@@ -14,10 +14,11 @@ import {
   type Failure,
 } from "./account.ts";
 import { EARLIEST_BIRTH_DATE, ageCheck, todayInNigeria } from "./age.ts";
+import { cycleInfoCheck, TYPICAL_CYCLE_MAX_DAYS, TYPICAL_CYCLE_MIN_DAYS, type CycleInfo } from "./cycleInfo.ts";
 import { DISPLAY_NAME_MAX, displayNameFrom } from "./displayName.ts";
 import { arriveFromGoogle, googleOffered, leaveForGoogle } from "./google.ts";
 
-type Step = "age" | "under-18" | "consent" | "name" | "email" | "code" | "already-signed-up" | "resume";
+type Step = "age" | "under-18" | "consent" | "name" | "period" | "email" | "code" | "already-signed-up" | "resume";
 
 /**
  * Signing up asks her age first, so an emailed code never creates an account
@@ -31,12 +32,18 @@ type Step = "age" | "under-18" | "consent" | "name" | "email" | "code" | "alread
  * She can also arrive already signed in: back from Google ("googleReturn"),
  * or later to finish signing up ("finish"). Both carry on from where the code
  * step would.
+ *
+ * The period step (issue #5) asks when her last period started and how long
+ * her cycle usually is, either of which she can say she is not sure about.
+ * Signing up answers it before her email, so Google keeps those answers with
+ * the rest (pendingSignup.ts); unfinished sign-ins answer it last, just
+ * before her Profile is saved with them.
  */
 const STEPS = {
-  signUp: ["age", "consent", "name", "email", "code"],
+  signUp: ["age", "consent", "name", "period", "email", "code"],
   // Signing in never creates an account (`sendSignInCode`), so the steps
   // after "code" only run for someone whose sign-up didn't finish saving.
-  signIn: ["email", "code", "age", "consent", "name"],
+  signIn: ["email", "code", "age", "consent", "name", "period"],
 } as const satisfies Record<string, readonly Step[]>;
 
 export type OnboardingEntry = keyof typeof STEPS | "googleReturn" | "finish";
@@ -64,6 +71,13 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
   const [step, setStep] = useState<Step>(arriving ? "resume" : (steps[0] ?? "email"));
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [periodAnswers, setPeriodAnswers] = useState<CycleInfo>({ lastPeriodStart: null, typicalCycleLength: null });
+  // What she typed on the period step, kept controlled so her answers are
+  // still there if the server sends her back to that step.
+  const [lastPeriodStart, setLastPeriodStart] = useState("");
+  const [lastPeriodUnknown, setLastPeriodUnknown] = useState(false);
+  const [typicalCycleLength, setTypicalCycleLength] = useState("");
+  const [cycleLengthUnknown, setCycleLengthUnknown] = useState(false);
   const [email, setEmail] = useState("");
   const [signedIn, setSignedIn] = useState(false);
   const [invalid, setInvalid] = useState(false);
@@ -110,6 +124,11 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
   const turnAway = async (afterSignIn: boolean) => {
     setDateOfBirth("");
     setDisplayName("");
+    setPeriodAnswers({ lastPeriodStart: null, typicalCycleLength: null });
+    setLastPeriodStart("");
+    setLastPeriodUnknown(false);
+    setTypicalCycleLength("");
+    setCycleLengthUnknown(false);
     if (afterSignIn) {
       setBusy(true);
       const deleted = await deleteUnfinishedAccountAndSignOut();
@@ -121,7 +140,7 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
   };
 
   /** Saves her Profile once she is signed in and every step is done. */
-  const finish = async (details: { displayName: string; dateOfBirth: string }) => {
+  const finish = async (details: { displayName: string; dateOfBirth: string; cycleInfo?: CycleInfo }) => {
     const saved = await attempt(() => completeSignup(details));
     if (saved.ok) {
       if (saved.created || saveMayHaveLanded.current) {
@@ -137,6 +156,9 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
     if (saved.failure === "invalid-date") {
       show("age");
       setInvalid(true);
+    } else if (saved.failure === "invalid-period") {
+      show("period");
+      setInvalid(true);
     } else if (saved.failure === "under-18") {
       await turnAway(true);
     } else {
@@ -145,7 +167,10 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
   };
 
   /** The step after `current`, or saving her Profile when there are no more. */
-  const advance = async (current: Step, details = { displayName, dateOfBirth }) => {
+  const advance = async (
+    current: Step,
+    details: { displayName: string; dateOfBirth: string; cycleInfo?: CycleInfo } = { displayName, dateOfBirth, cycleInfo: periodAnswers },
+  ) => {
     const next = after(current);
     if (next) {
       show(next);
@@ -170,10 +195,10 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
     if (signedIn && displayName) {
       // Back here because the server refused her date of birth: everything
       // else is done, so save straight away.
-      void finish({ displayName, dateOfBirth: typed });
+      void finish({ displayName, dateOfBirth: typed, cycleInfo: periodAnswers });
       return;
     }
-    void advance("age", { displayName, dateOfBirth: typed });
+    void advance("age", { displayName, dateOfBirth: typed, cycleInfo: periodAnswers });
   };
 
   const onConsent = (event: SubmitEvent<HTMLFormElement>) => {
@@ -189,7 +214,27 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
       return;
     }
     setDisplayName(name);
-    void advance("name", { displayName: name, dateOfBirth });
+    void advance("name", { displayName: name, dateOfBirth, cycleInfo: periodAnswers });
+  };
+
+  const onPeriod = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const check = cycleInfoCheck(
+      { lastPeriodStart, typicalCycleLength, lastPeriodUnknown, cycleLengthUnknown },
+      today,
+    );
+    if (!check.ok) {
+      setInvalid(true);
+      return;
+    }
+    setPeriodAnswers(check.info);
+    if (signedIn && displayName && dateOfBirth) {
+      // Back here because the server refused these answers: everything else
+      // is done, so save straight away rather than asking for her email again.
+      void finish({ displayName, dateOfBirth, cycleInfo: check.info });
+      return;
+    }
+    void advance("period", { displayName, dateOfBirth, cycleInfo: check.info });
   };
 
   const onEmail = async (event: SubmitEvent<HTMLFormElement>) => {
@@ -216,7 +261,13 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
   };
 
   /** Saves her answers if she has given them, otherwise carries on as signing in. */
-  const finishOrContinue = async (answers = { displayName, dateOfBirth }) => {
+  const finishOrContinue = async (
+    answers: { displayName: string; dateOfBirth: string; cycleInfo?: CycleInfo } = {
+      displayName,
+      dateOfBirth,
+      cycleInfo: periodAnswers,
+    },
+  ) => {
     if (answers.displayName && answers.dateOfBirth) await finish(answers);
     else await continueSignedIn();
   };
@@ -237,7 +288,18 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
   };
 
   const onGoogle = async () => {
-    await attempt(() => leaveForGoogle(newAccount ? { dateOfBirth, displayName } : null));
+    await attempt(() =>
+      leaveForGoogle(
+        newAccount
+          ? {
+              dateOfBirth,
+              displayName,
+              lastPeriodStart: periodAnswers.lastPeriodStart,
+              typicalCycleLength: periodAnswers.typicalCycleLength,
+            }
+          : null,
+      ),
+    );
   };
 
   /** Arrived signed in, or back from Google: carry on as after the code step. */
@@ -257,9 +319,18 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
       return;
     }
     setSignedIn(true);
-    const answers = arrival.answers ?? { dateOfBirth: "", displayName: "" };
+    const kept = arrival.answers;
+    const answers = {
+      dateOfBirth: kept?.dateOfBirth ?? "",
+      displayName: kept?.displayName ?? "",
+      cycleInfo: {
+        lastPeriodStart: kept?.lastPeriodStart ?? null,
+        typicalCycleLength: kept?.typicalCycleLength ?? null,
+      } satisfies CycleInfo,
+    };
     setDateOfBirth(answers.dateOfBirth);
     setDisplayName(answers.displayName);
+    setPeriodAnswers(answers.cycleInfo);
     await finishOrContinue(answers);
   };
 
@@ -337,6 +408,60 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
             <input name="displayName" required maxLength={DISPLAY_NAME_MAX} defaultValue={displayName} autoComplete="nickname" aria-invalid={invalid} className={field} />
           </label>
           {invalid && <p role="alert">{t("account.name.invalid", { max: DISPLAY_NAME_MAX })}</p>}
+          {failureNotice}
+          {submit(t("account.continue"))}
+        </form>
+      )}
+
+      {step === "period" && (
+        <form onSubmit={onPeriod} className="flex flex-col gap-3" noValidate>
+          <h2 className="text-2xl font-semibold">{t("account.period.heading")}</h2>
+          <p>{t("account.period.why")}</p>
+          <label className="flex flex-col gap-1">
+            {t("account.period.lastStartLabel")}
+            <input
+              type="date"
+              value={lastPeriodStart}
+              disabled={lastPeriodUnknown}
+              max={today}
+              onChange={(event) => { setLastPeriodStart(event.target.value); }}
+              aria-invalid={invalid}
+              className={field}
+            />
+          </label>
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              checked={lastPeriodUnknown}
+              onChange={(event) => { setLastPeriodUnknown(event.target.checked); }}
+              className="mt-1 size-5"
+            />
+            <span>{t("account.period.lastStartNotSure")}</span>
+          </label>
+          <label className="flex flex-col gap-1">
+            {t("account.period.cycleLengthLabel")}
+            <input
+              type="number"
+              inputMode="numeric"
+              min={TYPICAL_CYCLE_MIN_DAYS}
+              max={TYPICAL_CYCLE_MAX_DAYS}
+              value={typicalCycleLength}
+              disabled={cycleLengthUnknown}
+              onChange={(event) => { setTypicalCycleLength(event.target.value); }}
+              aria-invalid={invalid}
+              className={field}
+            />
+          </label>
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              checked={cycleLengthUnknown}
+              onChange={(event) => { setCycleLengthUnknown(event.target.checked); }}
+              className="mt-1 size-5"
+            />
+            <span>{t("account.period.cycleLengthNotSure")}</span>
+          </label>
+          {invalid && <p role="alert">{t("account.period.invalid")}</p>}
           {failureNotice}
           {submit(t("account.continue"))}
         </form>

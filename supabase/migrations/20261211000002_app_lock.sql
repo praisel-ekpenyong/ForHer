@@ -406,80 +406,15 @@ alter policy "She changes only her own Circle Members"
     and private.can_access_history()
   );
 
--- Logs (spec, data model): one per User per day. This ticket adds only the
--- row and its sync stamps, so App Lock has the history table its server
--- gate must protect; the logging ticket adds the rest of the fields and
--- the screens. The gate above is the point here.
-create table public.logs (
-  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  logged_on date not null,
-  flow text
-    constraint known_flow check (flow in ('light', 'medium', 'heavy', 'very-heavy')),
-  pain_score smallint
-    constraint pain_score_is_0_to_10 check (pain_score between 0 and 10),
-  symptoms text[] not null default '{}'
-    constraint symptoms_are_ids check (
-      cardinality(symptoms) <= 50
-      and array_position(symptoms, null) is null
-      and (cardinality(symptoms) = 0 or array_to_string(symptoms, ',') ~ '^[a-z0-9-]{1,40}(,[a-z0-9-]{1,40})*$')
-    ),
-  took_pain_relief boolean not null default false,
-  notes text
-    constraint notes_not_too_long check (char_length(notes) <= 500),
-  updated_at timestamptz not null,
-  synced_at timestamptz not null default now(),
-  primary key (user_id, logged_on)
-);
-
-alter table public.logs enable row level security;
-
-revoke all on table public.logs from anon, authenticated;
-grant select on table public.logs to authenticated;
-grant insert (logged_on, flow, pain_score, symptoms, took_pain_relief, notes, updated_at) on table public.logs to authenticated;
-grant update (logged_on, flow, pain_score, symptoms, took_pain_relief, notes, updated_at) on table public.logs to authenticated;
-grant delete on table public.logs to authenticated;
-
-create policy "She reads only her own Logs"
-  on public.logs for select
-  to authenticated
-  using (
-    (select auth.uid()) = user_id
-    and exists (select 1 from public.profiles where profiles.user_id = (select auth.uid()))
-    and private.can_access_history()
-  );
-
-create policy "She adds only her own Logs"
-  on public.logs for insert
-  to authenticated
-  with check (
-    (select auth.uid()) = user_id
-    and exists (select 1 from public.profiles where profiles.user_id = (select auth.uid()))
-    and private.can_access_history()
-  );
-
-create policy "She changes only her own Logs"
-  on public.logs for update
-  to authenticated
-  using (
-    (select auth.uid()) = user_id
-    and exists (select 1 from public.profiles where profiles.user_id = (select auth.uid()))
-    and private.can_access_history()
-  )
-  with check (
-    (select auth.uid()) = user_id
-    and exists (select 1 from public.profiles where profiles.user_id = (select auth.uid()))
-    and private.can_access_history()
-  );
-
-create policy "She removes only her own Logs"
-  on public.logs for delete
-  to authenticated
-  using (
-    (select auth.uid()) = user_id
-    and exists (select 1 from public.profiles where profiles.user_id = (select auth.uid()))
-    and private.can_access_history()
-  );
-
-create trigger logs_keep_most_recent
-  before insert or update on public.logs
-  for each row execute function private.keep_most_recent_edit();
+-- Logs are not created here. This migration once created a minimal
+-- public.logs (logged_on, pain_score, symptoms, took_pain_relief, notes)
+-- only so App Lock had a history table to gate, but the next migration
+-- (…_logs_and_cycle_info.sql, issue #5) creates the real Logs table and
+-- both cannot run on a fresh database. The table is now created once,
+-- there, with issue #5's columns (id, date, flow, removed), and its
+-- read/insert/update policies there carry this migration's gate --
+-- a Profile exists and private.can_access_history() -- on both the read
+-- and the write paths, as the Logs policies removed from here did.
+-- Pain, symptoms and the rest belong to later tickets (#5's header says
+-- so), not to a second, competing logs table. No delete grant or policy
+-- is added there either: removing a day's flow is a change, per #5.

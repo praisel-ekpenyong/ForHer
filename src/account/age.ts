@@ -14,7 +14,7 @@ interface Ymd {
 }
 
 /** The date's parts, or null if it isn't a real `YYYY-MM-DD` date (30 February is not). */
-function parse(date: CalendarDate): Ymd | null {
+export function parseCalendarDate(date: CalendarDate): Ymd | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!match) return null;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
@@ -46,8 +46,8 @@ export type AgeCheck = "adult" | "under-18" | "invalid";
  * (`complete_signup`), so the app and the server always agree.
  */
 export function ageCheck(dateOfBirth: CalendarDate, today: CalendarDate): AgeCheck {
-  const born = parse(dateOfBirth);
-  const now = parse(today);
+  const born = parseCalendarDate(dateOfBirth);
+  const now = parseCalendarDate(today);
   if (!born || !now || dateOfBirth > today || dateOfBirth < EARLIEST_BIRTH_DATE) return "invalid";
   const hadBirthdayThisYear = now.month > born.month || (now.month === born.month && now.day >= born.day);
   const age = now.year - born.year - (hadBirthdayThisYear ? 0 : 1);
