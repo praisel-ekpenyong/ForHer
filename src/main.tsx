@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { systemClock } from "./clock/clock.ts";
 import { browserDispatch } from "./dispatch/dispatch.ts";
+import { PILOT_FEATURES } from "./plus/features.ts";
 import { createE2EServices } from "./app/e2e-seams.ts";
 import { router } from "./app/router.tsx";
 import { ServicesProvider, type AppServices } from "./app/services.tsx";
@@ -15,7 +16,7 @@ import "./index.css";
 const services: AppServices =
   import.meta.env.MODE === "e2e"
     ? createE2EServices()
-    : { clock: systemClock, dispatch: browserDispatch };
+    : { clock: systemClock, dispatch: browserDispatch, features: PILOT_FEATURES };
 
 startSync();
 

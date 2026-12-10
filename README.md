@@ -39,4 +39,5 @@ scripts/setup-cloudflare-preview.sh
 - **The app as she uses it**: Playwright drives the e2e build (`vite build --mode e2e`). Use the `seams` fixture in `e2e/fixtures.ts`.
 - **What main deploys**: tests in `e2e/production/` drive a plain production build (`dist-production-e2e/`), with no seams and no placeholder health content. Use them for what production must or mustn't contain.
 - **Dispatch and the clock**: `src/dispatch/dispatch.ts` is the only code that opens `sms:`, `tel:`, `wa.me` and map links; read time from `useClock()`, never `new Date()`. In the e2e build, `seams.openedLinks()` returns what Dispatch opened instead of leaving the app, and `seams.startAt(date)` sets the clock.
+- **ForHer Plus flags**: the e2e build has Plus unlocked, as in the pilot (`src/plus/features.ts`). `seams.lockPlus()` turns it off, so free-tier limits such as three Circle Members apply.
 - **Pure modules**: Vitest, next to the module (`*.test.ts`).

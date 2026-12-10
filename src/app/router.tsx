@@ -1,6 +1,8 @@
 import { Outlet, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 import { AccountSettings } from "../account/AccountSettings.tsx";
 import { Onboarding } from "../account/Onboarding.tsx";
+import { AddCircleMember, ChangeCircleMember, FirstCircleMember } from "../circle/CircleMemberScreens.tsx";
+import { SupportCircle } from "../circle/SupportCircle.tsx";
 import { ComfortMode } from "../comfort/ComfortMode.tsx";
 import { ComfortSetup } from "../comfort/ComfortSetup.tsx";
 import { Home } from "../home/Home.tsx";
@@ -51,8 +53,45 @@ const mealsRoute = createRoute({
   component: MealsAndEssentials,
 });
 
+const circleRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/circle",
+  component: SupportCircle,
+});
+
+const addMemberRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/circle/add",
+  component: AddCircleMember,
+});
+
+const changeMemberRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/circle/$memberId",
+  component: ChangeCircleMember,
+});
+
+// Where onboarding ends once her account is created (src/account/Onboarding.tsx).
+const welcomeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/welcome",
+  component: FirstCircleMember,
+});
+
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([homeRoute, comfortRoute, comfortSetupRoute, signUpRoute, signInRoute, accountRoute, mealsRoute]),
+  routeTree: rootRoute.addChildren([
+    homeRoute,
+    comfortRoute,
+    comfortSetupRoute,
+    signUpRoute,
+    signInRoute,
+    accountRoute,
+    mealsRoute,
+    circleRoute,
+    addMemberRoute,
+    changeMemberRoute,
+    welcomeRoute,
+  ]),
 });
 
 declare module "@tanstack/react-router" {
