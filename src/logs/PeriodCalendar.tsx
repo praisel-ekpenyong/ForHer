@@ -2,8 +2,11 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { todayInNigeria } from "../account/age.ts";
 import { useClock } from "../app/services.tsx";
+import { shipped } from "../content/content.ts";
 import { LOCALE } from "../i18n/i18n.ts";
 import { addMonths, daysOfMonth, leadingBlankDays, monthOf } from "./calendar.ts";
+import { matchingRedFlags } from "./redFlagGuidance.ts";
+import { RedFlagGuidance } from "./RedFlagGuidance.tsx";
 import {
   createCustomSymptom,
   customSymptomNameFrom,
@@ -64,7 +67,8 @@ const smallButtonClass =
  * Her daily Log on a calendar (issues #5 and #7). Each day holds at most one
  * Log: tapping a day lets her record or change its flow, pain and where it
  * hurts, symptoms (preset and her own), mood, whether she took pain relief
- * (yes/no only), and notes, or remove the day's Log. Tapping a selected
+ * (yes/no only), and notes, or remove the day's Log. Logging a Red Flag
+ * symptom also shows medical-help guidance at once (issue #8). Tapping a selected
  * choice again clears it. Today and past days can be logged; a day that has
  * not happened yet cannot. Everything is written on this phone first and
  * syncs in the background (src/sync).
@@ -87,6 +91,7 @@ export function PeriodCalendar() {
     [logs],
   );
   const selectedLog = byDate.get(selected);
+  const matchedRedFlags = matchingRedFlags(selectedLog?.symptomIds ?? [], shipped.redFlags);
   const selectedFuture = selected > today;
   const selectedLabel = dayFormat.format(utcDate(selected));
 
@@ -291,6 +296,8 @@ export function PeriodCalendar() {
                 ))}
               </div>
             </div>
+
+            {matchedRedFlags.length > 0 && <RedFlagGuidance flags={matchedRedFlags} />}
 
             <div className="flex flex-col gap-2">
               <h3 className="text-xl font-semibold">{t("logs.customSymptoms")}</h3>

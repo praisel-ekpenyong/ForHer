@@ -42,10 +42,12 @@ export function isLogMood(value: unknown): value is LogMood {
 
 /**
  * Preset symptoms she can pick quickly. These are ids only; their labels
- * live in src/i18n/en.ts. `fainting` and `fever` deliberately use the same
- * ids as the Red Flag content (src/content/redFlags.ts) so a later ticket
- * can spot them. Custom symptoms (src/logs/customSymptoms.ts) are picked
- * by their uuid instead, and both shapes fit the id pattern below.
+ * live in src/i18n/en.ts. The Red Flag ids (`fever`, `fainting`,
+ * `heavy-bleeding`, `unusual-pain`, `pregnancy`) deliberately use the same
+ * ids as the Red Flag content (src/content/redFlags.ts) so logging one can
+ * be spotted there (issue #8); keep the two lists in step. Custom symptoms
+ * (src/logs/customSymptoms.ts) are picked by their uuid instead, and both
+ * shapes fit the id pattern below.
  */
 export const PRESET_SYMPTOM_IDS = [
   "headache",
@@ -56,6 +58,9 @@ export const PRESET_SYMPTOM_IDS = [
   "dizziness",
   "fever",
   "fainting",
+  "heavy-bleeding",
+  "unusual-pain",
+  "pregnancy",
   "cravings",
   "diarrhoea",
   "constipation",
