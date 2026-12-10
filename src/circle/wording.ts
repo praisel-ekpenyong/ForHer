@@ -14,6 +14,7 @@ export const MESSAGE_KINDS = [
   "bring-food",
   "bring-pads",
   "medical-help",
+  "circle-heads-up",
 ] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
 

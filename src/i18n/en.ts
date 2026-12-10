@@ -14,6 +14,7 @@ export const en = {
     yourAccount: "Your account",
     finishAccount: "Finish creating your account",
     meals: "Food and essentials",
+    periodPrep: "Period Prep",
     circle: "Support Circle",
     calendar: "Period calendar",
     window: {
@@ -164,6 +165,46 @@ export const en = {
       },
     },
   },
+  // Pilot support staff only (issue #19). Staff can look up an account,
+  // reset an App Lock PIN after identity checks, and remove a Circle
+  // Member's number when that person asks. Logs are never shown here —
+  // the server refuses staff Log access outright.
+  admin: {
+    title: "Support admin",
+    intro: "For pilot support staff. Look up an account, and only do what the person has asked you to do. You cannot see anyone's Logs.",
+    link: "Support admin",
+    notAvailable: "Support admin needs a connection to your account. Comfort Mode still works.",
+    signInNeeded: "You're not signed in. Sign in with your staff account to use support admin.",
+    checking: "One moment…",
+    notStaff: "This account is not a support staff account, so support admin isn't available here.",
+    emailLabel: "Account email",
+    lookup: "Look up account",
+    noAccount: "No account found for that email.",
+    accountHeading: "Account",
+    displayName: "Name: {{name}}",
+    noProfile: "No profile yet: sign-up was not finished.",
+    pinSet: "App Lock PIN: set",
+    pinNotSet: "App Lock PIN: not set",
+    identityChecked: "I have checked this person's identity on the support line, and they asked us to reset their App Lock PIN.",
+    resetPin: "Reset App Lock PIN",
+    pinReset: "PIN removed. They can set a new PIN next time they sign in.",
+    pinWasNotSet: "There was no PIN to reset.",
+    circleHeading: "Circle Members",
+    showCircle: "Show Circle Members",
+    noCircleMembers: "No one in their Support Circle.",
+    hasPhone: "Phone number on file",
+    noPhone: "No phone number on file",
+    memberRemoved: "Number removed.",
+    alreadyRemoved: "This person's number was already removed.",
+    personAsked: "This person asked us to remove their number.",
+    removeNumber: "Remove number",
+    failures: {
+      "not-staff": "This account is not a support staff account, so support admin isn't available here.",
+      "not-found": "We couldn't find that. Check it and try again.",
+      offline: "You're not connected to the internet. Connect and try again.",
+      unknown: "Something went wrong. Try again.",
+    },
+  },
   // The public page a Circle Member opens from a Support Request message
   // (issue #12), showing only the User's display name and the request text.
   // Nothing here may mention her health history — she sees no more than this.
@@ -266,6 +307,7 @@ export const en = {
         "bring-food": "Bring food",
         "bring-pads": "Bring pads",
         "medical-help": "Get me medical help",
+        "circle-heads-up": "Circle Heads-up",
       },
       save: "Save",
       notFound: "This person is no longer in your Support Circle.",
@@ -287,6 +329,8 @@ export const en = {
       "bring-food": "I'm not feeling well. Could you bring me something to eat?",
       "bring-pads": "Could you pick up a few things from the shop for me?",
       "medical-help": "I need medical help. Please call me or come now.",
+      "circle-heads-up":
+        "Hi {{name}}, I wanted to let you know I may not be feeling well over the next few days. A check-in would mean a lot.",
     },
     // The same messages with no name yet, for the wording placeholders in
     // CircleMemberForm before she has typed the Circle Member's name. Only
@@ -299,6 +343,8 @@ export const en = {
       "bring-food": "I'm not feeling well. Could you bring me something to eat?",
       "bring-pads": "Could you pick up a few things from the shop for me?",
       "medical-help": "I need medical help. Please call me or come now.",
+      "circle-heads-up":
+        "Hi, I wanted to let you know I may not be feeling well over the next few days. A check-in would mean a lot.",
     },
   },
   logs: {
@@ -422,6 +468,43 @@ export const en = {
       notes: "Notes: {{notes}}",
       yes: "Yes",
       no: "No",
+    },
+  },
+  // Period Prep (issue #16): what she sees in the app when the discreet
+  // notification opens it. In-app wording may say plain words; the
+  // notification and Circle Heads-up texts above/below never do.
+  periodPrep: {
+    title: "Period Prep",
+    intro: "Your Comfort Mode is ready. Here are a few things to have ready before you need them.",
+    comfortMode: "Open Comfort Mode",
+    restockHeading: "Restock reminder",
+    restockIntro: "Check you have these ready:",
+    restockEmpty:
+      "You haven't said which essentials you use yet. You can choose them under Food and essentials.",
+    mealsHeading: "Meals you like",
+    mealsEmpty:
+      "Meal ideas are on their way. Mark the meals you like under Food and essentials, and they will be here.",
+    headsUpHeading: "Circle Heads-up",
+    headsUpIntro:
+      "Let them know, from your own phone and in your own words. ForHer sends nothing itself.",
+    headsUpTo: "Send a Circle Heads-up to {{name}}",
+    headsUpNone:
+      "No one in your Support Circle has a Circle Heads-up switched on yet. You can switch one on when you change a Circle Member.",
+    settings: {
+      title: "Period Prep notifications",
+      why: "About two days before your Period Window opens, ForHer sends a discreet notification — it never mentions periods — that opens Period Prep: your Comfort Mode ready, a restock reminder and meals you like.",
+      on: "Period Prep notifications are on.",
+      off: "Period Prep notifications are off.",
+      enable: "Turn on Period Prep notifications",
+      disable: "Turn off Period Prep notifications",
+      working: "One moment…",
+      failures: {
+        "permission-denied":
+          "Notifications were not allowed. You can allow them in your browser settings, then try again.",
+        unsupported: "Notifications aren't set up in this preview yet. Comfort Mode still works.",
+        offline: "That couldn't be saved. Check your connection and try again.",
+        unknown: "Something went wrong. Try again.",
+      },
     },
   },
 } as const;

@@ -17,6 +17,7 @@ import { buildRawExport, loadRawExport } from "./exportData.ts";
 const PROFILE: Profile = {
   displayName: "Adaeze",
   cycleInfo: { lastPeriodStart: "2026-11-26", typicalCycleLength: 28 },
+  periodPrepOn: true,
 };
 
 const CIRCLE_MEMBER: CircleMember = {
@@ -85,6 +86,7 @@ describe("buildRawExport", () => {
     expect(exported.profile).toEqual({
       displayName: "Adaeze",
       cycleInfo: { lastPeriodStart: "2026-11-26", typicalCycleLength: 28 },
+      periodPrepOn: true,
     });
     expect(exported.logs).toEqual([
       expect.objectContaining({ date: "2026-11-26", flow: "medium", painScore: 7, notes: "Rested at home." }),

@@ -22,8 +22,8 @@ import { loadSupportRequests, type SupportRequestRecord } from "../support-reque
  * (src/sync per-domain account claims).
  *
  * Inclusion is deliberate:
- * - included: her Profile as loaded (display name and cycle answers — never
- *   her PIN, which this phone does not hold), every Log (normalised, so a
+ * - included: her Profile as loaded (display name, cycle answers and her
+ *   Period Prep setting — never her PIN, which this phone does not hold), every Log (normalised, so a
  *   pre-full-Log row gains its empty fields), her custom symptoms, her
  *   preference lists and Comfort Mode preferences, the last place this
  *   phone remembered (it is her data, however local), her Support Circle,
@@ -103,6 +103,7 @@ export function buildRawExport(input: {
             lastPeriodStart: input.profile.cycleInfo.lastPeriodStart,
             typicalCycleLength: input.profile.cycleInfo.typicalCycleLength,
           },
+          periodPrepOn: input.profile.periodPrepOn,
         }
       : null,
     logs: input.logs
