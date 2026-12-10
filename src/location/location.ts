@@ -10,7 +10,7 @@ export interface Position {
  * in pain, so asking happens only during setup (spec, story 69).
  */
 
-// Short timeout: a late answer would reorder hospitals while she reads them.
+// Short timeout: setup waits on this answer. Comfort Mode waits even less (ComfortMode.tsx).
 const READ_OPTIONS: PositionOptions = { timeout: 3_000, maximumAge: 30 * 60_000 };
 
 function readPosition(): Promise<Position | null> {

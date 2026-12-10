@@ -14,6 +14,22 @@ export function byDistanceFrom<T extends Position>(places: readonly T[], here: P
     .map(({ place }) => place);
 }
 
+/** Her saved clinic, as known when the hospital list showed and as known now. */
+export interface ClinicSoFar<P> {
+  whenShown: P | null;
+  now: P | null;
+}
+
+/**
+ * Who she can call, in the order shown: her saved clinic first, then the
+ * hospitals. A clinic that loads after the list showed goes last, so nothing
+ * she is looking at moves; it is first again next time.
+ */
+export function placesToCall<P>(hospitals: readonly P[], clinic: ClinicSoFar<P>): P[] {
+  if (clinic.whenShown) return [clinic.whenShown, ...hospitals];
+  return clinic.now ? [...hospitals, clinic.now] : [...hospitals];
+}
+
 const EARTH_RADIUS_KM = 6371;
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 

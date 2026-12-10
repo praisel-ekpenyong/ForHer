@@ -16,7 +16,7 @@ export const redFlags: readonly RedFlag[] = [
   {
     id: "unusual-pain",
     ...PLACEHOLDER_V1,
-    text: "The pain is much worse than, or unlike, your usual period pain",
+    text: "The pain is much worse than, or unlike, the pain you usually have",
   },
   { id: "pregnancy", ...PLACEHOLDER_V1, text: "You might be pregnant" },
   { id: "fever", ...PLACEHOLDER_V1, text: "You have a fever with the pain" },

@@ -15,19 +15,16 @@ export type ComfortPreferences = z.infer<typeof ComfortPreferences>;
 export type SavedClinic = NonNullable<ComfortPreferences["savedClinic"]>;
 
 const KEY = "comfort";
-const DEFAULTS: ComfortPreferences = ComfortPreferences.parse({});
-
-/** How long Comfort Mode waits for the phone's storage before showing the usual order. */
-const STORAGE_PATIENCE_MS = 500;
+export const DEFAULT_COMFORT_PREFERENCES: ComfortPreferences = ComfortPreferences.parse({});
 
 export async function loadComfortPreferences(): Promise<ComfortPreferences> {
   try {
     const stored = await db.preferences.get(KEY);
     const parsed = ComfortPreferences.safeParse(stored?.value ?? {});
-    return parsed.success ? parsed.data : DEFAULTS;
+    return parsed.success ? parsed.data : DEFAULT_COMFORT_PREFERENCES;
   } catch {
     // Comfort Mode must work even if the phone's storage doesn't.
-    return DEFAULTS;
+    return DEFAULT_COMFORT_PREFERENCES;
   }
 }
 
@@ -49,16 +46,7 @@ export function saveClinic(clinic: SavedClinic): Promise<void> {
   return updateComfortPreferences((current) => ({ ...current, savedClinic: clinic }));
 }
 
-/**
- * Her Comfort Mode preferences as they were when the screen opened; undefined
- * only briefly. If storage doesn't answer quickly, the defaults are used, so
- * content is never held back.
- */
-export function useComfortPreferencesAtOpen(): ComfortPreferences | undefined {
-  return useLoadedOnce(() =>
-    Promise.race([
-      loadComfortPreferences(),
-      new Promise<ComfortPreferences>((resolve) => setTimeout(() => { resolve(DEFAULTS); }, STORAGE_PATIENCE_MS)),
-    ]),
-  );
+/** Her stored Comfort Mode preferences, read once when the screen opens; undefined until storage answers. */
+export function useStoredComfortPreferences(): ComfortPreferences | undefined {
+  return useLoadedOnce(loadComfortPreferences);
 }

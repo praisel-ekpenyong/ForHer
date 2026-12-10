@@ -118,6 +118,31 @@ test("once she allowed location in setup, the nearest hospitals come first", asy
   await expect(hospitalNames(page).first()).toContainText("Placeholder Hospital Asokoro");
 });
 
+test("a late location answer never reorders the hospitals she is looking at", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await page.addInitScript(() => {
+    // Her phone takes 2.5 s to answer, past Comfort Mode's patience.
+    const w = window as unknown as { locationAnswered: boolean };
+    w.locationAnswered = false;
+    Object.defineProperty(Geolocation.prototype, "getCurrentPosition", {
+      value: (success: PositionCallback) => {
+        setTimeout(() => {
+          success({ coords: { latitude: 9.043, longitude: 7.53 } } as GeolocationPosition); // Asokoro
+          // Flag it only once any re-render the answer caused has had time to land.
+          setTimeout(() => { w.locationAnswered = true; }, 200);
+        }, 2_500);
+      },
+    });
+  });
+  await page.goto("/comfort");
+  await expect(hospitalNames(page).first()).toContainText("Placeholder Hospital Garki");
+  const shown = await hospitalNames(page).allTextContents();
+
+  await page.waitForFunction(() => (window as unknown as { locationAnswered: boolean }).locationAnswered);
+
+  expect(await hospitalNames(page).allTextContents()).toEqual(shown);
+});
+
 test("her saved clinic is shown first, ready to call", async ({ page, seams }) => {
   await page.goto("/comfort/setup");
   await page.getByLabel("Clinic name").fill("Mama's Clinic");

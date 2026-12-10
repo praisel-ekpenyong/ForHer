@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byDistanceFrom, helpfulFirst } from "./ordering.ts";
+import { byDistanceFrom, helpfulFirst, placesToCall } from "./ordering.ts";
 
 describe("helpfulFirst", () => {
   const techniques = [{ id: "heat" }, { id: "positions" }, { id: "breathing" }, { id: "movement" }];
@@ -43,5 +43,22 @@ describe("byDistanceFrom", () => {
 
   it("keeps the usual order when her location is unknown", () => {
     expect(byDistanceFrom(hospitals, null).map((h) => h.id)).toEqual(["garki", "asokoro", "gwarinpa", "kubwa"]);
+  });
+});
+
+describe("placesToCall", () => {
+  const hospitals = [{ name: "Garki" }, { name: "Asokoro" }];
+  const clinic = { name: "Mama's Clinic" };
+
+  it("puts her saved clinic first when it was known as the list showed", () => {
+    const places = placesToCall(hospitals, { whenShown: clinic, now: clinic });
+
+    expect(places.map((p) => p.name)).toEqual(["Mama's Clinic", "Garki", "Asokoro"]);
+  });
+
+  it("adds a saved clinic that loaded after the list showed at the end, so nothing she sees moves", () => {
+    const places = placesToCall(hospitals, { whenShown: null, now: clinic });
+
+    expect(places.map((p) => p.name)).toEqual(["Garki", "Asokoro", "Mama's Clinic"]);
   });
 });

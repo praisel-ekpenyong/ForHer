@@ -1,12 +1,18 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch } from "../app/services.tsx";
+import { useHasWaited, withPatience } from "../app/patience.ts";
 import { useLoadedOnce } from "../app/useLoadedOnce.ts";
 import { bundled, isPlaceholder, shippable } from "../content/content.ts";
-import { positionIfAllowed } from "../location/location.ts";
+import { positionIfAllowed, type Position } from "../location/location.ts";
 import { BreathingGuide } from "./BreathingGuide.tsx";
-import { byDistanceFrom, helpfulFirst } from "./ordering.ts";
-import { setTechniqueHelpful, useComfortPreferencesAtOpen, type SavedClinic } from "./preferences.ts";
+import { byDistanceFrom, helpfulFirst, placesToCall } from "./ordering.ts";
+import {
+  DEFAULT_COMFORT_PREFERENCES,
+  setTechniqueHelpful,
+  useStoredComfortPreferences,
+  type SavedClinic,
+} from "./preferences.ts";
 
 const painRelief = shippable(bundled.painRelief);
 const redFlags = shippable(bundled.redFlags);
@@ -17,6 +23,15 @@ const [hydration] = shippable([bundled.hydration]);
 const anyPlaceholder = [...painRelief, ...redFlags, ...hospitals, breathingGuide, hydration].some(
   (item) => item !== undefined && isPlaceholder(item),
 );
+
+/**
+ * How long parts of the screen wait before showing, so nothing moves once it
+ * is shown. Cards and hospitals wait for storage (her helpful marks and saved
+ * clinic); hospitals also wait for her location, which sets their order. Both
+ * waits run together, so hospitals show within a second. 112 never waits.
+ */
+const STORAGE_PATIENCE_MS = 500;
+const LOCATION_PATIENCE_MS = 1_000;
 
 const callButton =
   "rounded-2xl bg-berry-700 px-5 py-3 font-semibold text-white active:bg-berry-800";
@@ -29,7 +44,11 @@ const callButton =
 export function ComfortMode() {
   const { t } = useTranslation();
   const dispatch = useDispatch();
-  const preferences = useComfortPreferencesAtOpen();
+  const storedPreferences = useStoredComfortPreferences();
+  const storageAnsweredOrWaitOver = useHasWaited(STORAGE_PATIENCE_MS) || storedPreferences !== undefined;
+  const preferences = storedPreferences ?? DEFAULT_COMFORT_PREFERENCES;
+  // undefined while still waiting; null when her location isn't known.
+  const position = useLoadedOnce(() => withPatience(positionIfAllowed(), LOCATION_PATIENCE_MS, null));
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-8 px-6 py-8">
@@ -51,7 +70,7 @@ export function ComfortMode() {
         {t("comfort.call112")}
       </button>
 
-      {preferences && <ReliefCards helpfulAtOpen={preferences.helpfulTechniques} />}
+      {storageAnsweredOrWaitOver && <ReliefCards helpfulStored={preferences.helpfulTechniques} />}
 
       {breathingGuide && <BreathingGuide guide={breathingGuide} />}
 
@@ -69,26 +88,33 @@ export function ComfortMode() {
         </ul>
       </section>
 
-      <Hospitals savedClinic={preferences?.savedClinic ?? null} />
+      <section aria-labelledby="hospitals" className="flex flex-col gap-3">
+        <h2 id="hospitals" className="text-2xl font-semibold">{t("comfort.hospitalsHeading")}</h2>
+        {storageAnsweredOrWaitOver && position !== undefined ? (
+          <Hospitals savedClinic={preferences.savedClinic} position={position} />
+        ) : (
+          <p role="status">{t("comfort.findingHospitals")}</p>
+        )}
+      </section>
     </main>
   );
 }
 
 /**
- * Techniques she marked helpful come first, in the order saved when Comfort
- * Mode opened: marking one doesn't move cards under her finger.
+ * Techniques she marked helpful come first, in the order known when the cards
+ * first showed: marking one, or storage answering late, never moves cards
+ * under her finger. Her marks catch up with storage either way.
  */
-function ReliefCards(props: { helpfulAtOpen: readonly string[] }) {
+function ReliefCards(props: { helpfulStored: readonly string[] }) {
   const { t } = useTranslation();
-  const [ordered] = useState(() => helpfulFirst(painRelief, new Set(props.helpfulAtOpen)));
-  const [helpful, setHelpful] = useState(() => new Set(props.helpfulAtOpen));
+  const [ordered] = useState(() => helpfulFirst(painRelief, new Set(props.helpfulStored)));
+  const [choices, setChoices] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const isHelpful = (id: string) => choices.get(id) ?? props.helpfulStored.includes(id);
 
   const toggle = (id: string) => {
-    const next = new Set(helpful);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setHelpful(next);
-    void setTechniqueHelpful(id, next.has(id));
+    const helpful = !isHelpful(id);
+    setChoices(new Map(choices).set(id, helpful));
+    void setTechniqueHelpful(id, helpful);
   };
 
   return (
@@ -105,11 +131,11 @@ function ReliefCards(props: { helpfulAtOpen: readonly string[] }) {
           </ol>
           <button
             type="button"
-            aria-pressed={helpful.has(technique.id)}
+            aria-pressed={isHelpful(technique.id)}
             onClick={() => { toggle(technique.id); }}
             className="self-start rounded-full border-2 border-berry-700 px-4 py-1 text-sm font-semibold text-berry-800 aria-pressed:bg-berry-700 aria-pressed:text-white"
           >
-            {helpful.has(technique.id) ? "✓ " : ""}{t("comfort.markHelpful")}
+            {isHelpful(technique.id) ? "✓ " : ""}{t("comfort.markHelpful")}
           </button>
         </article>
       ))}
@@ -117,19 +143,32 @@ function ReliefCards(props: { helpfulAtOpen: readonly string[] }) {
   );
 }
 
-/** Her saved clinic first, then hospitals, nearest first when her location is known. */
-function Hospitals(props: { savedClinic: SavedClinic | null }) {
+/**
+ * Her saved clinic first, then hospitals, nearest first when her location is
+ * known. The order is fixed when the list first shows, so a tap always calls
+ * the place under her finger.
+ */
+function Hospitals(props: { savedClinic: SavedClinic | null; position: Position | null }) {
   const { t } = useTranslation();
   const dispatch = useDispatch();
-  const ordered = byDistanceFrom(hospitals, useLoadedOnce(positionIfAllowed) ?? null);
-  const places = [
-    ...(props.savedClinic ? [{ id: "saved-clinic", ...props.savedClinic, detail: t("comfort.yourClinic") }] : []),
-    ...ordered.map((hospital) => ({ id: hospital.id, name: hospital.name, phone: hospital.phone, detail: hospital.area })),
-  ];
+  const clinicNow = props.savedClinic && { id: "saved-clinic", ...props.savedClinic, detail: t("comfort.yourClinic") };
+  const [clinicWhenShown] = useState(clinicNow);
+  const [hospitalsWhenShown] = useState(() =>
+    byDistanceFrom(hospitals, props.position).map((hospital) => ({
+      id: hospital.id,
+      name: hospital.name,
+      phone: hospital.phone,
+      detail: hospital.area,
+    })),
+  );
+  const places = placesToCall(hospitalsWhenShown, {
+    whenShown: clinicWhenShown,
+    now: clinicNow,
+  });
 
   return (
-    <section aria-labelledby="hospitals" className="flex flex-col gap-3">
-      <h2 id="hospitals" className="text-2xl font-semibold">{t("comfort.hospitalsHeading")}</h2>
+    <>
+      {!props.position && <p className="text-sm">{t("comfort.notByDistance")}</p>}
       <ul className="flex flex-col gap-3">
         {places.map((place) => (
           <li key={place.id} className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm">
@@ -148,6 +187,6 @@ function Hospitals(props: { savedClinic: SavedClinic | null }) {
           </li>
         ))}
       </ul>
-    </section>
+    </>
   );
 }

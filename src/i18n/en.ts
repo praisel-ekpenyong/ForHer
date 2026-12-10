@@ -20,6 +20,8 @@ export const en = {
     redFlagsHeading: "Get medical help if…",
     call112: "Call 112",
     hospitalsHeading: "Hospitals with 24-hour emergency care",
+    findingHospitals: "Finding hospitals…",
+    notByDistance: "Not sorted by distance.",
     callPlace: "Call {{name}}",
     yourClinic: "Your clinic",
     markHelpful: "This helps me",
