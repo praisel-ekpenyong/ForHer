@@ -28,7 +28,7 @@ const todayInLagos = () => lagosDay(new Date());
 const yesterdayInLagos = () => lagosDay(new Date(Date.now() - 86_400_000));
 
 const flowButton = (page: Page, flow: string) =>
-  page.getByRole("group", { name: "Flow" }).getByRole("button", { name: flow });
+  page.getByRole("group", { name: "Flow" }).getByRole("button", { name: flow, exact: true });
 
 const dayButton = (page: Page, label: RegExp) => page.getByRole("button", { name: label });
 
@@ -37,7 +37,7 @@ test("she logs, changes and removes flow for a day, and the calendar shows it", 
   await page.goto("/calendar");
 
   await expect(page.getByRole("heading", { name: "Your daily Log" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "December 2026" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "December 2026", exact: true })).toBeVisible();
 
   // A day that has not happened yet cannot be logged.
   await dayButton(page, /, 11 December 2026/).click();
