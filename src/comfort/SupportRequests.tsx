@@ -5,15 +5,18 @@ import { withPatience } from "../app/patience.ts";
 import { useClock, useDispatch } from "../app/services.tsx";
 import { backendConfigured } from "../backend/backend.ts";
 import { useCircleMembers, type CircleMember } from "../circle/circleMembers.ts";
+import { messageLink } from "../circle/links.ts";
 import { locationPermission, positionIfAllowed, type Position } from "../location/location.ts";
 import { supabaseSupportRequestRegistrar } from "../sync/supabaseSupportRequestServer.ts";
-import type { SupportRequestKind } from "../support-requests/composer.ts";
+import { isSupportRequestKind, type SupportRequestKind } from "../support-requests/composer.ts";
 import {
   supportRequestStatus,
   useAcknowledgements,
   type AcknowledgementRecord,
 } from "../support-requests/acknowledgements.ts";
 import {
+  copyTextToClipboard,
+  sendMedicalHelpRequest,
   sendSupportRequest,
   supportRequestUses,
   useSupportRequestRecords,
@@ -49,6 +52,11 @@ async function attachablePosition(): Promise<Position | null> {
  * with it ready (ADR-0008); "Attach my location" is hers to turn on for
  * this send. The order is fixed as the section first shows, so a tap always
  * asks for the help under her finger.
+ *
+ * Below them, the Medical Help Request (issue #13): one tap opens one group
+ * SMS to every Circle Member with her location attached by default, and
+ * afterwards this section offers live location on WhatsApp with one member,
+ * 112, and points to the hospitals listed further down Comfort Mode.
  */
 export function SupportRequests(props: { chosenKinds: readonly SupportRequestKind[] }) {
   const members = useCircleMembers();
@@ -69,7 +77,7 @@ export function SupportRequests(props: { chosenKinds: readonly SupportRequestKin
 function SupportRequestButtons(props: {
   chosenKinds: readonly SupportRequestKind[];
   members: readonly CircleMember[];
-  uses: ReadonlyMap<SupportRequestKind, number>;
+  uses: ReadonlyMap<string, number>;
   records: readonly SupportRequestRecord[];
   acknowledgements: readonly AcknowledgementRecord[];
 }) {
@@ -80,6 +88,11 @@ function SupportRequestButtons(props: {
   const [kind, setKind] = useState<SupportRequestKind | undefined>(orderedKinds[0]);
   const [attachLocation, setAttachLocation] = useState(false);
   const [sending, setSending] = useState(false);
+  // A Medical Help Request attaches her location by default (issue #13,
+  // story 68); she can turn it off for this send with the switch below.
+  const [includeLocation, setIncludeLocation] = useState(true);
+  const [medicalSending, setMedicalSending] = useState(false);
+  const [medicalSent, setMedicalSent] = useState(false);
   const [resendForId, setResendForId] = useState<string | null>(null);
 
   if (!kind) return null;
@@ -106,9 +119,49 @@ function SupportRequestButtons(props: {
     }
   };
 
+  const sendMedicalHelp = async () => {
+    if (medicalSending || props.members.length === 0) return;
+    setMedicalSending(true);
+    try {
+      const position = includeLocation ? await attachablePosition() : null;
+      await sendMedicalHelpRequest(
+        { recipients: props.members, attachLocation: includeLocation, position, online: navigator.onLine },
+        {
+          dispatch,
+          registrar: backendConfigured ? supabaseSupportRequestRegistrar : null,
+          now: clock.now(),
+          origin: window.location.origin,
+        },
+      );
+      setMedicalSent(true);
+    } catch {
+      // As with an everyday request, the record is kept on this phone either
+      // way; if opening her messages app failed there is nothing more
+      // Comfort Mode can do for her now.
+    } finally {
+      setMedicalSending(false);
+    }
+  };
+
+  // After a Medical Help Request: open WhatsApp to one Circle Member with a
+  // message ready, where she shares her live location herself (story 70).
+  // The message is copied first as a silent backup, as with any request.
+  const shareLiveLocation = async (member: CircleMember) => {
+    const text = t("comfort.liveLocationMessage");
+    try {
+      await copyTextToClipboard(text);
+    } catch {
+      // Silent backup only: it must never stop WhatsApp opening.
+    }
+    dispatch.open(messageLink({ phone: member.phone, channel: "whatsapp" }, text));
+  };
+
   // The same request again, to someone else (issue #12): through the same
   // send as above — her tap, her phone, a fresh record — never on its own.
+  // An everyday kind only: a Medical Help Request already went to everyone,
+  // so sending it to one person would not be a Medical Help Request.
   const sendToSomeoneElse = async (member: CircleMember, record: SupportRequestRecord) => {
+    if (!isSupportRequestKind(record.kind)) return;
     await send(member, record.kind);
     setResendForId(null);
   };
@@ -122,6 +175,10 @@ function SupportRequestButtons(props: {
     "rounded-full border-2 border-berry-700 px-4 py-2 font-semibold text-berry-800 aria-pressed:bg-berry-700 aria-pressed:text-white";
   const memberButton =
     "flex items-center justify-between gap-3 rounded-2xl bg-white p-4 text-left shadow-sm disabled:opacity-60";
+  const medicalButton =
+    "rounded-2xl bg-berry-700 px-5 py-4 text-lg font-semibold text-white active:bg-berry-800 disabled:opacity-60";
+  const locationSwitch =
+    "self-start rounded-full border-2 border-berry-700 px-4 py-1 text-sm font-semibold text-berry-800 aria-checked:bg-berry-700 aria-checked:text-white";
 
   return (
     <section aria-labelledby="support-requests" className="flex flex-col gap-3">
@@ -151,7 +208,7 @@ function SupportRequestButtons(props: {
             role="switch"
             aria-checked={attachLocation}
             onClick={() => { setAttachLocation(!attachLocation); }}
-            className="self-start rounded-full border-2 border-berry-700 px-4 py-1 text-sm font-semibold text-berry-800 aria-checked:bg-berry-700 aria-checked:text-white"
+            className={locationSwitch}
           >
             {attachLocation ? "✓ " : ""}{t("comfort.attachLocation")}
           </button>
@@ -169,6 +226,56 @@ function SupportRequestButtons(props: {
               </button>
             ))}
           </div>
+          <section aria-labelledby="medical-help" className="flex flex-col gap-3">
+            <h3 id="medical-help" className="text-xl font-semibold">{t("comfort.medicalHelpHeading")}</h3>
+            <p>{t("comfort.medicalHelpHint")}</p>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={includeLocation}
+              onClick={() => { setIncludeLocation(!includeLocation); }}
+              className={locationSwitch}
+            >
+              {includeLocation ? "✓ " : ""}{t("comfort.medicalLocation")}
+            </button>
+            <button
+              type="button"
+              disabled={medicalSending}
+              onClick={() => { void sendMedicalHelp(); }}
+              className={medicalButton}
+            >
+              {t("circle.form.kinds.medical-help")}
+            </button>
+            {medicalSent && (
+              <section aria-labelledby="medical-help-follow-up" className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">
+                <h3 id="medical-help-follow-up" className="text-xl font-semibold">{t("comfort.liveLocationHeading")}</h3>
+                <p>{t("comfort.medicalHelpSent")}</p>
+                <p>{t("comfort.liveLocationWhy")}</p>
+                <div className="flex flex-col gap-2">
+                  {props.members.map((member) => (
+                    <button
+                      key={member.id}
+                      type="button"
+                      aria-label={t("comfort.liveLocationWith", { name: member.name })}
+                      onClick={() => { void shareLiveLocation(member); }}
+                      className={memberButton}
+                    >
+                      <span className="font-semibold">{member.name}</span>
+                      <span className="text-sm">{t("comfort.liveLocationHeading")}</span>
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { dispatch.open("tel:112"); }}
+                  className={medicalButton}
+                >
+                  {t("comfort.call112")}
+                </button>
+                <p>{t("comfort.medicalHospitalsBelow")}</p>
+              </section>
+            )}
+          </section>
         </>
       )}
       {recent.length > 0 && (
@@ -192,7 +299,7 @@ function SupportRequestButtons(props: {
                             : t("comfort.sent")}
                         </span>
                       </div>
-                      {status.state === "sent" && (
+                      {status.state === "sent" && isSupportRequestKind(record.kind) && (
                         <>
                           <button
                             type="button"

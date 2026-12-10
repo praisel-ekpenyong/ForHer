@@ -5,6 +5,7 @@ import { db } from "../store/db.ts";
 import type { SupportRequestRecipient } from "./composer.ts";
 import {
   loadSupportRequests,
+  sendMedicalHelpRequest,
   sendSupportRequest,
   supportRequestUses,
   type NewSupportRequest,
@@ -225,5 +226,126 @@ describe("sending a Support Request (issue #11)", () => {
       ["bring-food", 2],
       ["call-me", 1],
     ]));
+  });
+});
+
+describe("sending a Medical Help Request (issue #13)", () => {
+  beforeEach(async () => {
+    await Promise.all(db.tables.map((table) => table.clear()));
+  });
+
+  const here = { latitude: 9.0765, longitude: 7.3986 };
+
+  it("online: registers one medical-help record for every Circle Member, stores only the token hash, and opens one group SMS with her map link and the On it link", async () => {
+    const { registrar, registered } = fakeRegistrar();
+    const { recording, copied, deps } = sender({ registrar });
+
+    const { record, composed } = await sendMedicalHelpRequest(
+      { recipients: [ada, mum], attachLocation: true, position: here, online: true },
+      deps,
+    );
+
+    expect(registered).toEqual([{
+      id: "req-1",
+      kind: "medical-help",
+      recipientMemberIds: ["ada", "mum"],
+      locationAttached: true,
+      createdOffline: false,
+      requestText: "I need medical help. Please call me or come now.",
+      createdAt: "2026-12-10T09:00:00.000Z",
+    }]);
+    const text = "I need medical help. Please call me or come now.\n"
+      + "https://www.google.com/maps/search/?api=1&query=9.0765,7.3986\n"
+      + "https://forher.example/on-it/abc";
+    expect(composed.text).toBe(text);
+    expect(recording.opened).toEqual([`sms:+2347037654321,+2348031234567?body=${encodeURIComponent(text)}`]);
+    expect(copied).toEqual([text]);
+    expect(record).toEqual({
+      id: "req-1",
+      kind: "medical-help",
+      recipientMemberIds: ["ada", "mum"],
+      locationAttached: true,
+      createdOffline: false,
+      tokenHash: ABC_SHA256,
+      expiresAt: "2026-12-11T09:00:00.000Z",
+      createdAt: "2026-12-10T09:00:00.000Z",
+    });
+    expect(await loadSupportRequests()).toEqual([record]);
+    expect(await db.supportRequestOutbox.toArray()).toEqual([]);
+  });
+
+  it("location turned off: no map link leaves, and the record says her location was not attached, even though where she is is known", async () => {
+    const { recording, deps } = sender();
+
+    const { record } = await sendMedicalHelpRequest(
+      { recipients: [ada, mum], attachLocation: false, position: here, online: true },
+      deps,
+    );
+
+    expect(recording.opened).toHaveLength(1);
+    expect(recording.opened[0]).not.toContain("google.com/maps");
+    expect(record.locationAttached).toBe(false);
+  });
+
+  it("attach location turned on but no position known: no map link, and the record says so", async () => {
+    const { recording, deps } = sender();
+
+    const { record } = await sendMedicalHelpRequest(
+      { recipients: [ada], attachLocation: true, position: null, online: true },
+      deps,
+    );
+
+    expect(recording.opened[0]).not.toContain("google.com");
+    expect(record.locationAttached).toBe(false);
+  });
+
+  it("offline: one group SMS still leaves with her map link and no On it link, and the record queues for sync when she is back online", async () => {
+    const { registrar, registered } = fakeRegistrar();
+    const { recording, deps } = sender({ registrar });
+
+    const { record } = await sendMedicalHelpRequest(
+      { recipients: [ada, mum], attachLocation: true, position: here, online: false },
+      deps,
+    );
+
+    expect(registered).toEqual([]);
+    expect(recording.opened).toEqual([
+      `sms:+2347037654321,+2348031234567?body=${encodeURIComponent(
+        "I need medical help. Please call me or come now.\nhttps://www.google.com/maps/search/?api=1&query=9.0765,7.3986",
+      )}`,
+    ]);
+    expect(record).toMatchObject({ kind: "medical-help", createdOffline: true, tokenHash: null, expiresAt: null });
+    expect(await db.supportRequestOutbox.toArray()).toEqual([record]);
+  });
+
+  it("when the server cannot be reached while online, she still gets the one group SMS and the record is queued", async () => {
+    const unreachable: SupportRequestRegistrar = { register: () => Promise.reject(new Error("Failed to fetch")) };
+    const { recording, deps } = sender({ registrar: unreachable });
+
+    const { record } = await sendMedicalHelpRequest(
+      { recipients: [ada, mum], attachLocation: true, position: here, online: true },
+      deps,
+    );
+
+    expect(recording.opened).toHaveLength(1);
+    expect(recording.opened[0]).toContain("sms:+2347037654321,+2348031234567?body=");
+    expect(recording.opened[0]).not.toContain("/on-it/");
+    expect(record.createdOffline).toBe(true);
+    expect(await db.supportRequestOutbox.toArray()).toEqual([record]);
+  });
+
+  it("refuses to send to an empty Support Circle, and stores nothing", async () => {
+    const { registrar, registered } = fakeRegistrar();
+    const { recording, deps } = sender({ registrar });
+
+    await expect(sendMedicalHelpRequest(
+      { recipients: [], attachLocation: true, position: here, online: true },
+      deps,
+    )).rejects.toThrow(/someone to send it to/);
+
+    expect(registered).toEqual([]);
+    expect(recording.opened).toEqual([]);
+    expect(await loadSupportRequests()).toEqual([]);
+    expect(await db.supportRequestOutbox.toArray()).toEqual([]);
   });
 });

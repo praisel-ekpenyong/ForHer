@@ -1,6 +1,15 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { loadLogForDate, loadLogs, removeFlowForDate, setFlowForDate } from "../logs/logs.ts";
+import {
+  EMPTY_LOG_DETAILS,
+  loadLogForDate,
+  loadLogs,
+  removeFlowForDate,
+  removeLogForDate,
+  saveLogForDate,
+  setFlowForDate,
+  type LogDetails,
+} from "../logs/logs.ts";
 import { db } from "../store/db.ts";
 import { syncLogs, type LogServer, type PushedLog, type ServerLog } from "./logSync.ts";
 
@@ -74,22 +83,22 @@ describe("Log sync (ADR-0005)", () => {
 
   it("a period day she logged on her other phone arrives here", async () => {
     const { server, fromOtherPhone } = remote();
-    fromOtherPhone({ id: "log-1", date: day, flow: "light", updatedAt: at("10:00").toISOString() });
+    fromOtherPhone({ id: "log-1", date: day, ...EMPTY_LOG_DETAILS, flow: "light", updatedAt: at("10:00").toISOString() });
 
     await syncLogs(server);
 
-    expect(await loadLogs()).toEqual([{ id: "log-1", date: day, flow: "light", updatedAt: at("10:00").toISOString() }]);
+    expect(await loadLogs()).toMatchObject([{ id: "log-1", date: day, flow: "light", updatedAt: at("10:00").toISOString() }]);
   });
 
   it("the same day logged on her other phone leaves one Log for that day here", async () => {
     const { server, fromOtherPhone } = remote();
     await setFlowForDate(day, "light", at("09:00"), today);
     await syncLogs(server);
-    fromOtherPhone({ id: "log-other", date: day, flow: "medium", updatedAt: at("10:00").toISOString() });
+    fromOtherPhone({ id: "log-other", date: day, ...EMPTY_LOG_DETAILS, flow: "medium", updatedAt: at("10:00").toISOString() });
 
     await syncLogs(server);
 
-    expect(await loadLogs()).toEqual([
+    expect(await loadLogs()).toMatchObject([
       { id: "log-other", date: day, flow: "medium", updatedAt: at("10:00").toISOString() },
     ]);
   });
@@ -112,7 +121,7 @@ describe("Log sync (ADR-0005)", () => {
     await syncLogs(server);
     const stored = await loadLogForDate(day);
 
-    fromOtherPhone({ id: stored?.id ?? "log-1", date: day, flow: null, updatedAt: at("10:00").toISOString() });
+    fromOtherPhone({ id: stored?.id ?? "log-1", date: day, ...EMPTY_LOG_DETAILS, flow: null, updatedAt: at("10:00").toISOString() });
     await syncLogs(server);
 
     expect(await loadLogs()).toEqual([]);
@@ -124,7 +133,7 @@ describe("Log sync (ADR-0005)", () => {
     await syncLogs(server);
     await setFlowForDate(day, "heavy", at("09:10"), today);
     const stored = await loadLogForDate(day);
-    fromOtherPhone({ id: stored?.id ?? "log-1", date: day, flow: "medium", updatedAt: at("10:00").toISOString() });
+    fromOtherPhone({ id: stored?.id ?? "log-1", date: day, ...EMPTY_LOG_DETAILS, flow: "medium", updatedAt: at("10:00").toISOString() });
 
     await syncLogs(server);
 
@@ -216,12 +225,62 @@ describe("Log sync (ADR-0005)", () => {
 
   it("a change made on a phone whose clock runs behind still beats what that phone last pulled", async () => {
     const { server, rows, fromOtherPhone } = remote();
-    fromOtherPhone({ id: "log-1", date: day, flow: "light", updatedAt: at("11:00").toISOString() });
+    fromOtherPhone({ id: "log-1", date: day, ...EMPTY_LOG_DETAILS, flow: "light", updatedAt: at("11:00").toISOString() });
     await syncLogs(server);
 
     await setFlowForDate(day, "heavy", at("08:00"), today);
     await syncLogs(server);
 
     expect(rows.get(day)?.flow).toBe("heavy");
+  });
+
+  const fullDay: LogDetails = {
+    flow: "medium",
+    painScore: 8,
+    painLocations: ["lower-abdomen"],
+    symptomIds: ["headache", "nausea"],
+    mood: "low",
+    painReliefTaken: true,
+    notes: "Rested all afternoon.",
+  };
+
+  it("a full day's Log reaches the server with pain, symptoms, mood, pain relief and notes", async () => {
+    const { server, rows } = remote();
+
+    await saveLogForDate(day, fullDay, at("09:00"), today);
+    await syncLogs(server);
+
+    expect(rows.get(day)).toMatchObject({ date: day, ...fullDay });
+    expect(Object.keys(rows.get(day) ?? {}).sort()).not.toContain("medicationName");
+    expect(Object.keys(rows.get(day) ?? {}).sort()).not.toContain("dose");
+  });
+
+  it("a day logged with pain and no flow syncs, and removing it removes it everywhere", async () => {
+    const { server, rows, fromOtherPhone } = remote();
+    const painOnly: LogDetails = { ...EMPTY_LOG_DETAILS, painScore: 6, painLocations: ["lower-back"], symptomIds: ["tiredness"] };
+
+    await saveLogForDate(day, painOnly, at("09:00"), today);
+    await syncLogs(server);
+    expect(rows.get(day)).toMatchObject({ flow: null, painScore: 6, symptomIds: ["tiredness"] });
+
+    fromOtherPhone({ id: "log-other", date: day, ...EMPTY_LOG_DETAILS, updatedAt: at("10:00").toISOString() });
+    await syncLogs(server);
+    expect(await loadLogs()).toEqual([]);
+  });
+
+  it("a full Log edited offline waits for sync, keeping every field", async () => {
+    const { server, rows, goOffline, goOnline } = remote();
+    goOffline();
+    await saveLogForDate(day, fullDay, at("09:00"), today);
+
+    expect(await syncLogs(server)).toBe("failed");
+    goOnline();
+    expect(await syncLogs(server)).toBe("synced");
+    expect(rows.get(day)).toMatchObject({ ...fullDay });
+
+    await removeLogForDate(day, at("09:30"));
+    await syncLogs(server);
+    expect(await loadLogs()).toEqual([]);
+    expect(rows.get(day)).toMatchObject({ flow: null, painScore: null, notes: null });
   });
 });

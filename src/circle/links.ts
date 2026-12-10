@@ -15,3 +15,13 @@ export function messageLink(to: { phone: NigerianMobile; channel: Channel }, tex
     ? `https://wa.me/${whatsAppDigits(to.phone)}?text=${message}`
     : `sms:${to.phone}?body=${message}`;
 }
+
+/**
+ * The link that opens the SMS app to several people at once with `text`
+ * ready to send: the one group SMS of a Medical Help Request (ADR-0008).
+ * Recipients are comma-separated, the form the device test confirmed on
+ * Tecno, Infinix, itel and Samsung phones (docs/device-test-outbound-links.md).
+ */
+export function groupSmsLink(phones: readonly NigerianMobile[], text: string): string {
+  return `sms:${phones.join(",")}?body=${encodeURIComponent(text)}`;
+}

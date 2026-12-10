@@ -164,7 +164,6 @@ test("only well-formed Support Requests can be stored", async () => {
   const hash = "a".repeat(64);
 
   for (const bad of [
-    offlineRequest({ kind: "medical-help" }), // not an everyday kind yet (issue #13 widens this)
     offlineRequest({ kind: "circle-invite" }),
     offlineRequest({ recipient_member_ids: [] }),
     offlineRequest({ created_offline: true, token_hash: hash }),
@@ -177,6 +176,27 @@ test("only well-formed Support Requests can be stored", async () => {
   }
 
   expect((await push(funmi, offlineRequest())).error).toBeNull();
+});
+
+test("a Medical Help Request is a well-formed Support Request, to every Circle Member at once (issue #13)", async () => {
+  const funmi = await signedUp("support-medical", "Funmi");
+  const medical = offlineRequest({
+    kind: "medical-help",
+    recipient_member_ids: [randomUUID(), randomUUID()],
+    location_attached: true,
+  });
+
+  expect((await push(funmi, medical)).error).toBeNull();
+
+  const hers = await funmi.client
+    .from("support_requests")
+    .select("kind, location_attached, recipient_member_ids")
+    .eq("id", medical.id);
+  expect(hers.data).toEqual([{
+    kind: "medical-help",
+    location_attached: true,
+    recipient_member_ids: medical.recipient_member_ids,
+  }]);
 });
 
 test("one token hash belongs to one request", async () => {

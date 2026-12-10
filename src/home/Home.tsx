@@ -45,15 +45,18 @@ export function Home() {
   const cycleInfo = profile?.cycleInfo ?? { lastPeriodStart: null, typicalCycleLength: null };
   const cycleReady =
     logs !== undefined && signedIn !== undefined && (!signedIn || profile !== undefined);
+  // Only Logs holding flow are period days (#7): a day's Log may record
+  // pain, symptoms or notes with no flow, and must not start a cycle.
+  const flowDays = (logs ?? []).filter((log) => log.flow !== null).map((log) => log.date);
   const cycle = cycleReady
     ? cycleRules({
-        flowDays: logs.map((log) => log.date),
+        flowDays,
         typicalCycleLength: cycleInfo.typicalCycleLength,
         lastPeriodStart: cycleInfo.lastPeriodStart,
         today: todayInNigeria(clock.now()),
       })
     : null;
-  const hasPeriodStart = (logs?.length ?? 0) > 0 || cycleInfo.lastPeriodStart !== null;
+  const hasPeriodStart = flowDays.length > 0 || cycleInfo.lastPeriodStart !== null;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-6 py-10">
