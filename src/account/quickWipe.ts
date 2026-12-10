@@ -35,6 +35,19 @@ import { z } from "zod";
 
 export const QUICK_WIPE_STORAGE_KEY = "forher.quickWipe";
 
+/**
+ * True from just after her pilot event is recorded until her wipe finishes
+ * (see `quickWipeNow`). While it is, sync must not claim her account (see
+ * `userIdToSync` in supabaseServer.ts): a domain that claimed her sync-state
+ * row after the phone was cleared would leave App Lock thinking a deleted
+ * account's data is still here, locked signed-out for ever.
+ */
+let wipeInProgress = false;
+
+export function isWipeInProgress(): boolean {
+  return wipeInProgress;
+}
+
 const QuickWipeRecord = z.object({
   userId: z.string().min(1),
   token: z.string().min(1).optional(),
@@ -221,9 +234,21 @@ export type QuickWipeOutcome = "deleted" | "pending";
  * unsubscribed, signed out locally.
  */
 export async function quickWipeNow(deps: QuickWipeDeps): Promise<QuickWipeOutcome> {
+  try {
+    return await runQuickWipeNow(deps);
+  } finally {
+    wipeInProgress = false;
+  }
+}
+
+async function runQuickWipeNow(deps: QuickWipeDeps): Promise<QuickWipeOutcome> {
   // The pilot quick-wipe event first (issue #20): recorded and, when online,
   // pushed before her account — events included — is deleted below.
   await deps.recordQuickWipeEvent?.().catch(() => undefined);
+  // Her event is pushed by now, so sync may stop claiming her account: the
+  // deletion and the phone wipe below must not be followed by a sync domain
+  // recreating her sync-state row on the cleared phone.
+  wipeInProgress = true;
   const session = await deps.server.currentSession().catch(() => null);
   const record = loadQuickWipeRecord(deps.storage);
   const token = session && record?.userId === session.userId ? record.token : undefined;

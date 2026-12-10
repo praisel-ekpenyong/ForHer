@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isWipeInProgress } from "../account/quickWipe.ts";
 import { backend } from "../backend/backend.ts";
 import { isListKey } from "../preferences/lists.ts";
 import type { PreferenceServer, ServerList } from "./sync.ts";
@@ -40,6 +41,11 @@ const Row = z.object({
  * refuses it without a Profile.
  */
 export async function userIdToSync(): Promise<string | null> {
+  // A Quick Wipe she started is deleting her account and clearing this
+  // phone (quickWipe.ts): claiming her here would recreate her sync-state
+  // row after the clear, and App Lock would keep a deleted account's
+  // (absent) data locked as signed-out for ever.
+  if (isWipeInProgress()) return null;
   const { data } = await backend().auth.getSession();
   const userId = data.session?.user.id;
   if (!userId) return null;
