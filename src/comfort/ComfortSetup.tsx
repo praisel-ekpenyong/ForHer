@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { shipped } from "../content/content.ts";
 import { askForPosition } from "../location/location.ts";
 import { saveClinic } from "./preferences.ts";
 
@@ -49,16 +50,19 @@ export function ComfortSetup() {
       <h1 className="font-display text-4xl font-semibold tracking-tight text-berry-800">{t("setup.title")}</h1>
       <p className="text-lg">{t("setup.intro")}</p>
 
-      <section aria-labelledby="setup-location" className="flex flex-col gap-3">
-        <h2 id="setup-location" className="text-2xl font-semibold">{t("setup.locationHeading")}</h2>
-        <p>{t("setup.locationWhy")}</p>
-        <button type="button" onClick={() => { void allowLocation(); }} className={button}>
-          {t("setup.allowLocation")}
-        </button>
-        {location !== "not-asked" && (
-          <p role="status">{location === "allowed" ? t("setup.locationAllowed") : t("setup.locationRefused")}</p>
-        )}
-      </section>
+      {/* Location only sorts hospitals: with none to list (before sign-off), don't ask for it. */}
+      {shipped.hospitals.length > 0 && (
+        <section aria-labelledby="setup-location" className="flex flex-col gap-3">
+          <h2 id="setup-location" className="text-2xl font-semibold">{t("setup.locationHeading")}</h2>
+          <p>{t("setup.locationWhy")}</p>
+          <button type="button" onClick={() => { void allowLocation(); }} className={button}>
+            {t("setup.allowLocation")}
+          </button>
+          {location !== "not-asked" && (
+            <p role="status">{location === "allowed" ? t("setup.locationAllowed") : t("setup.locationRefused")}</p>
+          )}
+        </section>
+      )}
 
       <section aria-labelledby="setup-clinic" className="flex flex-col gap-3">
         <h2 id="setup-clinic" className="text-2xl font-semibold">{t("setup.clinicHeading")}</h2>

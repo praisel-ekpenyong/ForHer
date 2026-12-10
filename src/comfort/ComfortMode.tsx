@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useDispatch } from "../app/services.tsx";
 import { useHasWaited, withPatience } from "../app/patience.ts";
 import { useLoadedOnce } from "../app/useLoadedOnce.ts";
-import { bundled, isPlaceholder, PLACEHOLDERS_ALLOWED, shippable } from "../content/content.ts";
+import { isPlaceholder, shipped } from "../content/content.ts";
 import { positionIfAllowed, type Position } from "../location/location.ts";
 import { BreathingGuide } from "./BreathingGuide.tsx";
 import { byDistanceFrom, helpfulFirst, placesToCall } from "./ordering.ts";
@@ -14,12 +14,7 @@ import {
   type SavedClinic,
 } from "./preferences.ts";
 
-const thisBuild = { allowPlaceholders: PLACEHOLDERS_ALLOWED };
-const painRelief = shippable(bundled.painRelief, thisBuild);
-const redFlags = shippable(bundled.redFlags, thisBuild);
-const hospitals = shippable(bundled.hospitals, thisBuild);
-const [breathingGuide] = shippable([bundled.breathingGuide], thisBuild);
-const [hydration] = shippable([bundled.hydration], thisBuild);
+const { painRelief, redFlags, hospitals, breathingGuide, hydration } = shipped;
 // Before clinician sign-off, production has no hospitals to list: only her clinic, if she saved one.
 const hasHospitalList = hospitals.length > 0;
 

@@ -5,7 +5,7 @@ import { redFlags } from "./redFlags.ts";
 import type { ContentItem } from "./signOff.ts";
 
 export type { ContentItem, SignOff } from "./signOff.ts";
-export { PLACEHOLDERS_ALLOWED } from "./signOff.ts";
+import { PLACEHOLDERS_ALLOWED } from "./signOff.ts";
 
 const SignOffMarker = z
   .object({
@@ -39,5 +39,16 @@ export function isPlaceholder(item: ContentItem): boolean {
   return item.signOff.status === "placeholder";
 }
 
-/** Everything bundled, before the sign-off check. Screens read `shippable(...)` of these. */
+/** Everything bundled, before the sign-off check. Screens read `shipped`. */
 export const bundled = { painRelief, redFlags, hospitals, breathingGuide, hydration };
+
+const thisBuild = { allowPlaceholders: PLACEHOLDERS_ALLOWED };
+
+/** The health content this build shows: signed off, plus placeholders where the build allows them. */
+export const shipped = {
+  painRelief: shippable(bundled.painRelief, thisBuild),
+  redFlags: shippable(bundled.redFlags, thisBuild),
+  hospitals: shippable(bundled.hospitals, thisBuild),
+  breathingGuide: shippable([bundled.breathingGuide], thisBuild)[0],
+  hydration: shippable([bundled.hydration], thisBuild)[0],
+};

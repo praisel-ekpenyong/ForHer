@@ -41,6 +41,14 @@ test("before sign-off, her saved clinic is the one place listed to call", async 
   await expect(page.getByText("Not sorted by distance.")).toHaveCount(0);
 });
 
+test("before sign-off, setup doesn't ask for location: there are no hospitals to sort", async ({ page }) => {
+  await page.goto("/comfort/setup");
+  await expect(page.getByRole("heading", { name: "Your clinic" })).toBeVisible();
+
+  await expect(page.getByRole("button", { name: "Allow location" })).toHaveCount(0);
+  await expect(page.getByText("hospitals closest to you")).toHaveCount(0);
+});
+
 // The production build the server above serves (playwright.config.ts).
 const BUILD = "dist-production-e2e";
 
