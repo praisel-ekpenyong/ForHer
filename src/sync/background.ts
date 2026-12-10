@@ -1,6 +1,8 @@
 import { backend, backendConfigured } from "../backend/backend.ts";
 import { localChanges } from "../store/localChanges.ts";
+import { syncAcknowledgements } from "./acknowledgementSync.ts";
 import { syncCircle } from "./circleSync.ts";
+import { supabaseAcknowledgementServer } from "./supabaseAcknowledgementServer.ts";
 import { supabaseCircleServer } from "./supabaseCircleServer.ts";
 import { supabaseServer } from "./supabaseServer.ts";
 import { supabaseSupportRequestServer } from "./supabaseSupportRequestServer.ts";
@@ -21,12 +23,15 @@ function takeRequest(): boolean {
   return requested;
 }
 
-/** Her preferences, then her Circle Members, then her Support Requests: "failed" if any failed. */
+/** Her preferences, then her Circle Members, then her Support Requests and their Acknowledgements: "failed" if any failed. */
 async function syncEverything(): Promise<SyncOutcome> {
   const preferences = await sync(supabaseServer);
   const circle = await syncCircle(supabaseCircleServer);
   const supportRequests = await syncSupportRequests(supabaseSupportRequestServer);
-  return preferences === "failed" || circle === "failed" || supportRequests === "failed" ? "failed" : supportRequests;
+  const acknowledgements = await syncAcknowledgements(supabaseAcknowledgementServer);
+  return preferences === "failed" || circle === "failed" || supportRequests === "failed" || acknowledgements === "failed"
+    ? "failed"
+    : acknowledgements;
 }
 
 /** Syncs now, or straight after the sync already running. Never throws. */
@@ -50,7 +55,7 @@ export function requestSync(): void {
 }
 
 /**
- * Keeps her preferences, Circle Members and Support Requests in sync (ADR-0005): when the app opens or comes back
+ * Keeps her preferences, Circle Members, Support Requests and Acknowledgements in sync (ADR-0005): when the app opens or comes back
  * into view, when the phone comes back online, when she signs in, and after
  * every change she makes. Builds without a backend (PR previews) never sync.
  */

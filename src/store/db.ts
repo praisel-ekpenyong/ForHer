@@ -1,14 +1,16 @@
 import { Dexie, type EntityTable } from "dexie";
 import type { CircleMember, CircleMemberDetails } from "../circle/circleMembers.ts";
 import type { ListKey } from "../preferences/lists.ts";
+import type { AcknowledgementRecord } from "../support-requests/acknowledgements.ts";
 import type { SupportRequestRecord } from "../support-requests/supportRequests.ts";
 
 /**
  * ForHer's on-phone database (spec, module 2). It holds local preferences,
  * the outbox of preference changes waiting to sync, and where sync got to;
- * her Circle Members, with their own outbox; and her recent Support
- * Requests, with their own outbox for the ones sent offline. Logs join it
- * later.
+ * her Circle Members, with their own outbox; her recent Support
+ * Requests, with their own outbox for the ones sent offline; and the
+ * Acknowledgements of those requests, pulled from the server. Logs join
+ * it later.
  */
 export interface Preference {
   key: string;
@@ -36,7 +38,7 @@ export interface CircleOutboxEntry {
 
 /** How far sync has pulled, for one account: the newest server time seen. */
 export interface SyncState {
-  id: "preferences" | "circle-members" | "support-requests";
+  id: "preferences" | "circle-members" | "support-requests" | "acknowledgements";
   userId: string;
   cursor: string | null;
 }
@@ -49,6 +51,7 @@ export const db = new Dexie("forher") as Dexie & {
   circleOutbox: EntityTable<CircleOutboxEntry, "id">;
   supportRequests: EntityTable<SupportRequestRecord, "id">;
   supportRequestOutbox: EntityTable<SupportRequestRecord, "id">;
+  acknowledgements: EntityTable<AcknowledgementRecord, "id">;
 };
 
 db.version(1).stores({ preferences: "key" });
@@ -62,4 +65,14 @@ db.version(4).stores({
   circleOutbox: "id",
   supportRequests: "id",
   supportRequestOutbox: "id",
+});
+db.version(5).stores({
+  preferences: "key",
+  outbox: "key",
+  syncState: "id",
+  circleMembers: "id",
+  circleOutbox: "id",
+  supportRequests: "id",
+  supportRequestOutbox: "id",
+  acknowledgements: "id",
 });
