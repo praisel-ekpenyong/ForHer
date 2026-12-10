@@ -3,7 +3,10 @@ import { PLACEHOLDER_V1, PLACEHOLDERS_ALLOWED, type ContentItem } from "./signOf
 // PLACEHOLDER list. These are not real hospitals and the numbers dial nowhere:
 // the real list of Abuja hospitals with 24-hour emergency care, with checked
 // phone numbers and coordinates, comes with clinician review (spec,
-// "Further notes"). Coordinates are rough district centres.
+// "Further notes"). Coordinates are rough district centres. Dr James Smith
+// (Gynaecologist) signed off the Red Flag list on 2026-12-10 (redFlags.ts);
+// this hospital list stays placeholder until he supplies the real list —
+// never flip these invented entries to signed-off.
 // Placeholders stay inside `PLACEHOLDERS_ALLOWED ? … : …` so production builds
 // drop them entirely (signOff.ts). A signed-off item goes outside the guard;
 // if its wording changes, it goes back inside as a placeholder until signed off again.
