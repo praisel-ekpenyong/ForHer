@@ -8,10 +8,13 @@
 --   every other session.
 -- - A 6-digit PIN with escalating cooldowns instead of 4–6 digits and a flat
 --   15 minutes.
--- - Circle Members and meal preferences are no longer behind the PIN:
---   Comfort Mode shows Circle Members without it (ADR-0009, Consequences),
---   and liked meals and essentials are not her history. Logs and custom
---   symptoms are, through private.may_read_history().
+-- - Logs, custom symptoms and Circle Members stay behind the PIN, through
+--   private.may_read_history(). Circle Members are other people's names and
+--   phone numbers: a new sign-in with only her email code must not get
+--   them. A phone she has already unlocked keeps its copy, so Comfort Mode
+--   still shows them there without the PIN (ADR-0009).
+-- - Meal preferences (liked meals and essentials) are not her history and
+--   no longer need the PIN.
 -- - Signed-in Users lose USAGE on `private` again. Row-level security still
 --   calls the private functions granted to them
 --   (supabase/tests/app_lock_prerequisites.test.sql).
@@ -19,8 +22,8 @@
 -- PINs set under the first App Lock are not carried over: they may be 4 or
 -- 5 digits, and no real pilot User has one yet (#60). She sets a new one.
 
--- History gates: Logs and custom symptoms ask the new gate; preferences and
--- Circle Members keep only their own-rows and Profile checks.
+-- History gates: Logs, custom symptoms and Circle Members ask the new gate;
+-- preferences keep only their own-rows and Profile checks.
 alter policy "She reads only her own Logs"
   on public.logs
   using (
@@ -104,13 +107,17 @@ alter policy "She changes only her own preferences"
 
 alter policy "She reads only her own Circle Members"
   on public.circle_members
-  using ((select auth.uid()) = user_id);
+  using (
+    (select auth.uid()) = user_id
+    and (select private.may_read_history())
+  );
 
 alter policy "She adds only her own Circle Members"
   on public.circle_members
   with check (
     (select auth.uid()) = user_id
     and exists (select 1 from public.profiles where profiles.user_id = (select auth.uid()))
+    and (select private.may_read_history())
   );
 
 alter policy "She changes only her own Circle Members"
@@ -119,6 +126,7 @@ alter policy "She changes only her own Circle Members"
   with check (
     (select auth.uid()) = user_id
     and exists (select 1 from public.profiles where profiles.user_id = (select auth.uid()))
+    and (select private.may_read_history())
   );
 
 -- Support admin (#19): the lookup and the reset use the new tables. The

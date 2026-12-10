@@ -15,7 +15,7 @@ async function signedUpWithPin(page: Page, pin: string): Promise<void> {
   await page.getByLabel("New PIN", { exact: true }).fill(pin);
   await page.getByLabel("Type the new PIN again").fill(pin);
   await page.getByRole("button", { name: "Turn on App Lock" }).click();
-  await expect(page.getByRole("status")).toHaveText("Saved.");
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
 }
 
 async function unlockWith(page: Page, pin: string): Promise<void> {
@@ -51,7 +51,7 @@ test("she changes her PIN, then turns App Lock off", async ({ page }) => {
   await page.getByLabel("New PIN", { exact: true }).fill("975319");
   await page.getByLabel("Type the new PIN again").fill("975319");
   await page.getByRole("button", { name: "Change PIN" }).click();
-  await expect(page.getByRole("status")).toHaveText("Saved.");
+  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
 
   await page.reload();
   await unlockWith(page, "135791");
@@ -61,7 +61,7 @@ test("she changes her PIN, then turns App Lock off", async ({ page }) => {
 
   await page.getByLabel("Your PIN, to turn App Lock off").fill("975319");
   await page.getByRole("button", { name: "Turn off App Lock" }).click();
-  await expect(page.getByRole("status")).toHaveText("App Lock is off.");
+  await expect(page.getByRole("status").filter({ hasText: "App Lock is off." })).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();

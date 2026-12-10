@@ -1,6 +1,6 @@
 -- App Lock on the real tables (issue #14, ADR-0009), after
--- 20261218000001_replace_first_app_lock.sql: Logs and custom symptoms are
--- behind the PIN, Circle Members and meal preferences are not, the
+-- 20261218000001_replace_first_app_lock.sql: Logs, custom symptoms and
+-- Circle Members are behind the PIN, meal preferences are not, the
 -- first App Lock is gone, and support's reset and Quick Wipe use the new
 -- tables. Everything is undone by the rollback.
 
@@ -78,8 +78,8 @@ select is(pg_temp.visible(), 'logs=1,symptoms=1,circle=1,preferences=1', 'the se
 select pg_temp.as_session('00000000-0000-4000-8000-00000000b001', '00000000-0000-4000-8000-00000000d002');
 select is(
   pg_temp.visible(),
-  'logs=0,symptoms=0,circle=1,preferences=1',
-  'an untrusted session reads no Logs or custom symptoms, but does read Circle Members and meal preferences'
+  'logs=0,symptoms=0,circle=0,preferences=1',
+  'an untrusted session reads no Logs, custom symptoms or Circle Members, only meal preferences'
 );
 select throws_ok(
   $$insert into public.logs (id, date, flow, updated_at) values (gen_random_uuid(), '2026-12-02', 'light', now())$$,
@@ -88,6 +88,10 @@ select throws_ok(
 select throws_ok(
   $$insert into public.custom_symptoms (id, name, updated_at) values (gen_random_uuid(), 'Planted', now())$$,
   '42501', null, 'or a custom symptom'
+);
+select throws_ok(
+  $$insert into public.circle_members (id, name, phone, channel, updated_at) values (gen_random_uuid(), 'Planted', '+2348031234568', 'sms', now())$$,
+  '42501', null, 'or a Circle Member'
 );
 
 select is(public.verify_pin('135790') ->> 'result', 'ok', 'she enters her PIN there');
