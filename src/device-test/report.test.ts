@@ -14,11 +14,11 @@ describe("device-test report", () => {
 
     const lines = report.split("\n");
     expect(lines[0]).toBe("Device: Tecno Spark 20 · Android 14.0.0 · Google Chrome 120");
-    expect(report).toContain("Format | Tapped at | Note");
-    expect(report).toContain("tel | 2026-12-10T16:00:00.000Z | opened dialler");
-    expect(report).toContain("web-share-pdf | not tapped | ");
+    expect(report).toContain("Row | Tapped at | Note");
+    expect(report).toContain("Phone call | 2026-12-10T16:00:00.000Z | opened dialler");
+    expect(report).toContain("Share a small PDF on WhatsApp (Web Share) | not tapped | ");
     for (const row of testRows()) {
-      expect(report).toContain(`${row.id} | `);
+      expect(report).toContain(`${row.label} | `);
     }
   });
 
@@ -31,6 +31,8 @@ describe("device-test report", () => {
       notes: { "web-share-pdf": "try again with WhatsApp open" },
     });
 
-    expect(report).toContain("web-share-pdf | t | Web Share of files not supported — try again with WhatsApp open");
+    expect(report).toContain(
+      "Share a small PDF on WhatsApp (Web Share) | t | Web Share of files not supported — try again with WhatsApp open",
+    );
   });
 });

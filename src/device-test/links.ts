@@ -1,3 +1,5 @@
+import { DEVICE_TEST_COPY } from "./copy.ts";
+
 /**
  * The link shapes ForHer's composer (#11) will hand to Dispatch, built here so
  * the device test in #02 taps exactly what the app will send.
@@ -20,9 +22,9 @@ export const MAPS_LINK = "https://www.google.com/maps/search/?api=1&query=9.0765
  */
 export function supportRequestMessage(): string {
   return [
-    "Hi, I'm not feeling well today. Could you check on me when you can?",
-    `On it: ${ON_IT_LINK}`,
-    `Where I am: ${MAPS_LINK}`,
+    DEVICE_TEST_COPY.supportRequestGreeting,
+    `${DEVICE_TEST_COPY.supportRequestOnIt}: ${ON_IT_LINK}`,
+    `${DEVICE_TEST_COPY.supportRequestWhere}: ${MAPS_LINK}`,
   ].join("\n");
 }
 
@@ -41,27 +43,27 @@ export function linkShapes(): readonly LinkShape[] {
   return [
     {
       id: "sms-single",
-      label: "SMS to one person, message filled in",
+      label: DEVICE_TEST_COPY.rowLabels.smsSingle,
       link: `sms:${PRIMARY_RECIPIENT}?body=${body}`,
     },
     {
       id: "sms-comma",
-      label: "SMS to two people (comma), message filled in",
+      label: DEVICE_TEST_COPY.rowLabels.smsComma,
       link: `sms:${PRIMARY_RECIPIENT},${SECOND_RECIPIENT}?body=${body}`,
     },
     {
       id: "sms-semicolon",
-      label: "SMS to two people (semicolon), message filled in",
+      label: DEVICE_TEST_COPY.rowLabels.smsSemicolon,
       link: `sms:${PRIMARY_RECIPIENT};${SECOND_RECIPIENT}?body=${body}`,
     },
     {
       id: "wa-me",
-      label: "WhatsApp, message filled in",
+      label: DEVICE_TEST_COPY.rowLabels.waMe,
       link: `https://wa.me/${whatsappNumber}?text=${body}`,
     },
     {
       id: "tel",
-      label: "Phone call",
+      label: DEVICE_TEST_COPY.rowLabels.tel,
       link: `tel:${PRIMARY_RECIPIENT}`,
     },
   ];
@@ -82,6 +84,6 @@ export type TestRowId = LinkShapeId | typeof WEB_SHARE_ROW_ID;
 export function testRows(): readonly TestRow[] {
   return [
     ...linkShapes(),
-    { id: WEB_SHARE_ROW_ID, label: "Share a small PDF on WhatsApp (Web Share)" },
+    { id: WEB_SHARE_ROW_ID, label: DEVICE_TEST_COPY.rowLabels.webShare },
   ];
 }

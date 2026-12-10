@@ -1,10 +1,10 @@
+import { DEVICE_TEST_COPY } from "./copy.ts";
+
 /**
  * A tiny one-page PDF built on the phone, so the Web Share row in the device
  * test works offline and needs no bundled binary. Test-only: removed before
  * #33 merges.
  */
-
-const TITLE = "ForHer device test";
 
 function escapePdfText(text: string): string {
   return text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
@@ -15,9 +15,9 @@ export function buildSamplePdf(): Blob {
     "BT",
     "/F1 18 Tf",
     "72 760 Td",
-    `(${escapePdfText(TITLE)}) Tj`,
+    `(${escapePdfText(DEVICE_TEST_COPY.documentTitle)}) Tj`,
     "0 -30 Td",
-    "(Sample Support Request attachment) Tj",
+    `(${escapePdfText(DEVICE_TEST_COPY.pdfSubtitle)}) Tj`,
     "ET",
   ].join("\n");
 

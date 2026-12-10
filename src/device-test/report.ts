@@ -1,3 +1,4 @@
+import { DEVICE_TEST_COPY } from "./copy.ts";
 import { testRows } from "./links.ts";
 
 /**
@@ -52,16 +53,16 @@ export function clearSaved(): void {
 /** A plain-text table headed by the device string, so a pasted report is self-identifying. */
 export function buildReport({ device, pageUrl, startedAt, outcomes, notes }: ReportInput): string {
   return [
-    `Device: ${device}`,
-    "ForHer device test",
-    `Page: ${pageUrl}`,
-    `Started: ${startedAt}`,
+    `${DEVICE_TEST_COPY.reportDevice}: ${device}`,
+    DEVICE_TEST_COPY.documentTitle,
+    `${DEVICE_TEST_COPY.reportPage}: ${pageUrl}`,
+    `${DEVICE_TEST_COPY.reportStarted}: ${startedAt}`,
     "",
-    "Format | Tapped at | Note",
+    DEVICE_TEST_COPY.reportHeader,
     ...testRows().map((row) => {
       const outcome = outcomes[row.id];
       const note = [outcome?.note, notes[row.id]].filter(Boolean).join(" — ");
-      return `${row.id} | ${outcome?.at ?? "not tapped"} | ${note}`;
+      return `${row.label} | ${outcome?.at ?? DEVICE_TEST_COPY.notTapped} | ${note}`;
     }),
   ].join("\n");
 }

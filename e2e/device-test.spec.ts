@@ -49,7 +49,7 @@ test("Copy report yields a text table headed by the device string", async ({ pag
 
   const report = await page.evaluate(() => navigator.clipboard.readText());
   expect(report).toContain(`Device: ${device}`);
-  expect(report).toContain("Format | Tapped at | Note");
-  expect(report).toMatch(/^tel \| 20\d\d-.*\| opened dialler$/m);
-  expect(report).toContain("web-share-pdf | not tapped");
+  expect(report).toContain("Row | Tapped at | Note");
+  expect(report).toMatch(/^Phone call \| 20\d\d-.*\| opened dialler$/m);
+  expect(report).toContain("Share a small PDF on WhatsApp (Web Share) | not tapped");
 });
