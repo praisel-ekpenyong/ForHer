@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { AppLockSettings } from "../applock/AppLockSettings.tsx";
 import { backendConfigured } from "../backend/backend.ts";
 import { changeDisplayName, loadProfile, signOut, useSignedIn, type Failure, type Profile } from "./account.ts";
 import { DISPLAY_NAME_MAX, displayNameFrom } from "./displayName.ts";
@@ -87,6 +88,8 @@ export function AccountSettings() {
           {saved && <p role="status">{t("account.settings.nameSaved")}</p>}
         </form>
       )}
+
+      {signedIn && profile && <AppLockSettings />}
 
       {signedIn && (
         <button type="button" onClick={() => { void onSignOut(); }} className={quietButton}>
