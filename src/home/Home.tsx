@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useSignedIn } from "../account/account.ts";
 import { useClock, useDispatch } from "../app/services.tsx";
 import { useOfflineReady } from "../app/useOfflineReady.ts";
+import { backendConfigured } from "../backend/backend.ts";
 import { LOCALE } from "../i18n/i18n.ts";
 
 const dayFormat = new Intl.DateTimeFormat(LOCALE, {
@@ -16,6 +18,7 @@ export function Home() {
   const clock = useClock();
   const dispatch = useDispatch();
   const offlineReady = useOfflineReady();
+  const signedIn = useSignedIn();
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-6 py-10">
@@ -36,6 +39,22 @@ export function Home() {
       <Link to="/comfort/setup" className="text-center font-semibold text-berry-800 underline">
         {t("home.comfortSetup")}
       </Link>
+      {/* Builds without a backend (PR previews) have no accounts, so this stays empty. */}
+      {signedIn === true && (
+        <Link to="/account" className="text-center font-semibold text-berry-800 underline">
+          {t("home.yourAccount")}
+        </Link>
+      )}
+      {signedIn === false && backendConfigured && (
+        <>
+          <Link to="/signup" className="rounded-2xl border-2 border-berry-700 px-6 py-3 text-center text-lg font-semibold text-berry-800">
+            {t("home.createAccount")}
+          </Link>
+          <Link to="/signin" className="text-center font-semibold text-berry-800 underline">
+            {t("home.signIn")}
+          </Link>
+        </>
+      )}
       <button
         type="button"
         onClick={() => { dispatch.open("tel:112"); }}
