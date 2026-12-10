@@ -1,7 +1,7 @@
-import type { Browser, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { signedUp, type TestAccount } from "./support/accounts.ts";
-import { signInEmailTo } from "./support/mail.ts";
+import { signedUp } from "./support/accounts.ts";
+import { phoneSignedInAs } from "./support/signup.ts";
 
 // Meals and essentials (#15): she browses meal ideas, marks the ones she
 // likes, and lists the essentials she uses. Both stay on her phone, and sync
@@ -53,27 +53,6 @@ test("she lists the essentials she uses, and can change them later", async ({ pa
   await expect(essentials.getByLabel("Pads")).not.toBeChecked();
   await expect(essentials.getByLabel("Menstrual cup")).toBeChecked();
 });
-
-/**
- * Her account, signed in on a new phone through the app. `emailsSoFar` is
- * how many sign-in emails the account was sent before this one.
- */
-async function phoneSignedInAs(browser: Browser, account: TestAccount, emailsSoFar: number): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
-  await page.goto("/signin");
-  await page.getByLabel("Email address").fill(account.email);
-  // Supabase refuses a second code within a second of the last (supabase/config.jsonc,
-  // `max_frequency`), as when sign-up just sent one: try again, as she would.
-  await expect(async () => {
-    await page.getByRole("button", { name: "Email me a code" }).click();
-    await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible({ timeout: 1_000 });
-  }).toPass();
-  const { code } = await signInEmailTo(account.email, emailsSoFar);
-  await page.getByLabel("Code").fill(code);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("link", { name: "Your account" })).toBeVisible();
-  return page;
-}
 
 test("what she sets on one phone is there when she signs in on another", async ({ browser }) => {
   const ada = await signedUp("meals-sync", "Ada");

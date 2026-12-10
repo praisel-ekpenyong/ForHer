@@ -6,14 +6,21 @@ export interface Seams {
   startAt(moment: Date): Promise<void>;
   /** Every link the app opened through Dispatch, oldest first. */
   openedLinks(): Promise<readonly string[]>;
+  /** Turn ForHer Plus off, as after the pilot, so the free tier's limits apply. Call before `page.goto`. */
+  lockPlus(): Promise<void>;
 }
 
 function seamsFor(page: Page): Seams {
   return {
     startAt: async (moment) => {
       await page.addInitScript((now) => {
-        window.__FORHER_E2E__ = { now } satisfies E2ESeams;
+        window.__FORHER_E2E__ = { ...window.__FORHER_E2E__, now } satisfies E2ESeams;
       }, moment.toISOString());
+    },
+    lockPlus: async () => {
+      await page.addInitScript(() => {
+        window.__FORHER_E2E__ = { ...window.__FORHER_E2E__, plusUnlocked: false } satisfies E2ESeams;
+      });
     },
     openedLinks: () => page.evaluate(() => [...(window.__FORHER_E2E__?.opened ?? [])]),
   };

@@ -9,7 +9,7 @@ import type { PreferenceServer, ServerList } from "./sync.ts";
  * behind a cursor already handed out; pulling a little earlier catches it.
  * Rows pulled twice change nothing.
  */
-const PULL_OVERLAP_MS = 60_000;
+export const PULL_OVERLAP_MS = 60_000;
 
 const Row = z.object({
   key: z.string(),
