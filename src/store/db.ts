@@ -3,14 +3,16 @@ import type { CircleMember, CircleMemberDetails } from "../circle/circleMembers.
 import type { CustomSymptom } from "../logs/customSymptoms.ts";
 import type { Log, LogDetails } from "../logs/logs.ts";
 import type { ListKey } from "../preferences/lists.ts";
+import type { AcknowledgementRecord } from "../support-requests/acknowledgements.ts";
 import type { SupportRequestRecord } from "../support-requests/supportRequests.ts";
 
 /**
  * ForHer's on-phone database (spec, module 2). It holds local preferences,
  * the outbox of preference changes waiting to sync, and where sync got to;
- * her Circle Members, with their own outbox; her Logs (period days), with
- * theirs; and her recent Support Requests, with their own outbox for the
- * ones sent offline.
+ * her Circle Members, with their own outbox; her Logs, with theirs; her
+ * custom symptoms, with their own outbox; her recent Support Requests, with
+ * their own outbox for the ones sent offline; and the Acknowledgements of
+ * those requests, pulled from the server.
  */
 export interface Preference {
   key: string;
@@ -58,7 +60,7 @@ export interface CustomSymptomOutboxEntry {
 
 /** How far sync has pulled, for one account: the newest server time seen. */
 export interface SyncState {
-  id: "preferences" | "circle-members" | "logs" | "custom-symptoms" | "support-requests";
+  id: "preferences" | "circle-members" | "logs" | "custom-symptoms" | "support-requests" | "acknowledgements";
   userId: string;
   cursor: string | null;
 }
@@ -75,6 +77,7 @@ export const db = new Dexie("forher") as Dexie & {
   customSymptomOutbox: EntityTable<CustomSymptomOutboxEntry, "id">;
   supportRequests: EntityTable<SupportRequestRecord, "id">;
   supportRequestOutbox: EntityTable<SupportRequestRecord, "id">;
+  acknowledgements: EntityTable<AcknowledgementRecord, "id">;
 };
 
 db.version(1).stores({ preferences: "key" });
@@ -96,11 +99,20 @@ const version5 = {
 };
 db.version(4).stores(version5);
 db.version(5).stores(version5);
-// Custom symptoms (#7) added their tables as version 6. Logs written by
-// earlier versions hold only flow; give their missing fields the empty
-// values the full daily Log uses for "nothing recorded".
-db.version(6)
-  .stores({ ...version5, customSymptoms: "id", customSymptomOutbox: "id" })
+// Custom symptoms (#7) and Acknowledgements (#12) each added their tables
+// as version 6 on their own branches, so version 7 holds both: a phone that
+// ran either pilot build upgrades to it and gains the tables it was missing.
+// Logs written by earlier versions hold only flow; give their missing
+// fields the empty values the full daily Log uses for "nothing recorded".
+const version7 = {
+  ...version5,
+  customSymptoms: "id",
+  customSymptomOutbox: "id",
+  acknowledgements: "id",
+};
+db.version(6).stores(version7);
+db.version(7)
+  .stores(version7)
   .upgrade(async (tx) => {
     for (const table of [tx.table("logs"), tx.table("logOutbox")]) {
       await table.toCollection().modify((row: Record<string, unknown>) => {

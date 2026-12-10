@@ -16,6 +16,17 @@ export const en = {
     meals: "Food and essentials",
     circle: "Support Circle",
     calendar: "Period calendar",
+    window: {
+      heading: "Your Period Window",
+      range: "Your next period is likely to start between {{start}} and {{end}}.",
+      irregular:
+        "Irregular Cycle: your recent cycles vary too much for ForHer to predict your next period confidently. ForHer will show a Period Window again when a clearer pattern emerges.",
+      notYet: "ForHer can't estimate your next Period Window yet. As you log more period days, an estimate will appear here.",
+      doctorNote:
+        "One of your recent cycles was shorter than {{min}} days or longer than {{max}} days. It can be worth mentioning this to a doctor, especially if it keeps happening.",
+      pastHeading: "Your past cycles",
+      cycleLength: "{{date}}: {{days}} days",
+    },
   },
   account: {
     signUpTitle: "Create your account",
@@ -153,6 +164,18 @@ export const en = {
       },
     },
   },
+  // The public page a Circle Member opens from a Support Request message
+  // (issue #12), showing only the User's display name and the request text.
+  // Nothing here may mention her health history — she sees no more than this.
+  acknowledgement: {
+    loading: "One moment…",
+    invalidHeading: "This link isn't working",
+    invalidBody: "It may have expired, or it may not be a link ForHer sent. Nothing about her has been shared.",
+    onIt: "On it",
+    doneHeading: "Thank you",
+    doneBody: "You've let {{name}} know you're on it.",
+    alreadyBody: "You've already let {{name}} know you're on it.",
+  },
   comfort: {
     title: "Comfort Mode",
     intro: "Take it slowly. Here is what can help right now.",
@@ -169,6 +192,14 @@ export const en = {
     yourClinic: "Your clinic",
     markHelpful: "This helps me",
     supportRequestsHeading: "Ask for help",
+    recentRequestsHeading: "Your recent requests",
+    sent: "Sent",
+    onIt: "On it",
+    onItBy: "On it · {{name}}",
+    sentNote: "Some people can't confirm from their phone, so no reply doesn't mean no help is coming.",
+    sendToSomeoneElse: "Send to someone else",
+    sendRequestTo: "Send this request to {{name}}",
+    noSomeoneElse: "Add someone else to your Support Circle, and you can send this request to them from here.",
     attachLocation: "Attach my location",
     noOneYet: "Add someone to your Support Circle, and you can ask them for help from here.",
   },
