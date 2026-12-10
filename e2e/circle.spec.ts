@@ -141,7 +141,8 @@ test("a Circle Invite opens WhatsApp or SMS to the right number with the invite 
   await card(page, "Ada").getByRole("button", { name: "Send Circle Invite" }).click();
   await card(page, "Mum").getByRole("button", { name: "Send Circle Invite" }).click();
 
-  expect(await seams.openedLinks()).toEqual([
+  // Each invite is opened once its pilot event is queued (issue #20), a moment after the tap.
+  await expect.poll(() => seams.openedLinks()).toEqual([
     "https://wa.me/2347037654321?text=" +
       encodeURIComponent("Hi Ada, I've added you as someone I can call on when I'm not feeling well. If I ever send you a short message asking for help, that's why."),
     "sms:+2348031234567?body=" +
@@ -165,6 +166,7 @@ test("her own wording for one Circle Member is used for them only", async ({ pag
   await card(page, "Mum").getByRole("button", { name: "Send Circle Invite" }).click();
   await card(page, "Ada").getByRole("button", { name: "Send Circle Invite" }).click();
 
+  await expect.poll(() => seams.openedLinks()).toHaveLength(2);
   const [toMum, toAda] = await seams.openedLinks();
   expect(toMum).toBe("sms:+2348031234567?body=" + encodeURIComponent("Mummy, I don put you for my list of people wey I fit call when body no good."));
   expect(toAda).toContain(encodeURIComponent("Hi Ada, I've added you"));

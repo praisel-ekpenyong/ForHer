@@ -3,6 +3,7 @@ import { expect, test } from "./fixtures.ts";
 import { signedUp } from "./support/accounts.ts";
 import { addCircleMember } from "./support/circle.ts";
 import { phoneSignedInAs } from "./support/signup.ts";
+import { expectStoredList } from "./support/storage.ts";
 
 // Period Prep (issue #16): the screen the discreet notification opens —
 // Comfort Mode ready, a restock reminder, meals she liked, and Circle
@@ -24,6 +25,9 @@ test("Period Prep shows her restock, liked meals and opted-in Heads-up prompts, 
   await phone.getByRole("article").filter({ has: phone.getByRole("heading", { name: "Pepper soup" }) })
     .getByRole("button", { name: "I like this" }).click();
   await phone.getByRole("group", { name: "What you use" }).getByLabel("Pads").check();
+  // The screen shows a tick before it is saved: wait, or leaving the page can lose it.
+  await expectStoredList(phone, "liked-meals", ["moi-moi", "pepper-soup"]);
+  await expectStoredList(phone, "essentials", ["pads"]);
 
   await phone.goto("/circle");
   await addCircleMember(phone, { name: "Adaeze", phone: "0803 123 4567", channel: "WhatsApp", headsUp: true });
