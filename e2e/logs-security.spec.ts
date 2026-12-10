@@ -12,6 +12,12 @@ interface LogRow {
   id: string;
   date: string;
   flow: string | null;
+  pain_score?: number | null;
+  pain_locations?: string[];
+  symptom_ids?: string[];
+  mood?: string | null;
+  pain_relief_taken?: boolean | null;
+  notes?: string | null;
   removed?: boolean;
   updated_at: string;
   user_id?: string;
@@ -117,6 +123,74 @@ test("the server keeps the most recent edit of a day's flow", async () => {
 
   const kept = await gbemi.client.from("logs").select("flow").single<{ flow: string }>();
   expect(kept.data?.flow).toBe("heavy");
+});
+
+test("a full day's Log stores pain, where it hurts, symptoms, mood, pain relief and notes", async () => {
+  const heddy = await signedUp("logs-full", "Heddy");
+  const day = logDay({
+    flow: "medium",
+    pain_score: 8,
+    pain_locations: ["lower-abdomen", "lower-back"],
+    symptom_ids: ["headache", "019b8f00-0000-7000-8000-000000000001"],
+    mood: "low",
+    pain_relief_taken: true,
+    notes: "Rested all afternoon.",
+  });
+  expect((await push(heddy, day)).error).toBeNull();
+
+  const stored = await heddy.client
+    .from("logs")
+    .select("flow, pain_score, pain_locations, symptom_ids, mood, pain_relief_taken, notes, removed")
+    .single();
+  expect(stored.data).toEqual({
+    flow: "medium",
+    pain_score: 8,
+    pain_locations: ["lower-abdomen", "lower-back"],
+    symptom_ids: ["headache", "019b8f00-0000-7000-8000-000000000001"],
+    mood: "low",
+    pain_relief_taken: true,
+    notes: "Rested all afternoon.",
+    removed: false,
+  });
+});
+
+test("a day with pain and no flow stores, and a day holding nothing is refused", async () => {
+  const ife = await signedUp("logs-painonly", "Ife");
+
+  const painOnly = await push(ife, logDay({ flow: null, pain_score: 5 }));
+  expect(painOnly.error).toBeNull();
+
+  const empty = await push(ife, logDay({ date: "2020-01-07", flow: null }));
+  expect(empty.error?.code).toBe("23514");
+
+  const removedWithPain = await push(ife, logDay({ date: "2020-01-08", flow: null, removed: true, pain_score: 5 }));
+  expect(removedWithPain.error?.code).toBe("23514");
+});
+
+test("only well-formed full Logs can be stored", async () => {
+  const joke = await signedUp("logs-fullshape", "Joke");
+
+  for (const bad of [
+    logDay({ pain_score: 11 }),
+    logDay({ pain_score: -1 }),
+    logDay({ mood: "ecstatic" }),
+    logDay({ pain_locations: ["elbow"] }),
+    logDay({ symptom_ids: ["Not A Symptom!"] }),
+    logDay({ notes: "x".repeat(1001) }),
+    logDay({ notes: "  untrimmed  " }),
+  ]) {
+    expect((await push(joke, bad)).error?.code, JSON.stringify(bad)).toBe("23514");
+  }
+});
+
+test("there is nowhere to put a medication name, a dose, or sexual-health data", async () => {
+  const kemi = await signedUp("logs-forbidden", "Kemi");
+
+  // ADR-0002: pain relief is yes/no only. ADR-0007: no sexual-health fields.
+  for (const field of ["medication_name", "dose", "sexual_activity", "pregnancy_test", "contraception"]) {
+    const write = await kemi.client.from("logs").insert({ ...logDay(), [field]: "yes" });
+    expect(write.error, field).not.toBeNull();
+  }
 });
 
 test("sign-up keeps her last period start and typical cycle length, and checks them", async () => {

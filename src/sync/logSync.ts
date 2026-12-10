@@ -1,4 +1,4 @@
-import type { LogFlow } from "../logs/logs.ts";
+import { isEmptyLogDetails, type LogDetails } from "../logs/logs.ts";
 import { db } from "../store/db.ts";
 import type { SyncOutcome } from "./sync.ts";
 
@@ -6,16 +6,14 @@ import type { SyncOutcome } from "./sync.ts";
  * ForHer's own sync (ADR-0005; spec, module 2) for her Logs, on the same
  * pattern as preference and Circle Member sync: push the outbox, then pull
  * anything the server changed since the cursor. The server keeps the most
- * recent edit, one row per day. A removed flow travels as a row with no
- * flow, so her other phones remove that day too.
+ * recent edit, one row per day. A removed Log travels as a row holding
+ * nothing she recorded, so her other phones remove that day too.
  */
 
-export interface PushedLog {
+export interface PushedLog extends LogDetails {
   id: string;
   /** The day logged, `YYYY-MM-DD`: the sync key, one Log per day. */
   date: string;
-  /** Null when she removed this day's flow. */
-  flow: LogFlow | null;
   /** When she made the change, on the phone that made it. */
   updatedAt: string;
 }
@@ -94,7 +92,18 @@ async function applyPulled(userId: string, cursor: string | null, pulled: readon
       // One Log per day: the server's row for a day replaces hers for that
       // day, even when her other phone logged it under a different id.
       await db.logs.where("date").equals(row.date).delete();
-      if (row.flow) await db.logs.put({ id: row.id, date: row.date, flow: row.flow, updatedAt: row.updatedAt });
+      const details: LogDetails = {
+        flow: row.flow,
+        painScore: row.painScore,
+        painLocations: row.painLocations,
+        symptomIds: row.symptomIds,
+        mood: row.mood,
+        painReliefTaken: row.painReliefTaken,
+        notes: row.notes,
+      };
+      if (!isEmptyLogDetails(details)) {
+        await db.logs.put({ id: row.id, date: row.date, ...details, updatedAt: row.updatedAt });
+      }
     }
     await db.syncState.put({ id: STATE_ID, userId, cursor: newest });
   });
