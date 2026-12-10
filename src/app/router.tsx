@@ -7,6 +7,7 @@ import { SupportCircle } from "../circle/SupportCircle.tsx";
 import { ComfortMode } from "../comfort/ComfortMode.tsx";
 import { ComfortSetup } from "../comfort/ComfortSetup.tsx";
 import { Home } from "../home/Home.tsx";
+import { PeriodCalendar } from "../logs/PeriodCalendar.tsx";
 import { MealsAndEssentials } from "../meals/MealsAndEssentials.tsx";
 
 const rootRoute = createRootRoute({ component: Outlet });
@@ -62,6 +63,12 @@ const accountRoute = createRoute({
   component: AccountSettings,
 });
 
+const calendarRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/calendar",
+  component: PeriodCalendar,
+});
+
 const mealsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/meals",
@@ -103,6 +110,7 @@ export const router = createRouter({
     googleReturnRoute,
     finishRoute,
     accountRoute,
+    calendarRoute,
     mealsRoute,
     circleRoute,
     addMemberRoute,

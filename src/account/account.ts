@@ -4,6 +4,7 @@ import { backend, backendConfigured } from "../backend/backend.ts";
 import { requestSync } from "../sync/background.ts";
 import type { CalendarDate } from "./age.ts";
 import { CONSENT_VERSION } from "./consent.ts";
+import type { CycleInfo } from "./cycleInfo.ts";
 
 /**
  * Her account on the server: signing in with a one-time email code (issue #3;
@@ -17,6 +18,7 @@ export type Failure =
   | "too-many-tries"
   | "under-18"
   | "invalid-date"
+  | "invalid-period"
   | "google-cancelled"
   | "unknown";
 export type Outcome = { ok: true } | { ok: false; failure: Failure };
@@ -41,6 +43,7 @@ export function authFailure(error: AuthError): Failure {
 function databaseFailure(error: PostgrestError): Failure {
   if (error.hint === "under_18") return "under-18";
   if (error.hint === "invalid_date_of_birth") return "invalid-date";
+  if (error.hint === "invalid_last_period_start" || error.hint === "invalid_typical_cycle_length") return "invalid-period";
   if (error.message.includes("Failed to fetch") || error.code === "") return "offline";
   return "unknown";
 }
@@ -82,14 +85,23 @@ export type SignupOutcome = { ok: true; created: boolean } | { ok: false; failur
 
 /**
  * Creates her Profile. The server checks her age again from `dateOfBirth`
- * and keeps only the year (supabase/migrations, `complete_signup`).
- * `created` is false when she already had a Profile, which is left unchanged.
+ * and keeps only the year (supabase/migrations, `complete_signup`), and
+ * checks what she told us about her last period too (issue #5): her last
+ * period start, and her typical cycle length, either null when she was not
+ * sure. `created` is false when she already had a Profile, which is left
+ * unchanged, cycle answers included.
  */
-export async function completeSignup(details: { displayName: string; dateOfBirth: CalendarDate }): Promise<SignupOutcome> {
+export async function completeSignup(details: {
+  displayName: string;
+  dateOfBirth: CalendarDate;
+  cycleInfo?: CycleInfo;
+}): Promise<SignupOutcome> {
   const result = await backend().rpc("complete_signup", {
     name: details.displayName,
     born_on: details.dateOfBirth,
     consent: CONSENT_VERSION,
+    last_period_start: details.cycleInfo?.lastPeriodStart ?? null,
+    typical_cycle_length: details.cycleInfo?.typicalCycleLength ?? null,
   });
   if (result.error) return failed(databaseFailure(result.error));
   const created: unknown = result.data;

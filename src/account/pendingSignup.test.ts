@@ -22,6 +22,40 @@ describe("a sign-up waiting for Google", () => {
     expect(takePendingSignup(storage)).toBeNull();
   });
 
+  it("keeps her answers about her last period while she is at Google", () => {
+    const storage = memoryStorage();
+    keepPendingSignup(storage, {
+      dateOfBirth: "1998-04-20",
+      displayName: "Ada",
+      lastPeriodStart: "2026-11-20",
+      typicalCycleLength: 28,
+    });
+
+    expect(takePendingSignup(storage)).toEqual({
+      dateOfBirth: "1998-04-20",
+      displayName: "Ada",
+      lastPeriodStart: "2026-11-20",
+      typicalCycleLength: 28,
+    });
+  });
+
+  it("keeps her not-sure answers about her last period while she is at Google", () => {
+    const storage = memoryStorage();
+    keepPendingSignup(storage, {
+      dateOfBirth: "1998-04-20",
+      displayName: "Ada",
+      lastPeriodStart: null,
+      typicalCycleLength: null,
+    });
+
+    expect(takePendingSignup(storage)).toEqual({
+      dateOfBirth: "1998-04-20",
+      displayName: "Ada",
+      lastPeriodStart: null,
+      typicalCycleLength: null,
+    });
+  });
+
   it("is nothing when she didn't start a sign-up on this tab", () => {
     expect(takePendingSignup(memoryStorage())).toBeNull();
   });
@@ -39,6 +73,12 @@ describe("a sign-up waiting for Google", () => {
     expect(storage.length).toBe(0);
 
     damage(JSON.stringify({ dateOfBirth: "20-04-1998", displayName: "Ada" }));
+    expect(takePendingSignup(storage)).toBeNull();
+
+    damage(JSON.stringify({ dateOfBirth: "1998-04-20", displayName: "Ada", typicalCycleLength: 91 }));
+    expect(takePendingSignup(storage)).toBeNull();
+
+    damage(JSON.stringify({ dateOfBirth: "1998-04-20", displayName: "Ada", lastPeriodStart: "2026-02-30" }));
     expect(takePendingSignup(storage)).toBeNull();
   });
 });
