@@ -69,7 +69,7 @@ as $$
 $$;
 
 -- The session in the caller's access token.
-create function private.current_session_id()
+create or replace function private.current_session_id()
 returns uuid
 language sql
 stable

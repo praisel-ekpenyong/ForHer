@@ -14,6 +14,7 @@ export const MESSAGE_KINDS = [
   "bring-food",
   "bring-pads",
   "medical-help",
+  "circle-heads-up",
 ] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
 
@@ -27,9 +28,16 @@ export function isMessageKind(kind: string): kind is MessageKind {
   return (MESSAGE_KINDS as readonly string[]).includes(kind);
 }
 
-/** The usual wording of `kind`, addressed to a Circle Member called `name`. */
-export function defaultWording(kind: MessageKind, name: string): string {
-  return i18n.t(`circle.messages.${kind}`, { name });
+/**
+ * The usual wording of `kind`, addressed to a Circle Member called `name`.
+ * With no name yet (null or blank, as in the form's placeholders before she
+ * has typed one), the unnamed wording, so no placeholder greets nobody.
+ */
+export function defaultWording(kind: MessageKind, name: string | null): string {
+  const trimmed = name?.trim() ?? "";
+  return trimmed
+    ? i18n.t(`circle.messages.${kind}`, { name: trimmed })
+    : i18n.t(`circle.messagesWithoutName.${kind}`);
 }
 
 /** The text of a `kind` message to this Circle Member: her own wording, or the usual one. */

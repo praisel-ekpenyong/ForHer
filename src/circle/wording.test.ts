@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { findIndiscreetWords } from "../privacy/discreet.ts";
-import { MESSAGE_KINDS, messageText } from "./wording.ts";
+import { circleMemberNameFrom } from "./name.ts";
+import { MESSAGE_KINDS, defaultWording, messageText } from "./wording.ts";
 
 const ada = { name: "Ada", wording: {} };
 
@@ -16,6 +17,25 @@ describe("Message wording (spec, stories 53 and 54)", () => {
     expect(messageText("circle-invite", ada)).toBe(
       "Hi Ada, I've added you as someone I can call on when I'm not feeling well. If I ever send you a short message asking for help, that's why.",
     );
+  });
+
+  it("with no name typed, the Circle Invite placeholder does not greet an empty name", () => {
+    const unnamed =
+      "Hi, I've added you as someone I can call on when I'm not feeling well. If I ever send you a short message asking for help, that's why.";
+
+    expect(defaultWording("circle-invite", circleMemberNameFrom(""))).toBe(unnamed);
+    expect(defaultWording("circle-invite", null)).toBe(unnamed);
+    expect(defaultWording("circle-invite", "   ")).toBe(unnamed);
+  });
+
+  it.each(MESSAGE_KINDS)("with no name typed, the %s placeholder reads correctly", (kind) => {
+    const text = defaultWording(kind, circleMemberNameFrom(""));
+
+    expect(text.length).toBeGreaterThan(0);
+    expect(text).not.toContain(" ,");
+    expect(text).not.toContain("  ");
+    expect(text).not.toContain("{{");
+    expect(findIndiscreetWords(text)).toEqual([]);
   });
 
   it("uses her own wording for this Circle Member, and only for the kinds she changed", () => {

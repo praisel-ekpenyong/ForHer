@@ -4,6 +4,9 @@ import { backend, backendConfigured } from "../backend/backend.ts";
 import { requestSync } from "../sync/background.ts";
 import type { CalendarDate } from "./age.ts";
 import { CONSENT_VERSION } from "./consent.ts";
+import type { CycleInfo } from "./cycleInfo.ts";
+import { forgetDeletionCredential } from "./quickWipe.ts";
+import { realQuickWipeDeps } from "./supabaseQuickWipeServer.ts";
 
 /**
  * Her account on the server: signing in with a one-time email code (issue #3;
@@ -17,6 +20,7 @@ export type Failure =
   | "too-many-tries"
   | "under-18"
   | "invalid-date"
+  | "invalid-period"
   | "google-cancelled"
   | "unknown";
 export type Outcome = { ok: true } | { ok: false; failure: Failure };
@@ -41,6 +45,7 @@ export function authFailure(error: AuthError): Failure {
 function databaseFailure(error: PostgrestError): Failure {
   if (error.hint === "under_18") return "under-18";
   if (error.hint === "invalid_date_of_birth") return "invalid-date";
+  if (error.hint === "invalid_last_period_start" || error.hint === "invalid_typical_cycle_length") return "invalid-period";
   if (error.message.includes("Failed to fetch") || error.code === "") return "offline";
   return "unknown";
 }
@@ -69,27 +74,56 @@ export async function verifySignInCode(email: string, code: string): Promise<Out
 
 export interface Profile {
   displayName: string;
+  /** What she told onboarding about her cycle (issue #5), nulls for "not sure". The cycle rules (src/cycle/rules.ts) start from this. */
+  cycleInfo: CycleInfo;
+  /** Whether the daily Period Prep job may push her (issue #16). Off unless she turns it on in Account Settings. */
+  periodPrepOn: boolean;
 }
 
 /** Her Profile, or null if she hasn't finished signing up. Undefined if it couldn't be read. */
 export async function loadProfile(): Promise<Profile | null | undefined> {
-  const { data, error } = await backend().from("profiles").select("display_name").maybeSingle<{ display_name: string }>();
+  const { data, error } = await backend()
+    .from("profiles")
+    .select("display_name, last_period_start, typical_cycle_length, period_prep_on")
+    .maybeSingle<{
+      display_name: string;
+      last_period_start: string | null;
+      typical_cycle_length: number | null;
+      period_prep_on: boolean;
+    }>();
   if (error) return undefined;
-  return data ? { displayName: data.display_name } : null;
+  if (!data) return null;
+  return {
+    displayName: data.display_name,
+    cycleInfo: {
+      lastPeriodStart: data.last_period_start,
+      typicalCycleLength: data.typical_cycle_length,
+    },
+    periodPrepOn: data.period_prep_on,
+  };
 }
 
 export type SignupOutcome = { ok: true; created: boolean } | { ok: false; failure: Failure };
 
 /**
  * Creates her Profile. The server checks her age again from `dateOfBirth`
- * and keeps only the year (supabase/migrations, `complete_signup`).
- * `created` is false when she already had a Profile, which is left unchanged.
+ * and keeps only the year (supabase/migrations, `complete_signup`), and
+ * checks what she told us about her last period too (issue #5): her last
+ * period start, and her typical cycle length, either null when she was not
+ * sure. `created` is false when she already had a Profile, which is left
+ * unchanged, cycle answers included.
  */
-export async function completeSignup(details: { displayName: string; dateOfBirth: CalendarDate }): Promise<SignupOutcome> {
+export async function completeSignup(details: {
+  displayName: string;
+  dateOfBirth: CalendarDate;
+  cycleInfo?: CycleInfo;
+}): Promise<SignupOutcome> {
   const result = await backend().rpc("complete_signup", {
     name: details.displayName,
     born_on: details.dateOfBirth,
     consent: CONSENT_VERSION,
+    last_period_start: details.cycleInfo?.lastPeriodStart ?? null,
+    typical_cycle_length: details.cycleInfo?.typicalCycleLength ?? null,
   });
   if (result.error) return failed(databaseFailure(result.error));
   const created: unknown = result.data;
@@ -112,6 +146,9 @@ export async function changeDisplayName(displayName: string): Promise<Outcome> {
 }
 
 export async function signOut(): Promise<void> {
+  // Her standing Quick Wipe token goes with this sign-in (issue #18), so it
+  // cannot outlive the session that minted it. A pending deletion is kept.
+  await forgetDeletionCredential(realQuickWipeDeps()).catch(() => undefined);
   await backend().auth.signOut();
 }
 
@@ -163,6 +200,30 @@ export function useSignedIn(): boolean | undefined {
  * Whether she is signed in but never finished signing up. False while
  * checking, and when it can't be checked.
  */
+/**
+ * Her Profile, for screens that need her cycle answers as well as her name
+ * (Home's Period Window, issue #6). Undefined while signing-in state or the
+ * Profile is still being read; null when signed out, when she has no Profile
+ * yet, or when it couldn't be read — so local Logs can still drive the cycle
+ * rules without her Profile.
+ */
+export function useProfile(signedIn: boolean | undefined): Profile | null | undefined {
+  const [loaded, setLoaded] = useState<{ profile: Profile | null }>();
+  useEffect(() => {
+    if (signedIn !== true) return;
+    let current = true;
+    void loadProfile().then((profile) => {
+      if (current) setLoaded({ profile: profile ?? null });
+    });
+    return () => {
+      current = false;
+    };
+  }, [signedIn]);
+  if (signedIn === undefined) return undefined;
+  if (!signedIn || !backendConfigured) return null;
+  return loaded?.profile;
+}
+
 export function useUnfinishedAccount(signedIn: boolean | undefined): boolean {
   const [unfinished, setUnfinished] = useState(false);
   useEffect(() => {

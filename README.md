@@ -66,3 +66,4 @@ Deploying doesn't change the hosted project. When a PR adds a migration, apply i
 - **Google sign-in**: the local stack has no Google. `e2e/support/google.ts` answers the app's trip to Google in the browser (`googleSignsIn`, `googleIsCancelled`) with a real local account's session, so everything after Google is real.
 - **ForHer Plus flags**: the e2e build has Plus unlocked, as in the pilot (`src/plus/features.ts`). `seams.lockPlus()` turns it off, so free-tier limits such as three Circle Members apply.
 - **Pure modules**: Vitest, next to the module (`*.test.ts`).
+- **Period Prep push** (issue #16): the e2e build fakes the browser push registrar (permission granted, fixed subscription) while the subscription row is stored for real against local Supabase. The daily job's decisions are pure (`src/cycle/periodPrep.ts`, shared verbatim with the Edge Function in `supabase/functions/period-prep/`) and tested with a controllable "now" and a push recorder.

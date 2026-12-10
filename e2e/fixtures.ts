@@ -14,6 +14,8 @@ export interface Seams {
   hide(): Promise<void>;
   /** Bring the app back to the foreground. */
   show(): Promise<void>;
+  /** Every call the fake push registrar received, oldest first (issue #16). */
+  pushCalls(): Promise<readonly string[]>;
 }
 
 type Duration = Parameters<NonNullable<E2ESeams["clock"]>["advanceBy"]>[0];
@@ -48,6 +50,7 @@ function seamsFor(page: Page): Seams {
       }, duration),
     hide: () => setVisibility(page, "hidden"),
     show: () => setVisibility(page, "visible"),
+    pushCalls: () => page.evaluate(() => [...(window.__FORHER_E2E__?.pushCalls ?? [])]),
   };
 }
 

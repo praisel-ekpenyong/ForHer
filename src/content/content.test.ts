@@ -44,10 +44,25 @@ describe("Content sign-off (ADR-0002)", () => {
     }
   });
 
+  it("ships the Red Flags signed off for version 1 by Dr James Smith (#8)", () => {
+    const production = shippable(bundled.redFlags, { allowPlaceholders: false });
+
+    expect(production.map((item) => item.id)).toEqual([
+      "fainting",
+      "heavy-bleeding",
+      "unusual-pain",
+      "pregnancy",
+      "fever",
+    ]);
+    for (const item of production) {
+      expect(item.version).toBe(1);
+      expect(item.signOff).toEqual({ status: "signed-off", by: "Dr James Smith", on: "2026-12-10", version: 1 });
+    }
+  });
+
   it("still leaves the other Comfort Mode content out of a production build", () => {
     const productionBuild = { allowPlaceholders: false };
 
-    expect(shippable(bundled.redFlags, productionBuild)).toEqual([]);
     expect(shippable(bundled.hospitals, productionBuild)).toEqual([]);
     expect(shippable([bundled.breathingGuide], productionBuild)).toEqual([]);
     expect(shippable([bundled.hydration], productionBuild)).toEqual([]);

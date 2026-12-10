@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useClock, useDispatch, useFeatures } from "../app/services.tsx";
+import { recordEvent } from "../events/events.ts";
 import { FREE_CIRCLE_MEMBERS, canAddCircleMember } from "../plus/features.ts";
 import { messageLink } from "./links.ts";
 import { removeCircleMember, useCircleMembers, type CircleMember } from "./circleMembers.ts";
@@ -48,7 +49,12 @@ function CircleMemberCard(props: { member: CircleMember }) {
   const [confirming, setConfirming] = useState(false);
   const { member } = props;
 
-  const sendInvite = () => { dispatch.open(messageLink(member, messageText("circle-invite", member))); };
+  const sendInvite = async () => {
+    // Pilot event (issue #20), queued before the invite leaves: best-effort
+    // (recordEvent never throws), so the invite always goes out.
+    await recordEvent("circle-invite-sent", clock.now());
+    dispatch.open(messageLink(member, messageText("circle-invite", member)));
+  };
 
   return (
     <li className="flex flex-col gap-3 rounded-2xl bg-white p-4">
@@ -72,7 +78,7 @@ function CircleMemberCard(props: { member: CircleMember }) {
       ) : (
         <>
           <div className="flex flex-col gap-1">
-            <button type="button" onClick={sendInvite} className={`${quietButton} self-start`}>{t("circle.sendInvite")}</button>
+            <button type="button" onClick={() => { void sendInvite(); }} className={`${quietButton} self-start`}>{t("circle.sendInvite")}</button>
             <p className="text-sm">{t("circle.inviteWhy")}</p>
           </div>
           <div className="flex gap-3">

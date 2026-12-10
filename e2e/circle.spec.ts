@@ -1,6 +1,5 @@
-import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { circleMemberCard as card } from "./support/circle.ts";
+import { addCircleMember, circleMemberCard as card } from "./support/circle.ts";
 
 // Support Circle (#10): she adds, changes and removes Circle Members, and can
 // send each one a Circle Invite from her own phone. Removing someone is silent.
@@ -9,15 +8,6 @@ interface NewCircleMember {
   name: string;
   phone: string;
   channel: "WhatsApp" | "SMS";
-}
-
-async function addCircleMember(page: Page, member: NewCircleMember) {
-  await page.getByRole("link", { name: "Add someone" }).click();
-  await page.getByLabel("Name").fill(member.name);
-  await page.getByLabel("Phone number").fill(member.phone);
-  await page.getByRole("radio", { name: member.channel }).check();
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(card(page, member.name)).toBeVisible();
 }
 
 const MUM: NewCircleMember = { name: "Mum", phone: "0803 123 4567", channel: "SMS" };
@@ -103,10 +93,33 @@ test("a free Support Circle holds three Circle Members", async ({ page, seams })
   await addCircleMember(page, { name: "Bisi", phone: "0812 222 3333", channel: "SMS" });
 
   await expect(page.getByRole("link", { name: "Add someone" })).toHaveCount(0);
-  await expect(page.getByText("Your Support Circle has 3 people, the most a free Support Circle holds.")).toBeVisible();
+  await expect(page.getByText("A free Support Circle holds up to 3 people.")).toBeVisible();
 
   await page.goto("/circle/add");
-  await expect(page.getByText("Your Support Circle has 3 people, the most a free Support Circle holds.")).toBeVisible();
+  await expect(page.getByText("A free Support Circle holds up to 3 people.")).toBeVisible();
+  await expect(page.getByLabel("Name")).toHaveCount(0);
+});
+
+test("with more than three Circle Members and Plus locked, the limit message does not say she has three", async ({ page, seams }) => {
+  await page.goto("/circle");
+  await addCircleMember(page, MUM);
+  await addCircleMember(page, ADA);
+  await addCircleMember(page, { name: "Bisi", phone: "0812 222 3333", channel: "SMS" });
+  await addCircleMember(page, { name: "Chi", phone: "0901 444 5555", channel: "WhatsApp" });
+  await addCircleMember(page, { name: "Funmi", phone: "0705 666 7777", channel: "SMS" });
+
+  // As after the pilot: Plus is locked, but her five Circle Members stay.
+  await seams.lockPlus();
+  await page.goto("/circle");
+
+  await expect(page.getByRole("listitem")).toHaveCount(5);
+  await expect(page.getByRole("link", { name: "Add someone" })).toHaveCount(0);
+  await expect(page.getByText("A free Support Circle holds up to 3 people.")).toBeVisible();
+  await expect(page.getByText("Your Support Circle has 3 people")).toHaveCount(0);
+
+  await page.goto("/circle/add");
+  await expect(page.getByText("A free Support Circle holds up to 3 people.")).toBeVisible();
+  await expect(page.getByText("Your Support Circle has 3 people")).toHaveCount(0);
   await expect(page.getByLabel("Name")).toHaveCount(0);
 });
 
@@ -165,14 +178,14 @@ test("her own wording for one Circle Member is used for them only", async ({ pag
 test("Circle Heads-up is off unless she turns it on", async ({ page }) => {
   await page.goto("/circle");
   await page.getByRole("link", { name: "Add someone" }).click();
-  await expect(page.getByLabel(/Circle Heads-up/)).not.toBeChecked();
+  await expect(page.getByLabel("Circle Heads-up before your period", { exact: true })).not.toBeChecked();
   await page.getByLabel("Name").fill("Ada");
   await page.getByLabel("Phone number").fill("0703 765 4321");
-  await page.getByLabel(/Circle Heads-up/).check();
+  await page.getByLabel("Circle Heads-up before your period", { exact: true }).check();
   await page.getByRole("button", { name: "Save" }).click();
 
   await card(page, "Ada").getByRole("link", { name: "Change" }).click();
-  await expect(page.getByLabel(/Circle Heads-up/)).toBeChecked();
+  await expect(page.getByLabel("Circle Heads-up before your period", { exact: true })).toBeChecked();
 });
 
 test("on a phone with a contact picker, she picks someone from her contacts", async ({ page }) => {
