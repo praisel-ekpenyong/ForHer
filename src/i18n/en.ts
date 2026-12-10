@@ -191,6 +191,18 @@ export const en = {
       "bring-pads": "Could you pick up a few things from the shop for me?",
       "medical-help": "I need medical help. Please call me or come now.",
     },
+    // The same messages with no name yet, for the wording placeholders in
+    // CircleMemberForm before she has typed the Circle Member's name. Only
+    // the Circle Invite addresses them by name, so the others match above.
+    messagesWithoutName: {
+      "circle-invite":
+        "Hi, I've added you as someone I can call on when I'm not feeling well. If I ever send you a short message asking for help, that's why.",
+      "call-me": "Please call me when you can.",
+      "check-on-me": "I'm not feeling well. Could you check on me?",
+      "bring-food": "I'm not feeling well. Could you bring me something to eat?",
+      "bring-pads": "Could you pick up a few things from the shop for me?",
+      "medical-help": "I need medical help. Please call me or come now.",
+    },
   },
   meals: {
     title: "Food and essentials",
