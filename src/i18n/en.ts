@@ -339,6 +339,9 @@ export const en = {
       dizziness: "Dizziness",
       fever: "Fever",
       fainting: "Fainting",
+      "heavy-bleeding": "Very heavy bleeding",
+      "unusual-pain": "Pain unlike usual",
+      pregnancy: "Might be pregnant",
       cravings: "Cravings",
       diarrhoea: "Diarrhoea",
       constipation: "Constipation",
@@ -368,6 +371,15 @@ export const en = {
     noLogYet: "Nothing logged for this day yet.",
     noFlowYet: "No flow logged for this day yet.",
     notYet: "That day has not happened yet.",
+    // Shown at once when she logs a Red Flag (issue #8): no condition is
+    // named and no medication is mentioned here (ADR-0002).
+    redFlags: {
+      heading: "Get medical help now",
+      body: "Please get medical help straight away. Call 112, or go to a hospital below. ForHer can't tell what is wrong.",
+      call112: "Call 112",
+      hospitalsHeading: "Hospitals with 24-hour emergency care",
+      findingHospitals: "Finding hospitals…",
+    },
   },
   meals: {
     title: "Food and essentials",
