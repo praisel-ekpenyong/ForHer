@@ -5,6 +5,22 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+// Dispatch is the only place that opens outbound links (spec, module 4).
+const outboundLinks = [
+  { object: "window", property: "open", message: "Open links through Dispatch (useDispatch)." },
+  { object: "location", property: "assign", message: "Open links through Dispatch (useDispatch)." },
+  { object: "location", property: "replace", message: "Open links through Dispatch (useDispatch)." },
+  { object: "location", property: "href", message: "Open links through Dispatch (useDispatch)." },
+];
+
+// Reading location can show a permission prompt, which must never come up in
+// Comfort Mode (spec, story 69). Only src/location/location.ts reads it.
+const geolocation = {
+  object: "navigator",
+  property: "geolocation",
+  message: "Read location through src/location/location.ts.",
+};
+
 export default defineConfig([
   globalIgnores(["dist", "dist-e2e", "test-results", "playwright-report", "supabase", "eslint.config.js"]),
   {
@@ -26,17 +42,10 @@ export default defineConfig([
     extends: [reactHooks.configs.flat["recommended-latest"]],
   },
   {
-    // Dispatch is the only place that opens outbound links (spec, module 4).
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["src/dispatch/dispatch.ts"],
     rules: {
-      "no-restricted-properties": [
-        "error",
-        { object: "window", property: "open", message: "Open links through Dispatch (useDispatch)." },
-        { object: "location", property: "assign", message: "Open links through Dispatch (useDispatch)." },
-        { object: "location", property: "replace", message: "Open links through Dispatch (useDispatch)." },
-        { object: "location", property: "href", message: "Open links through Dispatch (useDispatch)." },
-      ],
+      "no-restricted-properties": ["error", ...outboundLinks, geolocation],
       "no-restricted-syntax": [
         "error",
         {
@@ -45,6 +54,14 @@ export default defineConfig([
         },
       ],
     },
+  },
+  {
+    files: ["src/dispatch/dispatch.ts"],
+    rules: { "no-restricted-properties": ["error", geolocation] },
+  },
+  {
+    files: ["src/location/location.ts"],
+    rules: { "no-restricted-properties": ["error", ...outboundLinks] },
   },
   {
     files: ["*.config.ts", "scripts/**/*.ts", "e2e/**/*.ts"],
