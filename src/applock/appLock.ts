@@ -23,6 +23,10 @@ export function isProtectedPath(path: string): boolean {
   const normalized = path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
   if (UNPROTECTED_EXACT.has(normalized)) return false;
   if (normalized === "/acknowledgement" || normalized.startsWith("/acknowledgement/")) return false;
+  // The Acknowledgement page a Circle Member opens from a Support Request
+  // message (issue #12) lives at /on-it/<token> — the link issue #11
+  // sends — so it is never protected either, whoever is signed in.
+  if (normalized === "/on-it" || normalized.startsWith("/on-it/")) return false;
   return true;
 }
 

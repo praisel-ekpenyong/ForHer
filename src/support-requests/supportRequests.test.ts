@@ -71,6 +71,8 @@ describe("sending a Support Request (issue #11)", () => {
       recipientMemberIds: ["ada"],
       locationAttached: false,
       createdOffline: false,
+      // The text as sent, so the Acknowledgement page can show it (issue #12).
+      requestText: "Please call me when you can.",
       createdAt: "2026-12-10T09:00:00.000Z",
     }]);
     const text = "Please call me when you can.\nhttps://forher.example/on-it/abc";
@@ -87,6 +89,22 @@ describe("sending a Support Request (issue #11)", () => {
       createdAt: "2026-12-10T09:00:00.000Z",
     }]);
     expect(await db.supportRequestOutbox.toArray()).toEqual([]);
+  });
+
+  it("online: registers her own wording for that Circle Member as the request text", async () => {
+    const { registrar, registered } = fakeRegistrar();
+    const { deps } = sender({ registrar });
+    const mumWithOwnWording: SupportRequestRecipient = {
+      ...mum,
+      wording: { "check-on-me": "Mum, please ring me when you can." },
+    };
+
+    await sendSupportRequest(
+      { kind: "check-on-me", recipients: [mumWithOwnWording], attachLocation: false, position: null, online: true },
+      deps,
+    );
+
+    expect(registered[0]?.requestText).toBe("Mum, please ring me when you can.");
   });
 
   it("online to an SMS Circle Member, with her location attached when she turned it on", async () => {

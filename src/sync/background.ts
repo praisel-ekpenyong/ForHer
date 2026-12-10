@@ -1,7 +1,9 @@
 import { backend, backendConfigured } from "../backend/backend.ts";
 import { localChanges } from "../store/localChanges.ts";
+import { syncAcknowledgements } from "./acknowledgementSync.ts";
 import { syncCircle } from "./circleSync.ts";
 import { syncLogs } from "./logSync.ts";
+import { supabaseAcknowledgementServer } from "./supabaseAcknowledgementServer.ts";
 import { supabaseCircleServer } from "./supabaseCircleServer.ts";
 import { supabaseLogServer } from "./supabaseLogServer.ts";
 import { supabaseServer } from "./supabaseServer.ts";
@@ -23,14 +25,15 @@ function takeRequest(): boolean {
   return requested;
 }
 
-/** Her preferences, then her Circle Members, her Logs, then her Support Requests: "failed" if any failed. */
+/** Her preferences, then her Circle Members, her Logs, then her Support Requests and their Acknowledgements: "failed" if any failed. */
 async function syncEverything(): Promise<SyncOutcome> {
   const preferences = await sync(supabaseServer);
   const circle = await syncCircle(supabaseCircleServer);
   const logs = await syncLogs(supabaseLogServer);
   const supportRequests = await syncSupportRequests(supabaseSupportRequestServer);
-  const failed = [preferences, circle, logs, supportRequests].includes("failed");
-  return failed ? "failed" : supportRequests;
+  const acknowledgements = await syncAcknowledgements(supabaseAcknowledgementServer);
+  const failed = [preferences, circle, logs, supportRequests, acknowledgements].includes("failed");
+  return failed ? "failed" : acknowledgements;
 }
 
 /** Syncs now, or straight after the sync already running. Never throws. */
@@ -54,7 +57,7 @@ export function requestSync(): void {
 }
 
 /**
- * Keeps her preferences, Circle Members, Logs and Support Requests in sync (ADR-0005): when the app opens or comes back
+ * Keeps her preferences, Circle Members, Logs, Support Requests and Acknowledgements in sync (ADR-0005): when the app opens or comes back
  * into view, when the phone comes back online, when she signs in, and after
  * every change she makes. Builds without a backend (PR previews) never sync.
  */
