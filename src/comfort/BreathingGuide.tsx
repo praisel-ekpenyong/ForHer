@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import type { BreathingGuide as Guide } from "../content/comfort.ts";
+import type { BreathingGuide as BreathingGuideContent } from "../content/comfort.ts";
 
 /** A circle that grows as she breathes in and shrinks as she breathes out. */
-export function BreathingGuide(props: { guide: Guide }) {
+export function BreathingGuide(props: { guide: BreathingGuideContent }) {
   const { t } = useTranslation();
   const { breatheInSeconds, breatheOutSeconds } = props.guide;
   const circle = useRef<HTMLDivElement>(null);

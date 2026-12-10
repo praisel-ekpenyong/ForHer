@@ -1,4 +1,4 @@
-import type { ContentItem } from "./content.ts";
+import { PLACEHOLDER_V1, type ContentItem } from "./signOff.ts";
 
 // PLACEHOLDER wording, awaiting review by a licensed Nigerian clinician
 // (spec, "Further notes"). Wellness only: no diagnosis, no medication doses,
@@ -14,8 +14,7 @@ export interface ReliefTechnique extends ContentItem {
 export const painRelief: readonly ReliefTechnique[] = [
   {
     id: "heat",
-    version: 1,
-    signOff: { status: "placeholder" },
+    ...PLACEHOLDER_V1,
     illustration: "🔥",
     title: "Warmth on your belly",
     steps: [
@@ -26,8 +25,7 @@ export const painRelief: readonly ReliefTechnique[] = [
   },
   {
     id: "positions",
-    version: 1,
-    signOff: { status: "placeholder" },
+    ...PLACEHOLDER_V1,
     illustration: "🛏️",
     title: "A comfortable position",
     steps: [
@@ -38,8 +36,7 @@ export const painRelief: readonly ReliefTechnique[] = [
   },
   {
     id: "breathing",
-    version: 1,
-    signOff: { status: "placeholder" },
+    ...PLACEHOLDER_V1,
     illustration: "🌬️",
     title: "Slow breathing",
     steps: [
@@ -50,8 +47,7 @@ export const painRelief: readonly ReliefTechnique[] = [
   },
   {
     id: "movement",
-    version: 1,
-    signOff: { status: "placeholder" },
+    ...PLACEHOLDER_V1,
     illustration: "🚶🏾‍♀️",
     title: "Gentle movement",
     steps: [
@@ -62,8 +58,7 @@ export const painRelief: readonly ReliefTechnique[] = [
   },
   {
     id: "food",
-    version: 1,
-    signOff: { status: "placeholder" },
+    ...PLACEHOLDER_V1,
     illustration: "🍲",
     title: "Warm food and drink",
     steps: [
@@ -82,8 +77,7 @@ export interface BreathingGuide extends ContentItem {
 
 export const breathingGuide: BreathingGuide = {
   id: "breathing-guide",
-  version: 1,
-  signOff: { status: "placeholder" },
+  ...PLACEHOLDER_V1,
   title: "Breathe with me",
   breatheInSeconds: 4,
   breatheOutSeconds: 6,
@@ -96,8 +90,7 @@ export interface Nudge extends ContentItem {
 
 export const hydration: Nudge = {
   id: "hydration",
-  version: 1,
-  signOff: { status: "placeholder" },
+  ...PLACEHOLDER_V1,
   title: "Have some water",
   body: "Sip a glass of water now, and keep a bottle close by today.",
 };

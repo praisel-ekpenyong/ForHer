@@ -1,8 +1,4 @@
-/** Where she is, from the browser's location (only if she allowed it during setup). */
-export interface Position {
-  latitude: number;
-  longitude: number;
-}
+import type { Position } from "../location/location.ts";
 
 /** Techniques she marked helpful come first; otherwise the usual order is kept. */
 export function helpfulFirst<T extends { id: string }>(items: readonly T[], helpful: ReadonlySet<string>): T[] {

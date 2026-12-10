@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
 import { z } from "zod";
+import { useLoadedOnce } from "../app/useLoadedOnce.ts";
 import { db } from "../store/db.ts";
 
 /**
@@ -15,7 +15,10 @@ export type ComfortPreferences = z.infer<typeof ComfortPreferences>;
 export type SavedClinic = NonNullable<ComfortPreferences["savedClinic"]>;
 
 const KEY = "comfort";
-const DEFAULTS: ComfortPreferences = { helpfulTechniques: [], savedClinic: null };
+const DEFAULTS: ComfortPreferences = ComfortPreferences.parse({});
+
+/** How long Comfort Mode waits for the phone's storage before showing the usual order. */
+const STORAGE_PATIENCE_MS = 500;
 
 export async function loadComfortPreferences(): Promise<ComfortPreferences> {
   try {
@@ -28,7 +31,7 @@ export async function loadComfortPreferences(): Promise<ComfortPreferences> {
   }
 }
 
-async function update(change: (current: ComfortPreferences) => ComfortPreferences): Promise<void> {
+async function updateComfortPreferences(change: (current: ComfortPreferences) => ComfortPreferences): Promise<void> {
   await db.transaction("rw", db.preferences, async () => {
     const current = await loadComfortPreferences();
     await db.preferences.put({ key: KEY, value: change(current) });
@@ -36,27 +39,26 @@ async function update(change: (current: ComfortPreferences) => ComfortPreference
 }
 
 export function setTechniqueHelpful(id: string, helpful: boolean): Promise<void> {
-  return update((current) => {
+  return updateComfortPreferences((current) => {
     const others = current.helpfulTechniques.filter((t) => t !== id);
     return { ...current, helpfulTechniques: helpful ? [...others, id] : others };
   });
 }
 
-export function saveClinic(clinic: SavedClinic | null): Promise<void> {
-  return update((current) => ({ ...current, savedClinic: clinic }));
+export function saveClinic(clinic: SavedClinic): Promise<void> {
+  return updateComfortPreferences((current) => ({ ...current, savedClinic: clinic }));
 }
 
-/** Her Comfort Mode preferences as they were when the screen opened; undefined while loading. */
+/**
+ * Her Comfort Mode preferences as they were when the screen opened; undefined
+ * only briefly. If storage doesn't answer quickly, the defaults are used, so
+ * content is never held back.
+ */
 export function useComfortPreferencesAtOpen(): ComfortPreferences | undefined {
-  const [preferences, setPreferences] = useState<ComfortPreferences>();
-  useEffect(() => {
-    let mounted = true;
-    void loadComfortPreferences().then((loaded) => {
-      if (mounted) setPreferences(loaded);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-  return preferences;
+  return useLoadedOnce(() =>
+    Promise.race([
+      loadComfortPreferences(),
+      new Promise<ComfortPreferences>((resolve) => setTimeout(() => { resolve(DEFAULTS); }, STORAGE_PATIENCE_MS)),
+    ]),
+  );
 }

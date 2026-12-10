@@ -39,7 +39,7 @@ export function Home() {
       <button
         type="button"
         onClick={() => { dispatch.open("tel:112"); }}
-        className=" rounded-2xl bg-berry-700 px-6 py-4 text-lg font-semibold text-white active:bg-berry-800"
+        className="rounded-2xl bg-berry-700 px-6 py-4 text-lg font-semibold text-white active:bg-berry-800"
       >
         {t("home.call112")}
       </button>

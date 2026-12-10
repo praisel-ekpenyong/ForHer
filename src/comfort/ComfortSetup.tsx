@@ -29,12 +29,12 @@ export function ComfortSetup() {
   const onSaveClinic = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const text = (field: string) => {
+    const formText = (field: string) => {
       const value = form.get(field);
       return typeof value === "string" ? value.trim() : "";
     };
-    const name = text("name");
-    const phone = toDialable(text("phone"));
+    const name = formText("name");
+    const phone = toDialable(formText("phone"));
     setPhoneInvalid(phone === null);
     if (!name || !phone) return;
     await saveClinic({ name, phone });

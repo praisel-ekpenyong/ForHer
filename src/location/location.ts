@@ -1,4 +1,8 @@
-import type { Position } from "../comfort/ordering.ts";
+/** Where she is, from the phone's location. */
+export interface Position {
+  latitude: number;
+  longitude: number;
+}
 
 /**
  * The only code that reads the phone's location (lint enforces this). Asking
@@ -6,9 +10,10 @@ import type { Position } from "../comfort/ordering.ts";
  * in pain, so asking happens only during setup (spec, story 69).
  */
 
-const READ_OPTIONS: PositionOptions = { timeout: 10_000, maximumAge: 10 * 60_000 };
+// Short timeout: a late answer would reorder hospitals while she reads them.
+const READ_OPTIONS: PositionOptions = { timeout: 3_000, maximumAge: 30 * 60_000 };
 
-function read(): Promise<Position | null> {
+function readPosition(): Promise<Position | null> {
   return new Promise((resolve) => {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => { resolve({ latitude: coords.latitude, longitude: coords.longitude }); },
@@ -21,7 +26,7 @@ function read(): Promise<Position | null> {
 /** Asks for her location, which may show the browser's prompt. Setup screens only. */
 export function askForPosition(): Promise<Position | null> {
   if (!("geolocation" in navigator)) return Promise.resolve(null);
-  return read();
+  return readPosition();
 }
 
 /** Her location if she already allowed it; never shows a prompt. */
@@ -29,7 +34,7 @@ export async function positionIfAllowed(): Promise<Position | null> {
   if (!("geolocation" in navigator) || !("permissions" in navigator)) return null;
   try {
     const permission = await navigator.permissions.query({ name: "geolocation" });
-    return permission.state === "granted" ? await read() : null;
+    return permission.state === "granted" ? await readPosition() : null;
   } catch {
     return null;
   }

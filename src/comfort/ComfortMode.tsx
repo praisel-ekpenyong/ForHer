@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch } from "../app/services.tsx";
+import { useLoadedOnce } from "../app/useLoadedOnce.ts";
 import { bundled, isPlaceholder, shippable } from "../content/content.ts";
-import { BreathingGuide } from "./BreathingGuide.tsx";
 import { positionIfAllowed } from "../location/location.ts";
-import { byDistanceFrom, helpfulFirst, type Position } from "./ordering.ts";
+import { BreathingGuide } from "./BreathingGuide.tsx";
+import { byDistanceFrom, helpfulFirst } from "./ordering.ts";
 import { setTechniqueHelpful, useComfortPreferencesAtOpen, type SavedClinic } from "./preferences.ts";
 
 const painRelief = shippable(bundled.painRelief);
@@ -116,26 +117,11 @@ function ReliefCards(props: { helpfulAtOpen: readonly string[] }) {
   );
 }
 
-/** Her location, only if she allowed it during setup. Never asks. */
-function usePositionIfAllowed(): Position | null {
-  const [position, setPosition] = useState<Position | null>(null);
-  useEffect(() => {
-    let mounted = true;
-    void positionIfAllowed().then((found) => {
-      if (mounted) setPosition(found);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-  return position;
-}
-
 /** Her saved clinic first, then hospitals, nearest first when her location is known. */
 function Hospitals(props: { savedClinic: SavedClinic | null }) {
   const { t } = useTranslation();
   const dispatch = useDispatch();
-  const ordered = byDistanceFrom(hospitals, usePositionIfAllowed());
+  const ordered = byDistanceFrom(hospitals, useLoadedOnce(positionIfAllowed) ?? null);
   const places = [
     ...(props.savedClinic ? [{ id: "saved-clinic", ...props.savedClinic, detail: t("comfort.yourClinic") }] : []),
     ...ordered.map((hospital) => ({ id: hospital.id, name: hospital.name, phone: hospital.phone, detail: hospital.area })),
