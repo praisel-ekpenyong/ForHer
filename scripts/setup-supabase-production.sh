@@ -356,12 +356,13 @@ until supabase link --project-ref "$REF"; do
   warn "Linking failed. A new project may still be starting, or the password is wrong."
   confirm "Try again?" || { SKIPPED+=("link: pnpm exec supabase link --project-ref $REF"); finish; exit 1; }
 done
+# Without --remote, this CLI's db push targets the local stack, not the linked project.
 say "These migrations would be applied:"
-supabase db push --dry-run
+supabase db push --remote --dry-run
 if confirm "Apply them to the production database?"; then
-  supabase db push --yes || SKIPPED+=("apply migrations (it failed above): pnpm exec supabase db push")
+  supabase db push --remote --yes || SKIPPED+=("apply migrations (it failed above): pnpm exec supabase db push --remote")
 else
-  SKIPPED+=("apply migrations: pnpm exec supabase db push")
+  SKIPPED+=("apply migrations: pnpm exec supabase db push --remote")
 fi
 pause
 
