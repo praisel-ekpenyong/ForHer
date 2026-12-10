@@ -5,7 +5,8 @@
  * placeholders and say so on screen.
  */
 export type SignOff =
-  | { status: "signed-off"; by: string; on: string }
+  /** `version` is the item version the clinician signed off. */
+  | { status: "signed-off"; by: string; on: string; version: number }
   | { status: "placeholder" };
 
 export interface ContentItem {

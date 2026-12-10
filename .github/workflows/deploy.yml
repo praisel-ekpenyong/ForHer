@@ -33,10 +33,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Only main is pointed at the hosted Supabase project. PR previews get
       # no backend config, so a preview can never touch real User data.
+      # PR previews show placeholder health content; main leaves out anything
+      # a clinician hasn't signed off (ADR-0002).
       - run: pnpm build
         env:
           VITE_SUPABASE_URL: ${{ github.event_name == 'push' && vars.SUPABASE_URL || '' }}
           VITE_SUPABASE_ANON_KEY: ${{ github.event_name == 'push' && vars.SUPABASE_ANON_KEY || '' }}
+          VITE_ALLOW_PLACEHOLDERS: ${{ github.event_name == 'pull_request' && 'true' || '' }}
       - id: pages
         uses: cloudflare/wrangler-action@v3
         with:

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useDispatch } from "../app/services.tsx";
 import { useHasWaited, withPatience } from "../app/patience.ts";
 import { useLoadedOnce } from "../app/useLoadedOnce.ts";
-import { bundled, isPlaceholder, shippable } from "../content/content.ts";
+import { bundled, isPlaceholder, PLACEHOLDERS_ALLOWED, shippable } from "../content/content.ts";
 import { positionIfAllowed, type Position } from "../location/location.ts";
 import { BreathingGuide } from "./BreathingGuide.tsx";
 import { byDistanceFrom, helpfulFirst, placesToCall } from "./ordering.ts";
@@ -14,11 +14,14 @@ import {
   type SavedClinic,
 } from "./preferences.ts";
 
-const painRelief = shippable(bundled.painRelief);
-const redFlags = shippable(bundled.redFlags);
-const hospitals = shippable(bundled.hospitals);
-const [breathingGuide] = shippable([bundled.breathingGuide]);
-const [hydration] = shippable([bundled.hydration]);
+const thisBuild = { allowPlaceholders: PLACEHOLDERS_ALLOWED };
+const painRelief = shippable(bundled.painRelief, thisBuild);
+const redFlags = shippable(bundled.redFlags, thisBuild);
+const hospitals = shippable(bundled.hospitals, thisBuild);
+const [breathingGuide] = shippable([bundled.breathingGuide], thisBuild);
+const [hydration] = shippable([bundled.hydration], thisBuild);
+// Before clinician sign-off, production has no hospitals to list: only her clinic, if she saved one.
+const hasHospitalList = hospitals.length > 0;
 
 const anyPlaceholder = [...painRelief, ...redFlags, ...hospitals, breathingGuide, hydration].some(
   (item) => item !== undefined && isPlaceholder(item),
@@ -48,7 +51,10 @@ export function ComfortMode() {
   const storageAnsweredOrWaitOver = useHasWaited(STORAGE_PATIENCE_MS) || storedPreferences !== undefined;
   const preferences = storedPreferences ?? DEFAULT_COMFORT_PREFERENCES;
   // undefined while still waiting; null when her location isn't known.
-  const position = useLoadedOnce(() => withPatience(positionIfAllowed(), LOCATION_PATIENCE_MS, null));
+  const position = useLoadedOnce(() =>
+    hasHospitalList ? withPatience(positionIfAllowed(), LOCATION_PATIENCE_MS, null) : Promise.resolve(null),
+  );
+  const showHospitalsSection = hasHospitalList || (storageAnsweredOrWaitOver && preferences.savedClinic !== null);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-8 px-6 py-8">
@@ -70,7 +76,7 @@ export function ComfortMode() {
         {t("comfort.call112")}
       </button>
 
-      {storageAnsweredOrWaitOver && <ReliefCards helpfulStored={preferences.helpfulTechniques} />}
+      {painRelief.length > 0 && storageAnsweredOrWaitOver && <ReliefCards helpfulStored={preferences.helpfulTechniques} />}
 
       {breathingGuide && <BreathingGuide guide={breathingGuide} />}
 
@@ -81,21 +87,25 @@ export function ComfortMode() {
         </section>
       )}
 
-      <section aria-labelledby="red-flags" className="flex flex-col gap-2">
-        <h2 id="red-flags" className="text-2xl font-semibold">{t("comfort.redFlagsHeading")}</h2>
-        <ul className="list-disc pl-6">
-          {redFlags.map((flag) => <li key={flag.id}>{flag.text}</li>)}
-        </ul>
-      </section>
+      {redFlags.length > 0 && (
+        <section aria-labelledby="red-flags" className="flex flex-col gap-2">
+          <h2 id="red-flags" className="text-2xl font-semibold">{t("comfort.redFlagsHeading")}</h2>
+          <ul className="list-disc pl-6">
+            {redFlags.map((flag) => <li key={flag.id}>{flag.text}</li>)}
+          </ul>
+        </section>
+      )}
 
-      <section aria-labelledby="hospitals" className="flex flex-col gap-3">
-        <h2 id="hospitals" className="text-2xl font-semibold">{t("comfort.hospitalsHeading")}</h2>
-        {storageAnsweredOrWaitOver && position !== undefined ? (
-          <Hospitals savedClinic={preferences.savedClinic} position={position} />
-        ) : (
-          <p role="status">{t("comfort.findingHospitals")}</p>
-        )}
-      </section>
+      {showHospitalsSection && (
+        <section aria-labelledby="hospitals" className="flex flex-col gap-3">
+          <h2 id="hospitals" className="text-2xl font-semibold">{t("comfort.hospitalsHeading")}</h2>
+          {storageAnsweredOrWaitOver && position !== undefined ? (
+            <Hospitals savedClinic={preferences.savedClinic} position={position} />
+          ) : (
+            <p role="status">{t("comfort.findingHospitals")}</p>
+          )}
+        </section>
+      )}
     </main>
   );
 }
@@ -168,7 +178,7 @@ function Hospitals(props: { savedClinic: SavedClinic | null; position: Position 
 
   return (
     <>
-      {!props.position && <p className="text-sm">{t("comfort.notByDistance")}</p>}
+      {hasHospitalList && !props.position && <p className="text-sm">{t("comfort.notByDistance")}</p>}
       <ul className="flex flex-col gap-3">
         {places.map((place) => (
           <li key={place.id} className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm">
