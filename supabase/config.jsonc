@@ -282,6 +282,22 @@
       //   "sender_name": "Admin"
       // },
 
+      // The sign-in code email (issue #3). The same discreet wording whether
+      // she is new ("confirmation") or returning ("magic_link"), since a
+      // one-time code sign-in can send either. scripts/email-templates.test.ts
+      // checks it never mentions periods. The hosted project needs the same
+      // subject and body pasted into its dashboard.
+      "template": {
+        "confirmation": {
+          "subject": "Your sign-in code",
+          "content_path": "./supabase/templates/sign-in-code.html"
+        },
+        "magic_link": {
+          "subject": "Your sign-in code",
+          "content_path": "./supabase/templates/sign-in-code.html"
+        }
+      },
+
       // Uncomment to customize email template
       // "template": {
       //   "invite": {
