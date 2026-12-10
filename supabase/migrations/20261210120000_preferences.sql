@@ -55,7 +55,8 @@ create policy "She changes only her own preferences"
 
 -- The most recent edit wins. A phone whose clock runs ahead can't claim the
 -- future: its edit counts as made now. An edit no newer than the stored one
--- is skipped without an error, so the phone just pulls the newer one.
+-- is skipped without an error; the phone then pulls the newer one, which it
+-- hadn't seen (each phone dates a change after the version it holds).
 create function private.keep_most_recent_preference()
 returns trigger
 language plpgsql

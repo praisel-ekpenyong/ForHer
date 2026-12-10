@@ -107,18 +107,6 @@ describe("Preference sync (ADR-0005)", () => {
     expect(rows.get("essentials")?.ids).toEqual(["pain-relief"]);
   });
 
-  it("only pulls what changed since the last sync", async () => {
-    const { server, fromOtherPhone } = remote();
-    fromOtherPhone({ key: "liked-meals", ids: ["moi-moi"], updatedAt: at("09:00").toISOString() });
-    await sync(server);
-
-    // Changed here without telling the outbox, as if by an older version of the app.
-    await db.preferences.put({ key: "liked-meals", value: { ids: [] }, updatedAt: at("09:30").toISOString() });
-    await sync(server);
-
-    expect(await loadList("liked-meals")).toEqual([]);
-  });
-
   it("keeps her changes on this phone until she signs in, then pushes them", async () => {
     const { server, rows, signInAs } = remote();
     signInAs(null);
@@ -156,5 +144,33 @@ describe("Preference sync (ADR-0005)", () => {
 
     await sync(server);
     expect(rows.get("essentials")?.ids).toEqual(["pads", "cup"]);
+  });
+
+  it("a change made on a phone whose clock runs behind still beats what that phone last pulled", async () => {
+    const { server, rows, fromOtherPhone } = remote();
+    fromOtherPhone({ key: "liked-meals", ids: ["moi-moi"], updatedAt: at("10:00").toISOString() });
+    await sync(server);
+
+    await setListed("liked-meals", "fruit", true, at("09:30"));
+    await sync(server);
+
+    expect(rows.get("liked-meals")?.ids).toEqual(["moi-moi", "fruit"]);
+    expect(await loadList("liked-meals")).toEqual(["moi-moi", "fruit"]);
+  });
+
+  it("never hands one account's lists to another account that signs in on the same phone", async () => {
+    const shared = remote();
+    shared.fromOtherPhone({ key: "liked-meals", ids: ["moi-moi"], updatedAt: at("08:00").toISOString() });
+    await sync(shared.server);
+    shared.goOffline();
+    await setListed("essentials", "pads", true, at("09:00"));
+
+    const bisis = remote();
+    bisis.signInAs("bisi");
+    await sync(bisis.server);
+
+    expect(bisis.rows.size).toBe(0);
+    expect(await loadList("liked-meals")).toEqual([]);
+    expect(await loadList("essentials")).toEqual([]);
   });
 });

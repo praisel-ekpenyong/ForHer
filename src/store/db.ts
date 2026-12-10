@@ -1,4 +1,5 @@
 import { Dexie, type EntityTable } from "dexie";
+import type { ListKey } from "../preferences/lists.ts";
 
 /**
  * ForHer's on-phone database (spec, module 2). It holds local preferences,
@@ -14,7 +15,7 @@ export interface Preference {
 
 /** A synced preference list changed on this phone and not yet on the server. */
 export interface OutboxEntry {
-  key: string;
+  key: ListKey;
   ids: string[];
   updatedAt: string;
 }

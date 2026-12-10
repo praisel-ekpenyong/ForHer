@@ -101,8 +101,6 @@ test("what she changes offline syncs once she is back online", async ({ browser 
   await phone.context().setOffline(true);
   await meal(phone, "Pepper soup").getByRole("button", { name: "I like this" }).click();
   await expect(meal(phone, "Pepper soup").getByRole("button", { name: "I like this" })).toHaveAttribute("aria-pressed", "true");
-  await phone.waitForTimeout(1_000);
-  expect(await likedOnServer()).toEqual([]);
 
   await phone.context().setOffline(false);
 

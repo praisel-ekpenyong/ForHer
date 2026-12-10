@@ -1,4 +1,4 @@
-import { isListKey, type ListKey } from "../preferences/lists.ts";
+import { LIST_KEYS, type ListKey } from "../preferences/lists.ts";
 import { db } from "../store/db.ts";
 
 /**
@@ -36,13 +36,13 @@ export async function sync(server: PreferenceServer): Promise<SyncOutcome> {
   const userId = await server.userId().catch(() => null);
   if (!userId) return "signed-out";
   try {
-    const pending = (await db.outbox.toArray()).filter((entry) => isListKey(entry.key)) as PushedList[];
+    const state = await db.syncState.get("preferences");
+    if (state && state.userId !== userId) await forgetAccount();
+    const pending: PushedList[] = await db.outbox.toArray();
     if (pending.length > 0) {
       await server.push(pending);
       await clearPushed(pending);
     }
-    const state = await db.syncState.get("preferences");
-    // Another account signed in on this phone: start again from nothing.
     const cursor = state?.userId === userId ? state.cursor : null;
     await applyPulled(userId, cursor, await server.pullSince(cursor));
     return "synced";
@@ -50,6 +50,20 @@ export async function sync(server: PreferenceServer): Promise<SyncOutcome> {
     // Offline or the server failed: the outbox keeps every change for next time.
     return "failed";
   }
+}
+
+/**
+ * Another account signed in on a phone that last synced someone else: forget
+ * that User's lists and unsent changes, so none of them is shown to, or pushed
+ * into, the new account. Her server copy keeps them. Changes made before any
+ * account synced on this phone are kept and go to the first one that signs in.
+ */
+async function forgetAccount(): Promise<void> {
+  await db.transaction("rw", db.preferences, db.outbox, db.syncState, async () => {
+    await db.outbox.clear();
+    await db.preferences.bulkDelete([...LIST_KEYS]);
+    await db.syncState.delete("preferences");
+  });
 }
 
 /** Takes pushed changes off the outbox, unless she changed them again meanwhile. */

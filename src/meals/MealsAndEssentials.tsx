@@ -38,7 +38,7 @@ export function MealsAndEssentials() {
                 type="button"
                 aria-pressed={liked}
                 disabled={likedMeals.ids === undefined}
-                onClick={() => { likedMeals.setListed(meal.id, !liked, clock.now()); }}
+                onClick={() => { likedMeals.mark(meal.id, !liked, clock.now()); }}
                 className="self-start rounded-full border-2 border-berry-700 px-4 py-1 text-sm font-semibold text-berry-800 aria-pressed:bg-berry-700 aria-pressed:text-white"
               >
                 {liked ? "✓ " : ""}{t("meals.like")}
@@ -58,7 +58,7 @@ export function MealsAndEssentials() {
                 type="checkbox"
                 checked={essentials.ids?.includes(essential) ?? false}
                 disabled={essentials.ids === undefined}
-                onChange={(event) => { essentials.setListed(essential, event.currentTarget.checked, clock.now()); }}
+                onChange={(event) => { essentials.mark(essential, event.currentTarget.checked, clock.now()); }}
                 className="size-5 accent-berry-700"
               />
               {t(`meals.essentials.${essential}`)}
