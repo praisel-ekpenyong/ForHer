@@ -173,4 +173,18 @@ describe("Preference sync (ADR-0005)", () => {
     expect(await loadList("liked-meals")).toEqual([]);
     expect(await loadList("essentials")).toEqual([]);
   });
+
+  it("never hands one account's unsent changes to the next account, even when her first sync failed (#58)", async () => {
+    const adas = remote();
+    adas.goOffline();
+    await setListed("essentials", "pads", true, at("09:00"));
+    expect(await sync(adas.server)).toBe("failed");
+
+    const bisis = remote();
+    bisis.signInAs("bisi");
+    await sync(bisis.server);
+
+    expect(bisis.rows.size).toBe(0);
+    expect(await loadList("essentials")).toEqual([]);
+  });
 });
