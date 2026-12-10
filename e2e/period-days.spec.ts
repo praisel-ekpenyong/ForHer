@@ -20,7 +20,7 @@ function lagosDay(when: Date): { date: string; label: RegExp } {
   const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "Africa/Lagos" }).format(when);
   return {
     date: `${part("year")}-${part("month")}-${part("day")}`,
-    label: new RegExp(`${Number(part("day"))} ${monthName} ${part("year")}`),
+    label: new RegExp(`, ${Number(part("day"))} ${monthName} ${part("year")}`),
   };
 }
 
@@ -36,33 +36,33 @@ test("she logs, changes and removes flow for a day, and the calendar shows it", 
   await seams.startAt(new Date("2026-12-10T09:00:00Z"));
   await page.goto("/calendar");
 
-  await expect(page.getByRole("heading", { name: "Your period days" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your daily Log" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "December 2026" })).toBeVisible();
 
   // A day that has not happened yet cannot be logged.
-  await dayButton(page, /11 December 2026/).click();
+  await dayButton(page, /, 11 December 2026/).click();
   await expect(page.getByText("That day has not happened yet.")).toBeVisible();
   await expect(flowButton(page, "Light")).toHaveCount(0);
 
   // Logging a past day marks it on the calendar.
-  await dayButton(page, /8 December 2026/).click();
+  await dayButton(page, /, 8 December 2026/).click();
   await flowButton(page, "Light").click();
   await expect(flowButton(page, "Light")).toHaveAttribute("aria-pressed", "true");
-  await expect(dayButton(page, /8 December 2026, period day, Light flow/)).toBeVisible();
+  await expect(dayButton(page, /, 8 December 2026, period day, Light flow/)).toBeVisible();
 
   // Changing her mind changes that day, not a new one.
   await flowButton(page, "Very heavy").click();
-  await expect(dayButton(page, /8 December 2026, period day, Very heavy flow/)).toBeVisible();
-  await expect(dayButton(page, /8 December 2026, period day, Light flow/)).toHaveCount(0);
+  await expect(dayButton(page, /, 8 December 2026, period day, Very heavy flow/)).toBeVisible();
+  await expect(dayButton(page, /, 8 December 2026, period day, Light flow/)).toHaveCount(0);
 
   // Logged days stay logged when she leaves and comes back.
   await page.reload();
-  await expect(dayButton(page, /8 December 2026, period day, Very heavy flow/)).toBeVisible();
+  await expect(dayButton(page, /, 8 December 2026, period day, Very heavy flow/)).toBeVisible();
 
   // And she can remove a day's flow again.
-  await dayButton(page, /8 December 2026/).click();
-  await page.getByRole("button", { name: "Remove flow for this day" }).click();
-  await expect(page.getByText("No flow logged for this day yet.")).toBeVisible();
+  await dayButton(page, /, 8 December 2026/).click();
+  await page.getByRole("button", { name: "Remove this day's Log" }).click();
+  await expect(page.getByText("Nothing logged for this day yet.")).toBeVisible();
   await expect(dayButton(page, /period day/)).toHaveCount(0);
 });
 

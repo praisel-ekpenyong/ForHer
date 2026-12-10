@@ -1,8 +1,10 @@
 import { backend, backendConfigured } from "../backend/backend.ts";
 import { localChanges } from "../store/localChanges.ts";
 import { syncCircle } from "./circleSync.ts";
+import { syncCustomSymptoms } from "./customSymptomSync.ts";
 import { syncLogs } from "./logSync.ts";
 import { supabaseCircleServer } from "./supabaseCircleServer.ts";
+import { supabaseCustomSymptomServer } from "./supabaseCustomSymptomServer.ts";
 import { supabaseLogServer } from "./supabaseLogServer.ts";
 import { supabaseServer } from "./supabaseServer.ts";
 import { supabaseSupportRequestServer } from "./supabaseSupportRequestServer.ts";
@@ -23,13 +25,14 @@ function takeRequest(): boolean {
   return requested;
 }
 
-/** Her preferences, then her Circle Members, her Logs, then her Support Requests: "failed" if any failed. */
+/** Her preferences, then her Circle Members, her Logs and custom symptoms, then her Support Requests: "failed" if any failed. */
 async function syncEverything(): Promise<SyncOutcome> {
   const preferences = await sync(supabaseServer);
   const circle = await syncCircle(supabaseCircleServer);
   const logs = await syncLogs(supabaseLogServer);
+  const customSymptoms = await syncCustomSymptoms(supabaseCustomSymptomServer);
   const supportRequests = await syncSupportRequests(supabaseSupportRequestServer);
-  const failed = [preferences, circle, logs, supportRequests].includes("failed");
+  const failed = [preferences, circle, logs, customSymptoms, supportRequests].includes("failed");
   return failed ? "failed" : supportRequests;
 }
 
@@ -54,7 +57,7 @@ export function requestSync(): void {
 }
 
 /**
- * Keeps her preferences, Circle Members, Logs and Support Requests in sync (ADR-0005): when the app opens or comes back
+ * Keeps her preferences, Circle Members, Logs, custom symptoms and Support Requests in sync (ADR-0005): when the app opens or comes back
  * into view, when the phone comes back online, when she signs in, and after
  * every change she makes. Builds without a backend (PR previews) never sync.
  */

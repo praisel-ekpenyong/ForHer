@@ -1,6 +1,7 @@
 import { Dexie, type EntityTable } from "dexie";
 import type { CircleMember, CircleMemberDetails } from "../circle/circleMembers.ts";
-import type { Log, LogFlow } from "../logs/logs.ts";
+import type { CustomSymptom } from "../logs/customSymptoms.ts";
+import type { Log, LogDetails } from "../logs/logs.ts";
 import type { ListKey } from "../preferences/lists.ts";
 import type { SupportRequestRecord } from "../support-requests/supportRequests.ts";
 
@@ -36,19 +37,28 @@ export interface CircleOutboxEntry {
 }
 
 /**
- * A period day logged, changed or removed on this phone and not yet on the
- * server, keyed by the day (one Log per day). `flow` is null for a removal.
+ * A day's Log logged, changed or removed on this phone and not yet on the
+ * server, keyed by the day (one Log per day). A removal holds no details.
  */
-export interface LogOutboxEntry {
+export interface LogOutboxEntry extends LogDetails {
   date: string;
   id: string;
-  flow: LogFlow | null;
+  updatedAt: string;
+}
+
+/**
+ * A custom symptom created, renamed or removed on this phone and not yet on
+ * the server. `name` is null for a removal.
+ */
+export interface CustomSymptomOutboxEntry {
+  id: string;
+  name: string | null;
   updatedAt: string;
 }
 
 /** How far sync has pulled, for one account: the newest server time seen. */
 export interface SyncState {
-  id: "preferences" | "circle-members" | "logs" | "support-requests";
+  id: "preferences" | "circle-members" | "logs" | "custom-symptoms" | "support-requests";
   userId: string;
   cursor: string | null;
 }
@@ -61,6 +71,8 @@ export const db = new Dexie("forher") as Dexie & {
   circleOutbox: EntityTable<CircleOutboxEntry, "id">;
   logs: EntityTable<Log, "id">;
   logOutbox: EntityTable<LogOutboxEntry, "date">;
+  customSymptoms: EntityTable<CustomSymptom, "id">;
+  customSymptomOutbox: EntityTable<CustomSymptomOutboxEntry, "id">;
   supportRequests: EntityTable<SupportRequestRecord, "id">;
   supportRequestOutbox: EntityTable<SupportRequestRecord, "id">;
 };
@@ -84,3 +96,20 @@ const version5 = {
 };
 db.version(4).stores(version5);
 db.version(5).stores(version5);
+// Custom symptoms (#7) added their tables as version 6. Logs written by
+// earlier versions hold only flow; give their missing fields the empty
+// values the full daily Log uses for "nothing recorded".
+db.version(6)
+  .stores({ ...version5, customSymptoms: "id", customSymptomOutbox: "id" })
+  .upgrade(async (tx) => {
+    for (const table of [tx.table("logs"), tx.table("logOutbox")]) {
+      await table.toCollection().modify((row: Record<string, unknown>) => {
+        row.painScore ??= null;
+        row.painLocations ??= [];
+        row.symptomIds ??= [];
+        row.mood ??= null;
+        row.painReliefTaken ??= null;
+        row.notes ??= null;
+      });
+    }
+  });
