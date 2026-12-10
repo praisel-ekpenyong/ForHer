@@ -46,14 +46,35 @@ test("one User cannot read or change another User's Circle Members", async () =>
   const change = await bisi.client.from("circle_members").update({ phone: "+2349012345678" }).eq("user_id", ada.userId).select();
   expect(change.data).toEqual([]);
 
-  const overwrite = await push(bisi, { ...adasMum, user_id: ada.userId, phone: "+2349012345678", updated_at: "2026-12-10T10:00:00Z" });
-  expect(overwrite.error?.code).toBe("42501");
+  // Grants refuse this one before row-level security is consulted: the
+  // insert and update column grants (…_circle_members.sql) do not list
+  // `user_id`, so naming Ada as the owner gets 42501 either way.
+  const namingAda = await push(bisi, { ...adasMum, user_id: ada.userId, phone: "+2349012345678", updated_at: "2026-12-10T10:00:00Z" });
+  expect(namingAda.error?.code).toBe("42501");
+
+  // An overwrite by Circle Member id alone names only granted columns, so
+  // row-level security is the only thing between Bisi and Ada's row: the
+  // update policy sees no row of Ada's for her to change.
+  const changeById = await bisi.client.from("circle_members").update({ phone: "+2349012345678" }).eq("id", adasMum.id).select();
+  expect(changeById.error).toBeNull();
+  expect(changeById.data).toEqual([]);
+
+  // The upsert overwrite grants allow: no `user_id`, Ada's Circle Member
+  // id, a new number and a later edit. `user_id` defaults to Bisi, so this
+  // can land at most as her own row; Ada's row must be unchanged below.
+  const overwrite = await push(bisi, { id: adasMum.id, name: adasMum.name, phone: "+2349012345678", channel: adasMum.channel, updated_at: "2026-12-10T10:00:00Z" });
+  expect(overwrite.error).toBeNull();
 
   const remove = await bisi.client.from("circle_members").delete().eq("user_id", ada.userId).select();
   expect(remove.data ?? []).toEqual([]);
 
   const adas = await ada.client.from("circle_members").select("id, phone");
   expect(adas.data).toEqual([{ id: adasMum.id, phone: "+2348031234567" }]);
+
+  // Bisi's grants-allowed overwrite landed as her own separate row with the
+  // same Circle Member id, which is allowed; Ada's row above is untouched.
+  const bisis = await bisi.client.from("circle_members").select("id, phone");
+  expect(bisis.data).toEqual([{ id: adasMum.id, phone: "+2349012345678" }]);
 });
 
 test("the same Circle Member id in two accounts stays two separate rows", async () => {
