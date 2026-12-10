@@ -1,7 +1,10 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { usePushRegistrar } from "../app/services.tsx";
+import { useClock, usePushRegistrar } from "../app/services.tsx";
+import { recordEvent } from "../events/events.ts";
+import { syncEvents } from "../sync/eventSync.ts";
+import { supabaseEventServer } from "../sync/supabaseEventServer.ts";
 import { useIsStaff } from "../admin/SupportAdmin.tsx";
 import { AppLockSettings } from "../applock/AppLockSettings.tsx";
 import { DoctorReportExport } from "../report/DoctorReportExport.tsx";
@@ -33,6 +36,7 @@ export function AccountSettings() {
   const [confirmingWipe, setConfirmingWipe] = useState(false);
   const [wipeNote, setWipeNote] = useState<QuickWipeOutcome | null>(null);
   const pushRegistrar = usePushRegistrar();
+  const clock = useClock();
 
   useEffect(() => {
     if (!signedIn) return;
@@ -73,6 +77,16 @@ export function AccountSettings() {
     const outcome = await quickWipeNow({
       ...deps,
       unsubscribePush: () => pushRegistrar.unsubscribe(),
+      // Pilot event (issue #20): record the quick-wipe and, when online, push
+      // her queued events before the wipe deletes them with her account.
+      // Offline there is nothing to push to, and the phone wipe below clears
+      // the local queue like everything else. Best-effort either way.
+      recordQuickWipeEvent: async () => {
+        await recordEvent("quick-wipe", clock.now());
+        if (typeof navigator !== "undefined" && navigator.onLine) {
+          await syncEvents(supabaseEventServer);
+        }
+      },
     }).catch((): QuickWipeOutcome => "pending");
     setBusy(false);
     if (outcome === "pending") {

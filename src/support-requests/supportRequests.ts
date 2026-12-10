@@ -1,6 +1,7 @@
 import { liveQuery } from "dexie";
 import { useEffect, useState } from "react";
 import { defaultWording, messageText } from "../circle/wording.ts";
+import { supportRequestSentEventName } from "../events/events.ts";
 import type { Dispatch } from "../dispatch/dispatch.ts";
 import type { Position } from "../location/location.ts";
 import { db } from "../store/db.ts";
@@ -213,9 +214,16 @@ async function recordAndDispatch<M extends { text: string; link: string }>(
     onItLink: token === null ? null : `${deps.origin}/on-it/${token}`,
   });
 
-  await db.transaction("rw", db.supportRequests, db.supportRequestOutbox, async () => {
+  await db.transaction("rw", db.supportRequests, db.supportRequestOutbox, db.eventOutbox, async () => {
     await db.supportRequests.put(record);
     if (record.createdOffline) await db.supportRequestOutbox.put(record);
+    // Pilot event (issue #20), in the same transaction: the kind only,
+    // carried inside the event name itself — never who it went to or where.
+    await db.eventOutbox.put({
+      id: crypto.randomUUID(),
+      eventName: supportRequestSentEventName(record.kind),
+      occurredAt: record.createdAt,
+    });
   });
   localChanges.dispatchEvent(new Event("change"));
 

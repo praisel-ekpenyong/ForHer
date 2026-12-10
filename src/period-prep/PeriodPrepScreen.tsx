@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useDispatch } from "../app/services.tsx";
+import { useClock, useDispatch } from "../app/services.tsx";
+import { recordEvent } from "../events/events.ts";
 import { useCircleMembers } from "../circle/circleMembers.ts";
 import { shipped } from "../content/content.ts";
 import { ESSENTIALS } from "../meals/essentials.ts";
@@ -21,7 +23,16 @@ const button =
  */
 export function PeriodPrepScreen() {
   const { t } = useTranslation();
+  const clock = useClock();
   const dispatch = useDispatch();
+  // Pilot event (issue #20): Period Prep opened, once per visit, queued on
+  // this phone and best-effort — it can never break or block this screen.
+  const openedRecorded = useRef(false);
+  useEffect(() => {
+    if (openedRecorded.current) return;
+    openedRecorded.current = true;
+    void recordEvent("period-prep-opened", clock.now());
+  }, [clock]);
   const members = useCircleMembers();
   const likedMeals = useList("liked-meals");
   const essentials = useList("essentials");

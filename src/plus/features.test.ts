@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { i18n } from "../i18n/i18n.ts";
-import { FREE_CIRCLE_MEMBERS, canAddCircleMember } from "./features.ts";
+import { FREE_CIRCLE_MEMBERS, PLUS_PILOT_PRICE_LABEL, canAddCircleMember } from "./features.ts";
 
 describe("Circle Member limit (ADR-0004; spec, story 51)", () => {
   const free = { plusUnlocked: false };
@@ -18,6 +18,10 @@ describe("Circle Member limit (ADR-0004; spec, story 51)", () => {
 
     expect(message).toBe("A free Support Circle holds up to 3 people.");
     expect(message).not.toContain("has 3 people");
+  });
+
+  it("the Plus screen's pilot-placeholder price is the one named constant (issue #20; no price exists anywhere else in the repo)", () => {
+    expect(PLUS_PILOT_PRICE_LABEL).toBe("₦2,000");
   });
 
   it("with Plus unlocked there is no limit", () => {

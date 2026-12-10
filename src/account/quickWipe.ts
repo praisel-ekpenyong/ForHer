@@ -74,6 +74,14 @@ export interface QuickWipeDeps {
   /** Signs out on this phone only, without asking the server (works offline). */
   signOutLocal(): Promise<void>;
   randomToken(): string;
+  /**
+   * Records the pilot `quick-wipe` event (issue #20) before deletion.
+   * Best-effort and optional: the event is then removed with everything
+   * else her Quick Wipe deletes, exactly as the ticket requires — it is
+   * recorded (and pushed when she is online) so the wipe is emitted like
+   * every listed event, never kept. A failure here never breaks the wipe.
+   */
+  recordQuickWipeEvent?: () => Promise<void>;
 }
 
 export function loadQuickWipeRecord(storage: StorageLike): QuickWipeRecord | null {
@@ -213,6 +221,9 @@ export type QuickWipeOutcome = "deleted" | "pending";
  * unsubscribed, signed out locally.
  */
 export async function quickWipeNow(deps: QuickWipeDeps): Promise<QuickWipeOutcome> {
+  // The pilot quick-wipe event first (issue #20): recorded and, when online,
+  // pushed before her account — events included — is deleted below.
+  await deps.recordQuickWipeEvent?.().catch(() => undefined);
   const session = await deps.server.currentSession().catch(() => null);
   const record = loadQuickWipeRecord(deps.storage);
   const token = session && record?.userId === session.userId ? record.token : undefined;

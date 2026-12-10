@@ -57,6 +57,9 @@ export const USER_OWNED_TABLES = [
   "acknowledgements",
   "push_subscriptions",
   "support_staff",
+  // Pilot events (issue #20): enumerated by private.delete_user_data like
+  // every other User-owned table, so a wipe must leave none behind.
+  "events",
 ] as const;
 
 /**

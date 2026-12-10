@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode, type SubmitEvent } from "r
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { useClock } from "../app/services.tsx";
+import { recordEvent } from "../events/events.ts";
 import { backendConfigured } from "../backend/backend.ts";
 import {
   completeSignup,
@@ -144,6 +145,11 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
     const saved = await attempt(() => completeSignup(details));
     if (saved.ok) {
       if (saved.created || saveMayHaveLanded.current) {
+        // Pilot event (issue #20): onboarding completed, once, here — a
+        // retry after a save that may have landed is her first completion,
+        // and an already-signed-up retry (below) is not a new one. Best
+        // effort: never blocks or breaks finishing sign-up.
+        await recordEvent("onboarding-completed", clock.now());
         // Her account is new: offer to add one person she'd call on a bad day.
         await navigate({ to: "/welcome" });
       } else {
