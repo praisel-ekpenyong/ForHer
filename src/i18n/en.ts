@@ -30,7 +30,7 @@ export const en = {
     title: "Set up Comfort Mode",
     intro: "Do this when you feel well, so Comfort Mode is ready when you don't.",
     locationHeading: "Nearest hospitals",
-    locationWhy: "Allow location so Comfort Mode can list the hospitals closest to you first. ForHer only checks it when you open Comfort Mode.",
+    locationWhy: "Allow location so Comfort Mode can list the hospitals closest to you first. ForHer keeps the place it found on this phone, so Comfort Mode can still sort them when the browser asks again. It never sends that place anywhere.",
     allowLocation: "Allow location",
     locationAllowed: "Location allowed. Comfort Mode will show the nearest hospitals first.",
     locationRefused: "Location is off. Comfort Mode will still list every hospital.",

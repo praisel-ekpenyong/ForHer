@@ -29,13 +29,29 @@ export function askForPosition(): Promise<Position | null> {
   return readPosition();
 }
 
-/** Her location if she already allowed it; never shows a prompt. */
-export async function positionIfAllowed(): Promise<Position | null> {
-  if (!("geolocation" in navigator) || !("permissions" in navigator)) return null;
+/**
+ * Whether she has allowed location, as far as the browser will say without
+ * prompting. "unknown" covers every case where it cannot say: the permission
+ * lapsed back to "prompt" (Safari can grant location per session), there is
+ * no Permissions API (Safari before 16), asking about it fails, or the phone
+ * has no location at all. Reading the position in those cases could put a
+ * prompt in front of her mid-crisis, so Comfort Mode sorts by the place
+ * remembered from setup instead — unless she denied, which is honoured.
+ */
+export type LocationPermission = "granted" | "denied" | "unknown";
+
+/** Her location permission, looked up without reading her location or prompting. */
+export async function locationPermission(): Promise<LocationPermission> {
+  if (!("geolocation" in navigator) || !("permissions" in navigator)) return "unknown";
   try {
     const permission = await navigator.permissions.query({ name: "geolocation" });
-    return permission.state === "granted" ? await readPosition() : null;
+    return permission.state === "granted" || permission.state === "denied" ? permission.state : "unknown";
   } catch {
-    return null;
+    return "unknown";
   }
+}
+
+/** Her location if she already allowed it; never shows a prompt. */
+export async function positionIfAllowed(): Promise<Position | null> {
+  return (await locationPermission()) === "granted" ? readPosition() : null;
 }
