@@ -1,73 +1,66 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useClock, useDispatch } from "../app/services.tsx";
-import { supportRequestMessage, testRows } from "./links.ts";
+import { describeDevice, userAgentString } from "./device.ts";
+import { supportRequestMessage, testRows, WEB_SHARE_ROW_ID } from "./links.ts";
 import { buildSamplePdf } from "./pdf.ts";
+import { buildReport, clearSaved, emptyReport, readSaved, saveSaved, type SavedReport } from "./report.ts";
 
 /**
  * Hidden device test for #02: one tap target per outbound link shape, using
  * the same Dispatch the app uses. Every tap is recorded and the whole run can
- * be copied as a text report. Test-only; removed before #33 merges.
+ * be copied as a text report. Test-only; removed from this PR before it merges.
+ *
+ * Its copy stays inline rather than in src/i18n/en.ts: the page and its
+ * strings are removed before merge and must never reach production.
  */
-
-interface Outcome {
-  at: string;
-  note: string;
-}
-
-const STORAGE_KEY = "forher-device-test-report";
-
-function readOutcomes(): ReadonlyMap<string, Outcome> {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return new Map();
-    const parsed = JSON.parse(raw) as Record<string, Outcome>;
-    return new Map(Object.entries(parsed));
-  } catch {
-    return new Map();
-  }
-}
-
-function buildReport(
-  device: string,
-  pageUrl: string,
-  startedAt: string,
-  outcomes: ReadonlyMap<string, Outcome>,
-): string {
-  return [
-    `Device: ${device}`,
-    "ForHer device test",
-    `Page: ${pageUrl}`,
-    `Started: ${startedAt}`,
-    "",
-    "Format | Tapped at | Note",
-    ...testRows().map((row) => {
-      const outcome = outcomes.get(row.id);
-      return `${row.id} | ${outcome?.at ?? "not tapped"} | ${outcome?.note ?? ""}`;
-    }),
-  ].join("\n");
-}
-
 export function DeviceTest() {
   const dispatch = useDispatch();
   const clock = useClock();
-  const [outcomes, setOutcomes] = useState(readOutcomes);
+  const [saved, setSaved] = useState<SavedReport>(readSaved);
+  const savedRef = useRef(saved);
   const [startedAt] = useState(() => clock.now().toISOString());
+  const [device, setDevice] = useState(userAgentString);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
 
-  const device = navigator.userAgent;
-  const report = buildReport(device, document.URL, startedAt, outcomes);
+  useEffect(() => {
+    let mounted = true;
+    void describeDevice().then((described) => {
+      if (mounted) setDevice(described);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const report = buildReport({
+    device,
+    pageUrl: document.URL,
+    startedAt,
+    outcomes: saved.outcomes,
+    notes: saved.notes,
+  });
+
+  const persist = (next: SavedReport) => {
+    savedRef.current = next;
+    saveSaved(next);
+    setSaved(next);
+  };
 
   const record = (id: string, note: string) => {
-    setOutcomes((current) => {
-      const next = new Map(current).set(id, { at: clock.now().toISOString(), note });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(next)));
-      return next;
-    });
+    const current = savedRef.current;
+    persist({ ...current, outcomes: { ...current.outcomes, [id]: { at: clock.now().toISOString(), note } } });
+  };
+
+  const setNote = (id: string, note: string) => {
+    const current = savedRef.current;
+    persist({ ...current, notes: { ...current.notes, [id]: note } });
   };
 
   const open = (id: string, link: string) => {
-    dispatch.open(link);
+    // Save the tap before Dispatch hands the phone to another app, so a
+    // navigation or suspension cannot lose it.
     record(id, "");
+    dispatch.open(link);
   };
 
   const sharePdf = async () => {
@@ -77,14 +70,14 @@ export function DeviceTest() {
       typeof navigator.canShare !== "function" ||
       !navigator.canShare({ files: [file] })
     ) {
-      record("web-share-pdf", "Web Share of files not supported");
+      record(WEB_SHARE_ROW_ID, "Web Share of files not supported");
       return;
     }
     try {
       await navigator.share({ files: [file], title: "ForHer device test" });
-      record("web-share-pdf", "Shared");
+      record(WEB_SHARE_ROW_ID, "Shared");
     } catch (error) {
-      record("web-share-pdf", error instanceof Error ? `Not shared: ${error.message}` : "Not shared");
+      record(WEB_SHARE_ROW_ID, error instanceof Error ? `Not shared: ${error.message}` : "Not shared");
     }
   };
 
@@ -98,8 +91,8 @@ export function DeviceTest() {
   };
 
   const reset = () => {
-    localStorage.removeItem(STORAGE_KEY);
-    setOutcomes(new Map());
+    clearSaved();
+    persist(emptyReport());
     setCopyState("idle");
   };
 
@@ -121,13 +114,15 @@ export function DeviceTest() {
 
       <section aria-labelledby="message" className="flex flex-col gap-2">
         <h2 id="message" className="text-xl font-semibold">Message being sent</h2>
-        <pre className="overflow-x-auto rounded-xl bg-white p-3 text-sm shadow-sm">{supportRequestMessage()}</pre>
+        <pre data-testid="message" className="overflow-x-auto rounded-xl bg-white p-3 text-sm shadow-sm">
+          {supportRequestMessage()}
+        </pre>
       </section>
 
       <section aria-labelledby="rows" className="flex flex-col gap-3">
         <h2 id="rows" className="text-xl font-semibold">Tap each one</h2>
         {testRows().map((row) => {
-          const outcome = outcomes.get(row.id);
+          const outcome = saved.outcomes[row.id];
           return (
             <div key={row.id} className="flex flex-col gap-1">
               <button
@@ -146,6 +141,14 @@ export function DeviceTest() {
                   {outcome.note ? ` — ${outcome.note}` : ""}
                 </p>
               )}
+              <input
+                type="text"
+                value={saved.notes[row.id] ?? ""}
+                onChange={(event) => { setNote(row.id, event.currentTarget.value); }}
+                aria-label={`Note for ${row.label}`}
+                placeholder="Your note"
+                className="rounded-xl border border-ink-700/40 bg-white px-3 py-2 text-sm"
+              />
             </div>
           );
         })}

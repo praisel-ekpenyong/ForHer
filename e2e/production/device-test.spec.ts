@@ -1,11 +1,8 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { expect, test } from "../fixtures.ts";
+import { productionBundle } from "./bundle.ts";
 
 // The production build must not serve the hidden device-test page (#33), even
 // while the PR preview that hosts it is live.
-const BUILD = "dist-production-e2e";
-
 test("production does not serve the hidden device test", async ({ page }) => {
   await page.goto("/device-test");
 
@@ -14,10 +11,7 @@ test("production does not serve the hidden device test", async ({ page }) => {
 });
 
 test("no device-test code is in the production build", () => {
-  const files = readdirSync(BUILD, { recursive: true, encoding: "utf8" }).filter((file) =>
-    /\.(js|html|json|webmanifest)$/.test(file),
-  );
-  const code = files.map((file) => readFileSync(join(BUILD, file), "utf8")).join("\n");
+  const { files, code } = productionBundle();
   expect(files.some((file) => file.endsWith(".js"))).toBe(true);
 
   for (const marker of ["ForHer device test", "device-test-token", "Sample Support Request attachment"]) {

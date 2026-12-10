@@ -1,7 +1,6 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures.ts";
+import { productionBundle } from "./bundle.ts";
 
 // What main deploys before clinician sign-off: no placeholder health content
 // (ADR-0002). There are no test seams in this build.
@@ -50,11 +49,8 @@ test("before sign-off, setup doesn't ask for location: there are no hospitals to
 });
 
 // The production build the server above serves (playwright.config.ts).
-const BUILD = "dist-production-e2e";
-
 test("unreviewed health content isn't in the app's code at all", () => {
-  const files = readdirSync(BUILD, { recursive: true, encoding: "utf8" }).filter((file) => /\.(js|html|json|webmanifest)$/.test(file));
-  const code = files.map((file) => readFileSync(join(BUILD, file), "utf8")).join("\n");
+  const { files, code } = productionBundle();
   expect(files.some((file) => file.endsWith(".js"))).toBe(true);
 
   // One line from each placeholder list, the placeholder phone numbers, and

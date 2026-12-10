@@ -68,13 +68,20 @@ export function linkShapes(): readonly LinkShape[] {
 }
 
 export interface TestRow {
-  id: string;
+  id: TestRowId;
   label: string;
   /** Absent for Web Share, which shares a file rather than opening a link. */
   link?: string;
 }
 
+export const WEB_SHARE_ROW_ID = "web-share-pdf";
+
+export type TestRowId = LinkShapeId | typeof WEB_SHARE_ROW_ID;
+
 /** Every row the report lists, including the Web Share row. */
 export function testRows(): readonly TestRow[] {
-  return [...linkShapes(), { id: "web-share-pdf", label: "Share a small PDF on WhatsApp (Web Share)" }];
+  return [
+    ...linkShapes(),
+    { id: WEB_SHARE_ROW_ID, label: "Share a small PDF on WhatsApp (Web Share)" },
+  ];
 }
