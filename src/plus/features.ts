@@ -15,20 +15,24 @@ export const PILOT_FEATURES: Features = { plusUnlocked: true };
 export const FREE_CIRCLE_MEMBERS = 3;
 
 /**
- * ⚠️ PILOT-PLACEHOLDER PRICE — NEEDS HUMAN CONFIRMATION BEFORE ANY REAL USE.
- *
- * No price for ForHer Plus exists anywhere in this repo or spec (searched:
- * src, docs/spec-v1.md mentions only "its price"). Issue #20 requires the
- * Plus screen to show a price, so this ONE constant is an invented pilot
- * placeholder (₦2,000/month) pending a product decision — it is not a
- * pricing decision, nothing is charged at it, and changing the decision
- * means changing only here (the screen formats this label). Flagged in the
- * #20 implementation report for human/code review.
+ * Planned ForHer Plus prices, decided by the product owner: ₦4,999/month
+ * or ₦24,999/year. These are the ONLY price constants (the screen formats
+ * these labels); nothing is charged at them during the pilot — the screen
+ * says so. The yearly saving shown is the true arithmetic difference
+ * against 12 monthly payments, never a months-free claim.
  */
-export const PLUS_PILOT_PRICE_NAIRA = 2000;
+export const PLUS_MONTHLY_PRICE_NAIRA = 4999;
+export const PLUS_YEARLY_PRICE_NAIRA = 24999;
 
-/** The placeholder price as shown on the Plus screen, e.g. "₦2,000". */
-export const PLUS_PILOT_PRICE_LABEL = `₦${PLUS_PILOT_PRICE_NAIRA.toLocaleString("en-NG")}`;
+/** What a year of monthly payments costs over the yearly price (₦34,989). */
+export const PLUS_YEARLY_SAVING_NAIRA = PLUS_MONTHLY_PRICE_NAIRA * 12 - PLUS_YEARLY_PRICE_NAIRA;
+
+const naira = (amount: number) => `₦${amount.toLocaleString("en-NG")}`;
+
+/** The planned prices as shown on the Plus screen, e.g. "₦4,999". */
+export const PLUS_MONTHLY_PRICE_LABEL = naira(PLUS_MONTHLY_PRICE_NAIRA);
+export const PLUS_YEARLY_PRICE_LABEL = naira(PLUS_YEARLY_PRICE_NAIRA);
+export const PLUS_YEARLY_SAVING_LABEL = naira(PLUS_YEARLY_SAVING_NAIRA);
 
 export function canAddCircleMember(count: number, features: Features): boolean {
   return features.plusUnlocked || count < FREE_CIRCLE_MEMBERS;

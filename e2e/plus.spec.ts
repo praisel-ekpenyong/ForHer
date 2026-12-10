@@ -16,9 +16,11 @@ test("the Plus screen shows its contents and planned price, and the interest tap
   await expect(phone.getByText("Pattern insights from your Logs")).toBeVisible();
   await expect(phone.getByText("A detailed Doctor Report")).toBeVisible();
   await expect(phone.getByText("Full meal plans")).toBeVisible();
-  // The pilot-placeholder price (PLUS_PILOT_PRICE_NAIRA in src/plus/features.ts):
+  // The decided planned prices (PLUS_*_PRICE_NAIRA in src/plus/features.ts):
   // shown as planned, with the pilot's nothing-charged honesty next to it.
-  await expect(phone.getByText("₦2,000 a month.")).toBeVisible();
+  await expect(
+    phone.getByText("₦4,999 a month or ₦24,999 a year — save ₦34,989 a year versus monthly."),
+  ).toBeVisible();
   await expect(phone.getByText(/nothing is charged/)).toBeVisible();
 
   await phone.getByRole("button", { name: "I'd pay for this" }).click();
@@ -38,7 +40,9 @@ test("with Plus locked (after the pilot) the screen still shows, and safety and 
   await seams.lockPlus();
   await page.goto("/plus");
   await expect(page.getByRole("heading", { name: "ForHer Plus" })).toBeVisible();
-  await expect(page.getByText("₦2,000 a month.")).toBeVisible();
+  await expect(
+    page.getByText("₦4,999 a month or ₦24,999 a year — save ₦34,989 a year versus monthly."),
+  ).toBeVisible();
 
   // The free list (ADR-0004) is untouched by Plus: Comfort Mode still opens.
   await page.goto("/comfort");

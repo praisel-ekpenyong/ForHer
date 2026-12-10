@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { i18n } from "../i18n/i18n.ts";
-import { FREE_CIRCLE_MEMBERS, PLUS_PILOT_PRICE_LABEL, canAddCircleMember } from "./features.ts";
+import {
+  FREE_CIRCLE_MEMBERS,
+  PLUS_MONTHLY_PRICE_LABEL,
+  PLUS_MONTHLY_PRICE_NAIRA,
+  PLUS_YEARLY_PRICE_LABEL,
+  PLUS_YEARLY_PRICE_NAIRA,
+  PLUS_YEARLY_SAVING_LABEL,
+  PLUS_YEARLY_SAVING_NAIRA,
+  canAddCircleMember,
+} from "./features.ts";
 
 describe("Circle Member limit (ADR-0004; spec, story 51)", () => {
   const free = { plusUnlocked: false };
@@ -20,8 +29,15 @@ describe("Circle Member limit (ADR-0004; spec, story 51)", () => {
     expect(message).not.toContain("has 3 people");
   });
 
-  it("the Plus screen's pilot-placeholder price is the one named constant (issue #20; no price exists anywhere else in the repo)", () => {
-    expect(PLUS_PILOT_PRICE_LABEL).toBe("₦2,000");
+  it("the Plus screen's planned prices are the decided constants (issue #20)", () => {
+    expect(PLUS_MONTHLY_PRICE_NAIRA).toBe(4999);
+    expect(PLUS_YEARLY_PRICE_NAIRA).toBe(24999);
+    expect(PLUS_MONTHLY_PRICE_LABEL).toBe("₦4,999");
+    expect(PLUS_YEARLY_PRICE_LABEL).toBe("₦24,999");
+    // The saving the screen states is the true difference against
+    // 12 monthly payments — ₦59,988 − ₦24,999 = ₦34,989.
+    expect(PLUS_YEARLY_SAVING_NAIRA).toBe(34989);
+    expect(PLUS_YEARLY_SAVING_LABEL).toBe("₦34,989");
   });
 
   it("with Plus unlocked there is no limit", () => {
