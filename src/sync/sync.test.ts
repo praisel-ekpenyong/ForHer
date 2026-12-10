@@ -187,4 +187,25 @@ describe("Preference sync (ADR-0005)", () => {
     expect(bisis.rows.size).toBe(0);
     expect(await loadList("essentials")).toEqual([]);
   });
+
+  it("forgets one account's lists when its first sync pushed them but could not pull (#43)", async () => {
+    const adas = remote(() => {
+      adas.goOffline();
+      return Promise.resolve();
+    });
+    await setListed("essentials", "pads", true, at("09:00"));
+    expect(await sync(adas.server)).toBe("failed");
+    // The push reached Ada's server before the pull failed.
+    expect(adas.rows.get("essentials")?.ids).toEqual(["pads"]);
+
+    // Ada keeps using this phone before Bisi signs in: this change is unsent.
+    await setListed("essentials", "tampons", true, at("09:30"));
+
+    const bisis = remote();
+    bisis.signInAs("bisi");
+    await sync(bisis.server);
+
+    expect(bisis.rows.size).toBe(0);
+    expect(await loadList("essentials")).toEqual([]);
+  });
 });
