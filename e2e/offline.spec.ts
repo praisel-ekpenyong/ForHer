@@ -32,3 +32,16 @@ test("after she sees it is ready, ForHer reopens with no connection", async ({ b
     await browser?.close();
   }
 });
+
+test("once ForHer is ready, Comfort Mode opens with no connection", async ({ page, context }) => {
+  await page.goto("/");
+  await expect(page.getByRole("status")).toHaveText("Ready to use without internet.");
+
+  await context.setOffline(true);
+  await page.goto("/comfort");
+
+  await expect(page.getByRole("heading", { name: "Comfort Mode" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Warmth on your belly" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "This helps me" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Call Placeholder Hospital Garki" })).toBeVisible();
+});

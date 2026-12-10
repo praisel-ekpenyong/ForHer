@@ -31,6 +31,15 @@ export default defineConfig({
         orientation: "portrait",
         background_color: CREAM,
         theme_color: BERRY,
+        // Long-pressing the home-screen icon offers Comfort Mode (route in src/app/router.tsx).
+        shortcuts: [
+          {
+            name: "Comfort Mode",
+            short_name: "Comfort",
+            url: "/comfort",
+            icons: [{ src: "pwa-192x192.png", sizes: "192x192", type: "image/png" }],
+          },
+        ],
       },
       injectManifest: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico}"],

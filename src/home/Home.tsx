@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useClock, useDispatch } from "../app/services.tsx";
 import { useOfflineReady } from "../app/useOfflineReady.ts";
@@ -26,10 +27,19 @@ export function Home() {
       <p role="status" className="text-sm text-ink-700">
         {offlineReady ? t("home.offlineReady") : t("home.offlinePreparing")}
       </p>
+      <Link
+        to="/comfort"
+        className="mt-auto rounded-2xl border-2 border-berry-700 px-6 py-4 text-center text-lg font-semibold text-berry-800"
+      >
+        {t("home.comfortMode")}
+      </Link>
+      <Link to="/comfort/setup" className="text-center font-semibold text-berry-800 underline">
+        {t("home.comfortSetup")}
+      </Link>
       <button
         type="button"
         onClick={() => { dispatch.open("tel:112"); }}
-        className="mt-auto rounded-2xl bg-berry-700 px-6 py-4 text-lg font-semibold text-white active:bg-berry-800"
+        className=" rounded-2xl bg-berry-700 px-6 py-4 text-lg font-semibold text-white active:bg-berry-800"
       >
         {t("home.call112")}
       </button>
