@@ -2,6 +2,7 @@ import { z } from "zod";
 import { useLoadedOnce } from "../app/useLoadedOnce.ts";
 import type { Position } from "../location/location.ts";
 import { db } from "../store/db.ts";
+import { SUPPORT_REQUEST_KINDS, type SupportRequestKind } from "../support-requests/composer.ts";
 
 /**
  * What Comfort Mode remembers on this phone: the techniques she marked
@@ -12,6 +13,8 @@ import { db } from "../store/db.ts";
 const ComfortPreferences = z.object({
   helpfulTechniques: z.array(z.string()).default([]),
   savedClinic: z.object({ name: z.string().min(1), phone: z.string().min(1) }).nullable().default(null),
+  /** The Support Request kinds she chose for Comfort Mode (issue #11); every kind until she chooses fewer. */
+  supportRequestKinds: z.array(z.enum(SUPPORT_REQUEST_KINDS)).default([...SUPPORT_REQUEST_KINDS]),
 });
 
 export type ComfortPreferences = z.infer<typeof ComfortPreferences>;
@@ -47,6 +50,19 @@ export function setTechniqueHelpful(id: string, helpful: boolean): Promise<void>
 
 export function saveClinic(clinic: SavedClinic): Promise<void> {
   return updateComfortPreferences((current) => ({ ...current, savedClinic: clinic }));
+}
+
+/**
+ * The Support Request kinds she wants in Comfort Mode, in the usual order.
+ * Choosing none keeps the ones she had: Comfort Mode must always offer her
+ * a way to ask for help.
+ */
+export function setSupportRequestKinds(kinds: readonly SupportRequestKind[]): Promise<void> {
+  const chosen = SUPPORT_REQUEST_KINDS.filter((kind) => kinds.includes(kind));
+  return updateComfortPreferences((current) => ({
+    ...current,
+    supportRequestKinds: chosen.length > 0 ? chosen : current.supportRequestKinds,
+  }));
 }
 
 const LastKnownPosition = z.object({

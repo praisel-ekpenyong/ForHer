@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byDistanceFrom, helpfulFirst, placesToCall } from "./ordering.ts";
+import { byDistanceFrom, helpfulFirst, mostUsedFirst, placesToCall } from "./ordering.ts";
 
 describe("helpfulFirst", () => {
   const techniques = [{ id: "heat" }, { id: "positions" }, { id: "breathing" }, { id: "movement" }];
@@ -17,6 +17,26 @@ describe("helpfulFirst", () => {
       "breathing",
       "movement",
     ]);
+  });
+});
+
+describe("mostUsedFirst", () => {
+  const kinds = ["call-me", "check-on-me", "bring-food", "bring-pads"] as const;
+
+  it("puts the Support Request kinds she uses most first (issue #11)", () => {
+    const counts = new Map<string, number>([["bring-food", 3], ["call-me", 1]]);
+
+    expect(mostUsedFirst(kinds, counts)).toEqual(["bring-food", "call-me", "check-on-me", "bring-pads"]);
+  });
+
+  it("keeps the usual order between kinds used equally often, and when she has used none", () => {
+    expect(mostUsedFirst(kinds, new Map([["bring-pads", 2], ["check-on-me", 2]]))).toEqual([
+      "check-on-me",
+      "bring-pads",
+      "call-me",
+      "bring-food",
+    ]);
+    expect(mostUsedFirst(kinds, new Map())).toEqual([...kinds]);
   });
 });
 
