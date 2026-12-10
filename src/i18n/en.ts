@@ -165,6 +165,46 @@ export const en = {
       },
     },
   },
+  // Pilot support staff only (issue #19). Staff can look up an account,
+  // reset an App Lock PIN after identity checks, and remove a Circle
+  // Member's number when that person asks. Logs are never shown here —
+  // the server refuses staff Log access outright.
+  admin: {
+    title: "Support admin",
+    intro: "For pilot support staff. Look up an account, and only do what the person has asked you to do. You cannot see anyone's Logs.",
+    link: "Support admin",
+    notAvailable: "Support admin needs a connection to your account. Comfort Mode still works.",
+    signInNeeded: "You're not signed in. Sign in with your staff account to use support admin.",
+    checking: "One moment…",
+    notStaff: "This account is not a support staff account, so support admin isn't available here.",
+    emailLabel: "Account email",
+    lookup: "Look up account",
+    noAccount: "No account found for that email.",
+    accountHeading: "Account",
+    displayName: "Name: {{name}}",
+    noProfile: "No profile yet: sign-up was not finished.",
+    pinSet: "App Lock PIN: set",
+    pinNotSet: "App Lock PIN: not set",
+    identityChecked: "I have checked this person's identity on the support line, and they asked us to reset their App Lock PIN.",
+    resetPin: "Reset App Lock PIN",
+    pinReset: "PIN removed. They can set a new PIN next time they sign in.",
+    pinWasNotSet: "There was no PIN to reset.",
+    circleHeading: "Circle Members",
+    showCircle: "Show Circle Members",
+    noCircleMembers: "No one in their Support Circle.",
+    hasPhone: "Phone number on file",
+    noPhone: "No phone number on file",
+    memberRemoved: "Number removed.",
+    alreadyRemoved: "This person's number was already removed.",
+    personAsked: "This person asked us to remove their number.",
+    removeNumber: "Remove number",
+    failures: {
+      "not-staff": "This account is not a support staff account, so support admin isn't available here.",
+      "not-found": "We couldn't find that. Check it and try again.",
+      offline: "You're not connected to the internet. Connect and try again.",
+      unknown: "Something went wrong. Try again.",
+    },
+  },
   // The public page a Circle Member opens from a Support Request message
   // (issue #12), showing only the User's display name and the request text.
   // Nothing here may mention her health history — she sees no more than this.
