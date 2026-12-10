@@ -4,7 +4,7 @@ import { CHANNELS } from "../circle/links.ts";
 import { nigerianMobile } from "../circle/phone.ts";
 import { isMessageKind, type Wording } from "../circle/wording.ts";
 import type { CircleServer, ServerCircleMember } from "./circleSync.ts";
-import { PULL_OVERLAP_MS, userIdToSync } from "./supabaseServer.ts";
+import { pullRowsSince, userIdToSync } from "./supabaseServer.ts";
 
 const Row = z.object({
   id: z.string(),
@@ -59,10 +59,6 @@ export const supabaseCircleServer: CircleServer = {
   },
 
   async pullSince(cursor) {
-    let query = backend().from("circle_members").select(COLUMNS).order("synced_at");
-    if (cursor !== null) query = query.gt("synced_at", new Date(Date.parse(cursor) - PULL_OVERLAP_MS).toISOString());
-    const { data, error } = await query;
-    if (error) throw new Error(error.message);
-    return z.array(Row).parse(data).map(fromRow);
+    return z.array(Row).parse(await pullRowsSince("circle_members", COLUMNS, cursor)).map(fromRow);
   },
 };

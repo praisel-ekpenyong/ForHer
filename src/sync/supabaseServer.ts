@@ -11,6 +11,21 @@ import type { PreferenceServer, ServerList } from "./sync.ts";
  */
 export const PULL_OVERLAP_MS = 60_000;
 
+/**
+ * The pull every sync domain shares (#61): her rows in `table`, oldest
+ * `synced_at` first, everything for a null cursor or only what landed
+ * after the cursor (widened by PULL_OVERLAP_MS) otherwise. Throws on a
+ * server error, as each domain's pull did before this was shared; the
+ * caller parses and maps the rows.
+ */
+export async function pullRowsSince(table: string, columns: string, cursor: string | null): Promise<unknown> {
+  let query = backend().from(table).select(columns).order("synced_at");
+  if (cursor !== null) query = query.gt("synced_at", new Date(Date.parse(cursor) - PULL_OVERLAP_MS).toISOString());
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 const Row = z.object({
   key: z.string(),
   ids: z.array(z.string()),
@@ -46,10 +61,7 @@ export const supabaseServer: PreferenceServer = {
   },
 
   async pullSince(cursor) {
-    let query = backend().from("preferences").select("key, ids, updated_at, synced_at").order("synced_at");
-    if (cursor !== null) query = query.gt("synced_at", new Date(Date.parse(cursor) - PULL_OVERLAP_MS).toISOString());
-    const { data, error } = await query;
-    if (error) throw new Error(error.message);
+    const data = await pullRowsSince("preferences", "key, ids, updated_at, synced_at", cursor);
     return z.array(Row).parse(data).flatMap((row): ServerList[] =>
       isListKey(row.key) ? [{ key: row.key, ids: row.ids, updatedAt: row.updated_at, syncedAt: row.synced_at }] : [],
     );

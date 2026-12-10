@@ -5,6 +5,18 @@ export function helpfulFirst<T extends { id: string }>(items: readonly T[], help
   return [...items.filter((item) => helpful.has(item.id)), ...items.filter((item) => !helpful.has(item.id))];
 }
 
+/**
+ * The ids she uses most come first; ties (and kinds never used) keep the
+ * usual order. Used for Support Request kinds (issue #11): the help she
+ * usually needs is quickest to reach.
+ */
+export function mostUsedFirst<T extends string>(ids: readonly T[], uses: ReadonlyMap<string, number>): T[] {
+  return ids
+    .map((id, index) => ({ id, index, count: uses.get(id) ?? 0 }))
+    .sort((a, b) => b.count - a.count || a.index - b.index)
+    .map(({ id }) => id);
+}
+
 /** Nearest first when her location is known; otherwise the usual order. */
 export function byDistanceFrom<T extends Position>(places: readonly T[], here: Position | null): T[] {
   if (!here) return [...places];

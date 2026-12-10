@@ -1,3 +1,5 @@
+import { nigerianMobile } from "./phone.ts";
+
 /**
  * The phone's contact picker (spec, story 48), where the browser has one
  * (Chrome on Android). She chooses one contact; ForHer sees only the name and
@@ -24,7 +26,11 @@ export async function pickContact(): Promise<PickedContact | null> {
   try {
     const [contact] = (await picker()?.select(["name", "tel"], { multiple: false })) ?? [];
     if (!contact) return null;
-    return { name: contact.name?.[0] ?? "", phone: contact.tel?.[0] ?? "" };
+    const tel = contact.tel ?? [];
+    // The first Nigerian mobile, if there is one; otherwise the first number,
+    // so the form says what is wrong with it.
+    const phone = tel.find((number) => nigerianMobile(number) !== null) ?? tel[0] ?? "";
+    return { name: contact.name?.[0] ?? "", phone };
   } catch {
     return null;
   }
