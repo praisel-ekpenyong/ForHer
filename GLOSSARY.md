@@ -8,6 +8,10 @@ ForHer is a women's wellbeing and care app for adult women in Nigeria. It connec
 The woman who uses ForHer to track her cycle and receive care. She owns her data and her Support Circle.
 _Avoid_: Patient, customer, member
 
+**Unfinished account**:
+A signed-in account with no Profile yet, so no age check or consent on record. Its holder is not yet a User. ForHer stores nothing of theirs in it and deletes it if sign-up is never finished.
+_Avoid_: Partial user, pending account
+
 **Circle Member**:
 A person the User trusts, such as a partner, sibling, relative or friend, whom she has added to her Support Circle so she can send them Support Requests. A Circle Member does not need the ForHer app.
 _Avoid_: Trusted person, contact, supporter, member (on its own)

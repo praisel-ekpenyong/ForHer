@@ -43,6 +43,11 @@ export async function googleIsCancelled(page: Page): Promise<GoogleVisit> {
   }));
 }
 
+/** She leaves Google's screen open and never comes back to the app from it. */
+export async function googleIsLeft(page: Page): Promise<void> {
+  await page.route("**/auth/v1/authorize?**", (route) => route.fulfill({ contentType: "text/html", body: "<h1>Google</h1>" }), { times: 1 });
+}
+
 async function standIn(page: Page, fragment: URLSearchParams): Promise<GoogleVisit> {
   const visit: GoogleVisit = { provider: null, redirectTo: null };
   await page.route("**/auth/v1/authorize?**", async (route) => {

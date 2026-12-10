@@ -24,6 +24,10 @@ export function keepPendingSignup(storage: Storage, details: PendingSignup): voi
   storage.setItem(KEY, JSON.stringify(details));
 }
 
+export function forgetPendingSignup(storage: Storage): void {
+  storage.removeItem(KEY);
+}
+
 /** Her kept answers, removed as they are read. Null if there are none, or they are damaged. */
 export function takePendingSignup(storage: Storage): PendingSignup | null {
   const kept = storage.getItem(KEY);

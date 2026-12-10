@@ -28,11 +28,17 @@ describe("a sign-up waiting for Google", () => {
 
   it("is nothing, and is removed, when what was kept is damaged", () => {
     const storage = memoryStorage();
-    storage.setItem("forher.pendingSignup", "{not json");
+    /** Replaces whatever was just kept with `damaged`. */
+    const damage = (damaged: string) => {
+      keepPendingSignup(storage, { dateOfBirth: "1998-04-20", displayName: "Ada" });
+      storage.setItem(storage.key(0) ?? "", damaged);
+    };
+
+    damage("{not json");
     expect(takePendingSignup(storage)).toBeNull();
     expect(storage.length).toBe(0);
 
-    storage.setItem("forher.pendingSignup", JSON.stringify({ dateOfBirth: "20-04-1998", displayName: "Ada" }));
+    damage(JSON.stringify({ dateOfBirth: "20-04-1998", displayName: "Ada" }));
     expect(takePendingSignup(storage)).toBeNull();
   });
 });

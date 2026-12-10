@@ -25,7 +25,13 @@ const Row = z.object({
 export const supabaseServer: PreferenceServer = {
   async userId() {
     const { data } = await backend().auth.getSession();
-    return data.session?.user.id ?? null;
+    const userId = data.session?.user.id;
+    if (!userId) return null;
+    // Nothing of hers goes to the server before she has a Profile, which
+    // means she has consented. If that can't be checked, carry on: the push
+    // fails and is retried, and the server refuses it without a Profile.
+    const profile = await backend().from("profiles").select("user_id").maybeSingle();
+    return !profile.error && !profile.data ? null : userId;
   },
 
   async push(lists) {

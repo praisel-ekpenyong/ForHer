@@ -12,6 +12,7 @@ export const en = {
     createAccount: "Create your account",
     signIn: "I already have an account",
     yourAccount: "Your account",
+    finishAccount: "Finish creating your account",
     meals: "Food and essentials",
   },
   account: {
@@ -21,6 +22,8 @@ export const en = {
     backHome: "Back to home",
     continue: "Continue",
     working: "One moment…",
+    retry: "Try again",
+    resuming: "Signing you in",
     age: {
       heading: "When were you born?",
       why: "ForHer is for women aged 18 and over. We keep only the year you were born.",
@@ -70,14 +73,11 @@ export const en = {
       resent: "We sent a new code.",
       resentSignIn: "If that email has a ForHer account, we sent it a new code.",
       signedInHeading: "You're signed in",
-      retry: "Try again",
       changeEmail: "Use a different email",
     },
     google: {
       or: "or",
       continue: "Continue with Google",
-      returnHeading: "Signing you in",
-      tryAgain: "Try again",
     },
     alreadySignedUp: {
       heading: "You already have a ForHer account",

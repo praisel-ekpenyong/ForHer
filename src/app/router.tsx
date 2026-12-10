@@ -1,6 +1,6 @@
 import { Outlet, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 import { AccountSettings } from "../account/AccountSettings.tsx";
-import { GOOGLE_RETURN_PATH } from "../account/account.ts";
+import { GOOGLE_RETURN_PATH } from "../account/google.ts";
 import { Onboarding } from "../account/Onboarding.tsx";
 import { ComfortMode } from "../comfort/ComfortMode.tsx";
 import { ComfortSetup } from "../comfort/ComfortSetup.tsx";
@@ -31,20 +31,27 @@ const comfortSetupRoute = createRoute({
 const signUpRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/signup",
-  component: () => <Onboarding mode="signUp" />,
+  component: () => <Onboarding entry="signUp" />,
 });
 
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/signin",
-  component: () => <Onboarding mode="signIn" />,
+  component: () => <Onboarding entry="signIn" />,
 });
 
 // Google sends her back here (issue #4). The address carries her session.
 const googleReturnRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: GOOGLE_RETURN_PATH,
-  component: () => <Onboarding mode="signIn" returnedFromGoogle />,
+  component: () => <Onboarding entry="googleReturn" />,
+});
+
+// For someone signed in who left before finishing sign-up.
+const finishRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/finish",
+  component: () => <Onboarding entry="finish" />,
 });
 
 const accountRoute = createRoute({
@@ -60,7 +67,7 @@ const mealsRoute = createRoute({
 });
 
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([homeRoute, comfortRoute, comfortSetupRoute, signUpRoute, signInRoute, googleReturnRoute, accountRoute, mealsRoute]),
+  routeTree: rootRoute.addChildren([homeRoute, comfortRoute, comfortSetupRoute, signUpRoute, signInRoute, googleReturnRoute, finishRoute, accountRoute, mealsRoute]),
 });
 
 declare module "@tanstack/react-router" {

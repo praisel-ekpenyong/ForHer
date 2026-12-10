@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "../fixtures.ts";
+import { savedOnPhone } from "../support/storage.ts";
 
 // What main deploys (#15): no meal reaches production until a nutritionist
 // signs it off (ADR-0002), but she can still list her essentials.
@@ -13,6 +14,7 @@ test("before nutritionist sign-off, she is told meal ideas are coming, and can l
   await expect(page.getByText("Placeholder content")).toHaveCount(0);
 
   await page.getByRole("group", { name: "What you use" }).getByLabel("Pads").check();
+  await savedOnPhone(page);
   await page.reload();
   await expect(page.getByRole("group", { name: "What you use" }).getByLabel("Pads")).toBeChecked();
 });

@@ -80,3 +80,22 @@ test("signing up again with an account that has a Profile changes nothing, and s
   const { data } = await fola.client.from("profiles").select("display_name, year_of_birth").single();
   expect(data).toEqual({ display_name: "Fola", year_of_birth: 1990 });
 });
+
+test("only an account without a Profile can be deleted this way, and only by its owner", async () => {
+  const gozie = await signedUp("rls-delete", "Gozie");
+
+  const mine = await gozie.client.rpc("delete_unfinished_account");
+  expect(mine.data).toBe(false);
+  expect((await gozie.client.from("profiles").select("display_name")).data).toEqual([{ display_name: "Gozie" }]);
+
+  const signedOut = await newClient().rpc("delete_unfinished_account");
+  expect(signedOut.error?.code).toBe("42501");
+});
+
+test("an account without a Profile cannot store preferences", async () => {
+  const halima = await signedIn("rls-noprofile");
+
+  const write = await halima.client.from("preferences").insert({ key: "essentials", ids: ["pads"], updated_at: "2026-12-10T09:00:00Z" });
+
+  expect(write.error?.code).toBe("42501");
+});

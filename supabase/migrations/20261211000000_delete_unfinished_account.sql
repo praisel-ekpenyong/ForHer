@@ -1,11 +1,10 @@
 -- Deletes the signed-in User's own account when she has no Profile yet
 -- (issue #4).
 --
--- Google sign-in creates an account on the server (her email, and the name
--- and picture Google shares) the moment she comes back from Google, before
--- ForHer can ask her age when she was signing in rather than signing up. If
--- she then turns out to be under 18, the app calls this so nothing about her
--- stays on the server: the promise sign-up makes (issue #3).
+-- Google sign-in creates an account on the server as soon as she comes back
+-- from Google. Someone signing in (rather than signing up) has not been asked
+-- her age yet. If she turns out to be under 18, the app calls this so nothing
+-- about her stays on the server: the promise sign-up makes (issue #3).
 --
 -- It only ever deletes an account without a Profile: someone who finished
 -- signing up deletes her data with Quick Wipe instead, never

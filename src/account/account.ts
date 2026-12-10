@@ -1,12 +1,14 @@
 import type { AuthError, PostgrestError, Session } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { backend, backendConfigured } from "../backend/backend.ts";
+import { requestSync } from "../sync/background.ts";
 import type { CalendarDate } from "./age.ts";
 import { CONSENT_VERSION } from "./consent.ts";
 
 /**
- * Her account on the server: signing in with a one-time email code (issue #3),
- * and her Profile. Every screen goes through here, never to Supabase directly.
+ * Her account on the server: signing in with a one-time email code (issue #3;
+ * Google is in google.ts), her Profile, and deleting an unfinished account.
+ * Screens go through these, never to Supabase directly.
  */
 
 export type Failure =
@@ -19,15 +21,15 @@ export type Failure =
   | "unknown";
 export type Outcome = { ok: true } | { ok: false; failure: Failure };
 
-const ok: Outcome = { ok: true };
-const failed = (failure: Failure) => ({ ok: false, failure }) as const;
+export const ok: Outcome = { ok: true };
+export const failed = (failure: Failure) => ({ ok: false, failure }) as const;
 
 /** Asked for a code with `newAccount: false` for an email that has no account. */
 function isNoAccount(error: AuthError): boolean {
   return error.code === "otp_disabled" || error.code === "signup_disabled" || error.code === "user_not_found";
 }
 
-function authFailure(error: AuthError): Failure {
+export function authFailure(error: AuthError): Failure {
   if (error.name === "AuthRetryableFetchError" || error.status === 0) return "offline";
   if (error.status === 429 || error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit") {
     return "too-many-tries";
@@ -45,9 +47,9 @@ function databaseFailure(error: PostgrestError): Failure {
 
 /**
  * Emails her a one-time code. Only sign-up passes `newAccount: true`, and it
- * asks her age first, so the server never holds an account (even just an
- * email) for someone the app has turned away as under 18. Signing in never
- * creates one.
+ * asks her age first, so an emailed code never creates an account for someone
+ * the app has turned away as under 18. Signing in never creates one. (Google
+ * does: see google.ts.)
  *
  * Signing in answers the same whether or not the email has an account, so
  * nobody can type her email to find out she uses ForHer. With no account, no
@@ -57,37 +59,6 @@ export async function sendSignInCode(email: string, options: { newAccount: boole
   const { error } = await backend().auth.signInWithOtp({ email, options: { shouldCreateUser: options.newAccount } });
   if (!error || (!options.newAccount && isNoAccount(error))) return ok;
   return failed(authFailure(error));
-}
-
-/** Where Google sends her back to (src/app/router.tsx). */
-export const GOOGLE_RETURN_PATH = "/auth/google";
-
-/**
- * Sends her to Google to sign in (issue #4). The page leaves, so this only
- * returns if it couldn't start. Google sees only the sign-in (ADR-0005).
- *
- * Unlike `sendSignInCode`, the server creates an account for anyone Google
- * signs in, so sign-up asks her age before she goes, and anyone turned away
- * afterwards has that account deleted (`deleteUnfinishedAccountAndSignOut`). The same email
- * reaches the same account whether she uses Google or a code.
- */
-export async function continueWithGoogle(): Promise<Outcome> {
-  const { error } = await backend().auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: `${window.location.origin}${GOOGLE_RETURN_PATH}` },
-  });
-  return error ? failed(authFailure(error)) : ok;
-}
-
-/**
- * Whether she came back from Google signed in. The client reads her session
- * from the address. Anything but a session, other than being offline, means
- * Google didn't finish: she stopped, or Google refused.
- */
-export async function returnFromGoogle(): Promise<Outcome> {
-  const { data, error } = await backend().auth.getSession();
-  if (data.session) return ok;
-  return failed(error && authFailure(error) === "offline" ? "offline" : "google-cancelled");
 }
 
 /** Signs her in on this phone with the code from her email. */
@@ -122,6 +93,8 @@ export async function completeSignup(details: { displayName: string; dateOfBirth
   });
   if (result.error) return failed(databaseFailure(result.error));
   const created: unknown = result.data;
+  // Her preferences may sync now that she has a Profile.
+  requestSync();
   return { ok: true, created: created === true };
 }
 
@@ -162,6 +135,10 @@ export async function deleteUnfinishedAccountAndSignOut(): Promise<boolean> {
   return deleted;
 }
 
+export async function signedInOnThisPhone(): Promise<boolean> {
+  return (await currentSession()) !== null;
+}
+
 async function currentSession(): Promise<Session | null> {
   return (await backend().auth.getSession()).data.session;
 }
@@ -180,4 +157,17 @@ export function useSignedIn(): boolean | undefined {
     return () => { data.subscription.unsubscribe(); };
   }, []);
   return signedIn;
+}
+
+/**
+ * Whether she is signed in but never finished signing up. False while
+ * checking, and when it can't be checked.
+ */
+export function useUnfinishedAccount(signedIn: boolean | undefined): boolean {
+  const [unfinished, setUnfinished] = useState(false);
+  useEffect(() => {
+    if (!signedIn) return;
+    void loadProfile().then((profile) => { setUnfinished(profile === null); });
+  }, [signedIn]);
+  return signedIn === true && unfinished;
 }

@@ -34,6 +34,15 @@ Every PR gets an HTTPS preview on Cloudflare Pages. To set this up for the first
 scripts/setup-cloudflare-preview.sh
 ```
 
+## Hosted Supabase setup
+
+Deploying does not change the hosted project. By hand:
+
+1. Apply each new file in `supabase/migrations/`, in order, before merging the code that needs it.
+2. For Google sign-in: create ForHer's Google OAuth client, turn the Google provider on, and allow `<site>/auth/google` as a redirect URL.
+3. Then set the GitHub Actions variable `GOOGLE_SIGN_IN` to `true` and redeploy. Until then the app doesn't offer Google.
+4. Check with real accounts: an email-code account signed in with Google at the same address is the same account, and returning from Google works in the installed app.
+
 ## Test seams
 
 - **The app as she uses it**: Playwright drives the e2e build (`vite build --mode e2e`). Use the `seams` fixture in `e2e/fixtures.ts`.
