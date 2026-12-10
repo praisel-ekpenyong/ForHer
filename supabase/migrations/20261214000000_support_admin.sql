@@ -37,8 +37,11 @@ alter table public.support_staff enable row level security;
 revoke all on table public.support_staff from public, anon, authenticated;
 
 -- One row per staff action. Plain uuids, deliberately without foreign keys:
--- the record of who acted on which account must survive either account
--- being deleted. Insert-only — the definer functions below are the only
+-- the record of who acted on which account survives either account
+-- being deleted by an auth-user delete alone. Quick Wipe is the
+-- exception: private.delete_user_data (…_quick_wipe.sql) deletes rows
+-- referencing the wiped User by target_user_id/staff_user_id (#61).
+-- Insert-only through the API — the definer functions below are the only
 -- writers; staff may read back only their own rows, and nobody may change
 -- or delete a row through the API.
 create table public.staff_audit (
