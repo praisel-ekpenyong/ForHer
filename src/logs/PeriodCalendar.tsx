@@ -11,6 +11,7 @@ const dayFormat = new Intl.DateTimeFormat(LOCALE, {
   weekday: "long",
   day: "numeric",
   month: "long",
+  year: "numeric",
   timeZone: "UTC",
 });
 // 1 June 2026 is a Monday: the week's first day, for the weekday headings.
