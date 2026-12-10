@@ -4,10 +4,8 @@ import { backendConfigured } from "../backend/backend.ts";
 import { requestSync } from "../sync/background.ts";
 import { useAppLockManager, useAppLockState, appLockFailureText } from "./AppLock.tsx";
 import { isValidPin, type AppLockOutcome } from "./appLock.ts";
+import { ChevronRightIcon, LockIcon } from "../ui/icons.tsx";
 
-const field = "rounded-xl border border-ink-700/40 bg-white px-3 py-2 text-lg";
-const button =
-  "rounded-2xl bg-berry-700 px-6 py-3 text-lg font-semibold text-white active:bg-berry-800 disabled:opacity-50";
 
 function formText(event: SubmitEvent<HTMLFormElement>, name: string): string {
   const value = new FormData(event.currentTarget).get(name);
@@ -99,24 +97,27 @@ export function AppLockSettings() {
     : null;
 
   const pinField = (label: string, name: string) => (
-    <label className="flex flex-col gap-1">
+    <label className="field-label">
       {label}
-      <input name={name} type="password" required inputMode="numeric" autoComplete="off" className={field} />
+      <input name={name} type="password" required inputMode="numeric" autoComplete="off" className="field tracking-[0.3em]" />
     </label>
   );
 
   return (
-    <section aria-labelledby="app-lock" className="flex flex-col gap-3">
-      <h2 id="app-lock" className="text-2xl font-semibold">{t("appLock.settings.title")}</h2>
-      <p>{t("appLock.settings.why")}</p>
+    <section aria-labelledby="app-lock" className="panel flex flex-col gap-3">
+      <h2 id="app-lock" className="h-section flex items-center gap-2.5">
+        <LockIcon className="size-6 shrink-0 text-ink-soft" />
+        {t("appLock.settings.title")}
+      </h2>
+      <p className="text-muted">{t("appLock.settings.why")}</p>
       {!backendConfigured && <p>{t("appLock.settings.notAvailable")}</p>}
 
       {backendConfigured && state.hasPin === false && (
-        <form onSubmit={onSet} className="flex flex-col gap-3" noValidate>
-          <h3 className="text-xl font-semibold">{t("appLock.settings.setHeading")}</h3>
+        <form onSubmit={onSet} className="mt-1 flex flex-col gap-4" noValidate>
+          <h3 className="h-sub">{t("appLock.settings.setHeading")}</h3>
           {pinField(t("appLock.settings.newPin"), "newPin")}
           {pinField(t("appLock.settings.confirmNewPin"), "confirmPin")}
-          <button type="submit" disabled={busy} className={button}>
+          <button type="submit" disabled={busy} className="btn btn-primary btn-block">
             {busy ? t("account.working") : t("appLock.settings.setButton")}
           </button>
         </form>
@@ -124,28 +125,40 @@ export function AppLockSettings() {
 
       {backendConfigured && state.hasPin && (
         <>
-          <form onSubmit={onChange} className="flex flex-col gap-3" noValidate>
-            <h3 className="text-xl font-semibold">{t("appLock.settings.changeHeading")}</h3>
-            {pinField(t("appLock.settings.currentPin"), "currentPin")}
-            {pinField(t("appLock.settings.newPin"), "newPin")}
-            {pinField(t("appLock.settings.confirmNewPin"), "confirmPin")}
-            <button type="submit" disabled={busy} className={button}>
-              {busy ? t("account.working") : t("appLock.settings.changeButton")}
-            </button>
-          </form>
-          <form onSubmit={onRemove} className="flex flex-col gap-3" noValidate>
-            <h3 className="text-xl font-semibold">{t("appLock.settings.removeHeading")}</h3>
-            <p>{t("appLock.settings.removeWhy")}</p>
-            {pinField(t("appLock.settings.removeCurrentPin"), "currentPin")}
-            <button type="submit" disabled={busy} className={button}>
-              {busy ? t("account.working") : t("appLock.settings.removeButton")}
-            </button>
-          </form>
+          <details className="group rounded-[var(--radius-control)] border-[1.5px] border-line">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 font-semibold [&::-webkit-details-marker]:hidden">
+              {t("appLock.settings.changeHeading")}
+              <ChevronRightIcon className="size-5 shrink-0 text-ink-soft transition-transform group-open:rotate-90" />
+            </summary>
+            <form onSubmit={onChange} className="flex flex-col gap-4 px-4 pb-4 pt-1" noValidate>
+              <h3 className="sr-only">{t("appLock.settings.changeHeading")}</h3>
+              {pinField(t("appLock.settings.currentPin"), "currentPin")}
+              {pinField(t("appLock.settings.newPin"), "newPin")}
+              {pinField(t("appLock.settings.confirmNewPin"), "confirmPin")}
+              <button type="submit" disabled={busy} className="btn btn-primary btn-block">
+                {busy ? t("account.working") : t("appLock.settings.changeButton")}
+              </button>
+            </form>
+          </details>
+          <details className="group rounded-[var(--radius-control)] border-[1.5px] border-line">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 font-semibold [&::-webkit-details-marker]:hidden">
+              {t("appLock.settings.removeHeading")}
+              <ChevronRightIcon className="size-5 shrink-0 text-ink-soft transition-transform group-open:rotate-90" />
+            </summary>
+            <form onSubmit={onRemove} className="flex flex-col gap-4 px-4 pb-4 pt-1" noValidate>
+              <h3 className="sr-only">{t("appLock.settings.removeHeading")}</h3>
+              <p className="text-[0.9375rem] text-muted">{t("appLock.settings.removeWhy")}</p>
+              {pinField(t("appLock.settings.removeCurrentPin"), "currentPin")}
+              <button type="submit" disabled={busy} className="btn btn-secondary btn-block">
+                {busy ? t("account.working") : t("appLock.settings.removeButton")}
+              </button>
+            </form>
+          </details>
         </>
       )}
 
-      {failureText && <p role="alert">{failureText}</p>}
-      {savedText && <p role="status">{savedText}</p>}
+      {failureText && <p role="alert" className="note-error">{failureText}</p>}
+      {savedText && <p role="status" className="note-ok">{savedText}</p>}
     </section>
   );
 }

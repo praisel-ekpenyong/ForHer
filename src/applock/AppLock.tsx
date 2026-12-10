@@ -15,6 +15,8 @@ import {
 } from "./appLock.ts";
 import { getOrCreateDeviceId } from "./device.ts";
 import { supabaseAppLockServer } from "./supabaseAppLockServer.ts";
+import { DoorwayIcon, LockIcon } from "../ui/icons.tsx";
+import { Screen } from "../ui/Screen.tsx";
 
 /**
  * App Lock around the app (issue #14): while locked, protected routes show
@@ -98,10 +100,6 @@ export function AppLockProvider(props: { children: ReactNode }) {
   return <AppLockContext value={manager}>{props.children}</AppLockContext>;
 }
 
-const field = "rounded-xl border border-ink-700/40 bg-white px-3 py-2 text-lg";
-const button =
-  "rounded-2xl bg-berry-700 px-6 py-3 text-lg font-semibold text-white active:bg-berry-800 disabled:opacity-50";
-const quietButton = "text-center font-semibold text-berry-800 underline";
 
 /** The message for a failed PIN try, with the tries left when she has just used one. */
 export function appLockFailureText(
@@ -138,14 +136,15 @@ export function UnlockScreen(props: { checking?: boolean }) {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-6 py-8">
-      <h1 className="font-display text-4xl font-semibold tracking-tight text-berry-800">{t("appLock.title")}</h1>
+    <Screen title={t("appLock.title")} intro={props.checking ? undefined : t("appLock.why")}>
       {props.checking ? (
-        <p role="status">{t("appLock.checking")}</p>
+        <p role="status" className="panel text-muted">{t("appLock.checking")}</p>
       ) : (
-        <form onSubmit={(event) => { void onUnlock(event); }} className="flex flex-col gap-3">
-          <p>{t("appLock.why")}</p>
-          <label className="flex flex-col gap-1">
+        <form onSubmit={(event) => { void onUnlock(event); }} className="panel flex flex-col gap-4">
+          <span className="grid size-12 place-items-center rounded-full border border-line text-ink-soft">
+            <LockIcon className="size-6" />
+          </span>
+          <label className="field-label">
             {t("appLock.pinLabel")}
             <input
               name="pin"
@@ -153,18 +152,21 @@ export function UnlockScreen(props: { checking?: boolean }) {
               required
               inputMode="numeric"
               autoComplete="off"
-              className={field}
+              className="field text-center text-2xl tracking-[0.5em]"
             />
           </label>
-          {failure && <p role="alert">{appLockFailureText(t, failure)}</p>}
-          <button type="submit" disabled={busy} className={button}>
+          {failure && <p role="alert" className="note-error">{appLockFailureText(t, failure)}</p>}
+          <button type="submit" disabled={busy} className="btn btn-primary btn-block">
             {busy ? t("account.working") : t("appLock.unlock")}
           </button>
-          <p className="text-sm">{t("appLock.forgotten")}</p>
+          <p className="text-[0.9375rem] text-muted">{t("appLock.forgotten")}</p>
         </form>
       )}
-      <Link to="/comfort" className={quietButton}>{t("appLock.comfortMode")}</Link>
-    </main>
+      <Link to="/comfort" viewTransition className="btn btn-secondary btn-block">
+        <DoorwayIcon />
+        {t("appLock.comfortMode")}
+      </Link>
+    </Screen>
   );
 }
 

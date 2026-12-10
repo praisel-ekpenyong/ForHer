@@ -8,9 +8,9 @@ import {
   PLUS_YEARLY_PRICE_LABEL,
   PLUS_YEARLY_SAVING_LABEL,
 } from "./features.ts";
+import { ArrowLeftIcon, CheckIcon, StarIcon } from "../ui/icons.tsx";
+import { Screen, topLink } from "../ui/Screen.tsx";
 
-const button =
-  "rounded-2xl bg-berry-700 px-6 py-4 text-center text-lg font-semibold text-white active:bg-berry-800 disabled:opacity-50";
 
 /**
  * The ForHer Plus screen (issue #20; ADR-0004). During the pilot every
@@ -34,30 +34,33 @@ export function PlusScreen() {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-6 py-8">
-      <h1 className="font-display text-4xl font-semibold tracking-tight text-berry-800">{t("plus.title")}</h1>
-      <p>{t("plus.intro")}</p>
-      <ul className="list-disc pl-6 text-lg">
-        <li>{t("plus.includes.circleMembers")}</li>
-        <li>{t("plus.includes.insights")}</li>
-        <li>{t("plus.includes.detailedReport")}</li>
-        <li>{t("plus.includes.mealPlans")}</li>
-      </ul>
-      <p className="text-xl font-semibold text-berry-800">
-        {t("plus.price", {
-          monthly: PLUS_MONTHLY_PRICE_LABEL,
-          yearly: PLUS_YEARLY_PRICE_LABEL,
-          saving: PLUS_YEARLY_SAVING_LABEL,
-        })}
-      </p>
-      <p>{t("plus.pilotNote")}</p>
-      {interested && <p role="status">{t("plus.thanks")}</p>}
-      <button type="button" onClick={onPayTap} disabled={interested} className={button}>
+    <Screen
+      title={t("plus.title")}
+      back={<Link to="/" className={topLink}><ArrowLeftIcon className="size-[1.125rem]" />{t("account.backHome")}</Link>}
+    >
+      <section className="panel flex flex-col gap-4">
+        <p className="h-sub">{t("plus.intro")}</p>
+        <ul className="flex flex-col gap-3">
+          {(["circleMembers", "insights", "detailedReport", "mealPlans"] as const).map((item) => (
+            <li key={item} className="flex gap-3 text-lg">
+              <StarIcon className="mt-1 size-5 shrink-0 text-ink-soft" />
+              {t(`plus.includes.${item}`)}
+            </li>
+          ))}
+        </ul>
+        <p className="tabular border-t border-line pt-4 text-xl font-semibold leading-snug text-ink">
+          {t("plus.price", {
+            monthly: PLUS_MONTHLY_PRICE_LABEL,
+            yearly: PLUS_YEARLY_PRICE_LABEL,
+            saving: PLUS_YEARLY_SAVING_LABEL,
+          })}
+        </p>
+      </section>
+      <p className="rounded-[var(--radius-control)] bg-sage-50 px-4 py-3 text-sage-700">{t("plus.pilotNote")}</p>
+      {interested && <p role="status" className="note-ok"><CheckIcon className="mt-0.5 size-5 shrink-0" />{t("plus.thanks")}</p>}
+      <button type="button" onClick={onPayTap} disabled={interested} className="btn btn-primary btn-block">
         {t("plus.payButton")}
       </button>
-      <Link to="/" className="text-center font-semibold text-berry-800 underline">
-        {t("account.backHome")}
-      </Link>
-    </main>
+    </Screen>
   );
 }

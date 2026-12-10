@@ -7,9 +7,8 @@ import {
   type PeriodPrepFailure,
 } from "./pushSubscription.ts";
 import { supabasePeriodPrepStore } from "./supabasePushStore.ts";
+import { BasketIcon } from "../ui/icons.tsx";
 
-const button =
-  "rounded-2xl bg-berry-700 px-6 py-3 text-lg font-semibold text-white active:bg-berry-800 disabled:opacity-50";
 
 /**
  * Turning Period Prep notifications on and off (issue #16), in Account
@@ -45,14 +44,18 @@ export function PeriodPrepSettings(props: { initialOn: boolean }) {
   };
 
   return (
-    <section aria-labelledby="period-prep-settings-heading" className="flex flex-col gap-3">
-      <h2 id="period-prep-settings-heading" className="text-2xl font-semibold">
+    <section aria-labelledby="period-prep-settings-heading" className="panel flex flex-col gap-3">
+      <h2 id="period-prep-settings-heading" className="h-section flex items-center gap-2.5">
+        <BasketIcon className="size-6 shrink-0 text-ink-soft" />
         {t("periodPrep.settings.title")}
       </h2>
-      <p>{t("periodPrep.settings.why")}</p>
-      <p role="status">{t(on ? "periodPrep.settings.on" : "periodPrep.settings.off")}</p>
-      {failure && <p role="alert">{t(`periodPrep.settings.failures.${failure}`)}</p>}
-      <button type="button" disabled={busy} onClick={() => { void toggle(); }} className={button}>
+      <p className="text-[0.9375rem] text-muted">{t("periodPrep.settings.why")}</p>
+      <p role="status" className="flex items-center gap-2.5 font-medium">
+        <span aria-hidden="true" className={`size-2.5 rounded-full ${on ? "bg-sage-600" : "bg-line-strong"}`} />
+        {t(on ? "periodPrep.settings.on" : "periodPrep.settings.off")}
+      </p>
+      {failure && <p role="alert" className="note-error">{t(`periodPrep.settings.failures.${failure}`)}</p>}
+      <button type="button" disabled={busy} onClick={() => { void toggle(); }} className={`btn btn-block ${on ? "btn-secondary" : "btn-primary"}`}>
         {busy
           ? t("periodPrep.settings.working")
           : t(on ? "periodPrep.settings.disable" : "periodPrep.settings.enable")}

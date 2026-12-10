@@ -5,6 +5,7 @@ import { hasHospitalList, Hospitals, hospitalPosition } from "../comfort/Hospita
 import { useStoredComfortPreferences } from "../comfort/preferences.ts";
 import { isPlaceholder, shipped } from "../content/content.ts";
 import type { RedFlag } from "../content/redFlags.ts";
+import { AlertIcon, PhoneIcon } from "../ui/icons.tsx";
 
 /**
  * Medical-help guidance shown at once when a Log holds a Red Flag (issue
@@ -30,36 +31,43 @@ export function RedFlagGuidance(props: { flags: readonly RedFlag[] }) {
   return (
     <section
       aria-labelledby="log-red-flags"
-      className="flex flex-col gap-3 rounded-2xl border-2 border-berry-700 bg-white p-4 shadow-sm"
+      className="flex flex-col gap-3 rounded-[var(--radius-panel)] border-[1.5px] border-crimson-600 bg-crimson-50 p-4"
     >
-      <h3 id="log-red-flags" className="text-2xl font-semibold">
+      <h3 id="log-red-flags" className="h-section flex items-center gap-2.5 text-crimson-700">
+        <AlertIcon className="size-6 shrink-0" />
         {t("logs.redFlags.heading")}
       </h3>
-      <p role="alert">{t("logs.redFlags.body")}</p>
-      <ul className="list-disc pl-6">
-        {props.flags.map((flag) => <li key={flag.id}>{flag.text}</li>)}
+      <p role="alert" className="font-medium">{t("logs.redFlags.body")}</p>
+      <ul className="flex flex-col gap-1.5">
+        {props.flags.map((flag) => (
+          <li key={flag.id} className="flex gap-3">
+            <span aria-hidden="true" className="mt-[0.6rem] size-1.5 shrink-0 rounded-full bg-crimson-600" />
+            <span>{flag.text}</span>
+          </li>
+        ))}
       </ul>
       <button
         type="button"
         onClick={() => { dispatch.open("tel:112"); }}
-        className="rounded-2xl bg-berry-700 px-6 py-4 text-lg font-semibold text-white active:bg-berry-800"
+        className="btn btn-danger btn-block"
       >
+        <PhoneIcon />
         {t("logs.redFlags.call112")}
       </button>
       {showHospitalsSection && (
-        <section aria-labelledby="log-red-flag-hospitals" className="flex flex-col gap-3">
-          <h4 id="log-red-flag-hospitals" className="text-xl font-semibold">
+        <section aria-labelledby="log-red-flag-hospitals" className="mt-1 flex flex-col gap-3">
+          <h4 id="log-red-flag-hospitals" className="h-sub">
             {t("logs.redFlags.hospitalsHeading")}
           </h4>
           {storedPreferences !== undefined && position !== undefined ? (
             <Hospitals savedClinic={storedPreferences.savedClinic} position={position} />
           ) : (
-            <p role="status">{t("logs.redFlags.findingHospitals")}</p>
+            <p role="status" className="text-muted">{t("logs.redFlags.findingHospitals")}</p>
           )}
         </section>
       )}
       {anyPlaceholder && (
-        <p className="rounded-xl border border-dashed border-berry-700 px-3 py-2 text-sm">
+        <p className="note-placeholder text-crimson-700">
           {t("comfort.placeholderNotice")}
         </p>
       )}
