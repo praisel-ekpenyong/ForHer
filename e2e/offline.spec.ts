@@ -47,6 +47,12 @@ test("once ForHer is ready, Comfort Mode opens with no connection", async ({ bas
   await reopenOffline(baseURL, testInfo, "/comfort", async (reopened) => {
     await expect(reopened.getByRole("heading", { name: "Comfort Mode" })).toBeVisible();
     await expect(reopened.getByRole("heading", { name: "Warmth on your belly" })).toBeVisible();
+    // The drawn illustrations are bundled and precached, so they show offline too.
+    const illustrations = reopened.locator('article [aria-hidden="true"]');
+    await expect(illustrations).toHaveCount(5);
+    for (const illustration of await illustrations.all()) {
+      await expect(illustration).toBeVisible();
+    }
     await expect(reopened.getByRole("button", { name: "This helps me" }).first()).toBeVisible();
     await expect(reopened.getByRole("button", { name: "Call Placeholder Hospital Garki" })).toBeVisible();
   });

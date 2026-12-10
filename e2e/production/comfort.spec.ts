@@ -57,7 +57,9 @@ test("unreviewed health content isn't in the app's code at all", () => {
   const code = files.map((file) => readFileSync(join(BUILD, file), "utf8")).join("\n");
   expect(files.some((file) => file.endsWith(".js"))).toBe(true);
 
-  // One line from each placeholder list, and the placeholder phone numbers.
+  // One line from each placeholder list, the placeholder phone numbers, and
+  // one path signature from each relief-card illustration (#27): the drawings
+  // sit behind the same guard as the wording, so neither ships before sign-off.
   for (const unreviewed of [
     "Warmth on your belly",
     "Breathe with me",
@@ -65,6 +67,11 @@ test("unreviewed health content isn't in the app's code at all", () => {
     "You faint or feel like you are about to faint",
     "Placeholder Hospital",
     "+2340000",
+    "M22 15c-3-4 3-6 0-10",
+    "M10 16v36h48",
+    "M6 18q9-7 18 0t18 0",
+    "M35 18 30 32",
+    "M11 29h42",
   ]) {
     expect(code.includes(unreviewed), `"${unreviewed}" is in the production build`).toBe(false);
   }

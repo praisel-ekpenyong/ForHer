@@ -7,9 +7,11 @@ import { PLACEHOLDER_V1, PLACEHOLDERS_ALLOWED, type ContentItem } from "./signOf
 // drop them entirely (signOff.ts). A signed-off item goes outside the guard;
 // if its wording changes, it goes back inside as a placeholder until signed off again.
 
+/** Which drawn illustration a relief card shows (#27); rendered decorative-only. */
+export type ReliefIllustrationId = "heat" | "positions" | "breathing" | "movement" | "food";
+
 export interface ReliefTechnique extends ContentItem {
-  /** A small picture for the card; emoji until illustrations are drawn. */
-  illustration: string;
+  illustration: ReliefIllustrationId;
   title: string;
   steps: readonly string[];
 }
@@ -19,7 +21,7 @@ export const painRelief: readonly ReliefTechnique[] = PLACEHOLDERS_ALLOWED
       {
         id: "heat",
         ...PLACEHOLDER_V1,
-        illustration: "🔥",
+        illustration: "heat",
         title: "Warmth on your belly",
         steps: [
           "Hold a hot water bottle or a warm cloth on your lower belly or back.",
@@ -30,7 +32,7 @@ export const painRelief: readonly ReliefTechnique[] = PLACEHOLDERS_ALLOWED
       {
         id: "positions",
         ...PLACEHOLDER_V1,
-        illustration: "🛏️",
+        illustration: "positions",
         title: "A comfortable position",
         steps: [
           "Lie on your side and pull your knees up towards your chest.",
@@ -41,7 +43,7 @@ export const painRelief: readonly ReliefTechnique[] = PLACEHOLDERS_ALLOWED
       {
         id: "breathing",
         ...PLACEHOLDER_V1,
-        illustration: "🌬️",
+        illustration: "breathing",
         title: "Slow breathing",
         steps: [
           "Breathe in slowly through your nose.",
@@ -52,7 +54,7 @@ export const painRelief: readonly ReliefTechnique[] = PLACEHOLDERS_ALLOWED
       {
         id: "movement",
         ...PLACEHOLDER_V1,
-        illustration: "🚶🏾‍♀️",
+        illustration: "movement",
         title: "Gentle movement",
         steps: [
           "If you can, take a slow walk around the room.",
@@ -63,7 +65,7 @@ export const painRelief: readonly ReliefTechnique[] = PLACEHOLDERS_ALLOWED
       {
         id: "food",
         ...PLACEHOLDER_V1,
-        illustration: "🍲",
+        illustration: "food",
         title: "Warm food and drink",
         steps: [
           "Have something warm, like pepper soup, pap or tea.",
