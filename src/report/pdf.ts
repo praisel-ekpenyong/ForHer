@@ -147,16 +147,7 @@ function reportLines(report: DoctorReport): PdfLine[] {
     if (day.symptoms.length > 0) {
       lines.push({ text: i18n.t("report.pdf.symptoms", { symptoms: day.symptoms.join(", ") }), size: 11, bold: false, before: 2 });
     }
-    if (day.mood !== null) lines.push({ text: i18n.t("report.pdf.mood", { mood: day.mood }), size: 11, bold: false, before: 2 });
-    if (day.painReliefTaken !== null) {
-      lines.push({
-        text: i18n.t("report.pdf.painRelief", { taken: day.painReliefTaken ? i18n.t("report.pdf.yes") : i18n.t("report.pdf.no") }),
-        size: 11,
-        bold: false,
-        before: 2,
-      });
-    }
-    if (day.notes !== null) lines.push({ text: i18n.t("report.pdf.notes", { notes: day.notes }), size: 11, bold: false, before: 2 });
+    // No mood, pain-relief or notes lines (#17 scope): see ReportDay.
   }
   return lines;
 }

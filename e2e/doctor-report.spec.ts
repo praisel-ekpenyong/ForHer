@@ -151,9 +151,12 @@ test("she generates a Doctor Report PDF offline for her chosen range, and it say
   expect(text).toContain("Pain: 7/10");
   expect(text).toContain("Where it hurts: Lower belly");
   expect(text).toContain("Symptoms: Headache, Zobo days");
-  expect(text).toContain("Mood: Low");
-  expect(text).toContain("Pain relief: Yes");
-  expect(text).toContain("MARKER-IN-RANGE stayed home and rested.");
+  // Out of the PDF's scope (#17): mood, pain relief and free-text notes
+  // stay out even though she logged them that day (the JSON export below
+  // still carries them).
+  expect(text).not.toContain("Mood: Low");
+  expect(text).not.toContain("Pain relief:");
+  expect(text).not.toContain("MARKER-IN-RANGE");
   // Nothing from outside the range she picked.
   expect(text).not.toContain("MARKER-OUT-OF-RANGE");
 });

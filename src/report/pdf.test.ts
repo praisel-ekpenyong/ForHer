@@ -28,9 +28,6 @@ function report(partial: Partial<DoctorReport> = {}): DoctorReport {
         painScore: 7,
         painLocations: ["Lower belly"],
         symptoms: ["Headache", "Zobo days"],
-        mood: "Low",
-        painReliefTaken: true,
-        notes: "Rested at home.",
       },
       {
         date: "2026-12-05",
@@ -38,9 +35,6 @@ function report(partial: Partial<DoctorReport> = {}): DoctorReport {
         painScore: 3,
         painLocations: [],
         symptoms: ["Nausea"],
-        mood: null,
-        painReliefTaken: false,
-        notes: null,
       },
     ],
     ...partial,
@@ -89,13 +83,13 @@ describe("doctorReportPdf", () => {
     expect(text).toContain("Pain: 7/10");
     expect(text).toContain("Where it hurts: Lower belly");
     expect(text).toContain("Symptoms: Headache, Zobo days");
-    expect(text).toContain("Mood: Low");
-    expect(text).toContain("Pain relief: Yes");
-    expect(text).toContain("Notes: Rested at home.");
-    expect(text).toContain("Pain relief: No");
+    // Out of the Doctor Report's scope (#17): mood, pain relief and notes.
+    expect(text).not.toContain("Mood:");
+    expect(text).not.toContain("Pain relief:");
+    expect(text).not.toContain("Notes:");
   });
 
-  it("escapes brackets and backslashes in her notes so the text survives intact", () => {
+  it("escapes brackets and backslashes in her symptoms so the text survives intact", () => {
     const text = asText(
       doctorReportPdf(
         report({
@@ -105,10 +99,7 @@ describe("doctorReportPdf", () => {
               flow: null,
               painScore: null,
               painLocations: [],
-              symptoms: [],
-              mood: null,
-              painReliefTaken: null,
-              notes: "It (really) hurt \\ a lot",
+              symptoms: ["It (really) hurt \\ a lot"],
             },
           ],
         }),
@@ -119,7 +110,7 @@ describe("doctorReportPdf", () => {
   });
 
   it("wraps long lines instead of running off the page, and still says it all", () => {
-    const longNotes = "Rested at home all day. ".repeat(12).trim();
+    const longSymptoms = "Rested at home all day. ".repeat(12).trim();
     const text = asText(
       doctorReportPdf(
         report({
@@ -129,10 +120,7 @@ describe("doctorReportPdf", () => {
               flow: null,
               painScore: null,
               painLocations: [],
-              symptoms: [],
-              mood: null,
-              painReliefTaken: null,
-              notes: longNotes,
+              symptoms: [longSymptoms],
             },
           ],
         }),
@@ -152,10 +140,7 @@ describe("doctorReportPdf", () => {
       flow: null,
       painScore: 5,
       painLocations: [],
-      symptoms: ["Headache"],
-      mood: null,
-      painReliefTaken: null,
-      notes: "Ate well and walked.",
+      symptoms: ["Headache", "Ate well and walked quietly"],
     }));
     const text = asText(doctorReportPdf(report({ days: manyDays })));
     const pages = text.match(/\/Type \/Page(?![s])/g) ?? [];
@@ -184,10 +169,7 @@ describe("doctorReportPdf", () => {
               flow: null,
               painScore: null,
               painLocations: [],
-              symptoms: [],
-              mood: null,
-              painReliefTaken: null,
-              notes: "café mornings 😀 were fine",
+              symptoms: ["café mornings 😀 were fine"],
             },
           ],
         }),

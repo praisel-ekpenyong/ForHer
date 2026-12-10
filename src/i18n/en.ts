@@ -490,11 +490,6 @@ export const en = {
       pain: "Pain: {{score}}/10",
       painLocations: "Where it hurts: {{locations}}",
       symptoms: "Symptoms: {{symptoms}}",
-      mood: "Mood: {{mood}}",
-      painRelief: "Pain relief: {{taken}}",
-      notes: "Notes: {{notes}}",
-      yes: "Yes",
-      no: "No",
     },
   },
   // Period Prep (issue #16): what she sees in the app when the discreet
