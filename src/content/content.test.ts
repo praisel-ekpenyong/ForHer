@@ -65,3 +65,14 @@ describe("Content sign-off (ADR-0002)", () => {
     expect(shippable(all, { allowPlaceholders: true })).toHaveLength(all.length);
   });
 });
+
+describe("Meals (#15)", () => {
+  it("every bundled meal carries a sign-off marker", () => {
+    expect(bundled.meals.length).toBeGreaterThan(0);
+    expect(shippable(bundled.meals, { allowPlaceholders: true })).toHaveLength(bundled.meals.length);
+  });
+
+  it("leaves every meal out of a production build until the nutritionist signs it off", () => {
+    expect(shippable(bundled.meals, { allowPlaceholders: false })).toEqual([]);
+  });
+});

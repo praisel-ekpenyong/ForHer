@@ -39,6 +39,9 @@ export function Home() {
       <Link to="/comfort/setup" className="text-center font-semibold text-berry-800 underline">
         {t("home.comfortSetup")}
       </Link>
+      <Link to="/meals" className="text-center font-semibold text-berry-800 underline">
+        {t("home.meals")}
+      </Link>
       {/* Builds without a backend (PR previews) have no accounts, so this stays empty. */}
       {signedIn === true && (
         <Link to="/account" className="text-center font-semibold text-berry-800 underline">

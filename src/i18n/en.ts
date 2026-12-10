@@ -12,6 +12,7 @@ export const en = {
     createAccount: "Create your account",
     signIn: "I already have an account",
     yourAccount: "Your account",
+    meals: "Food and essentials",
   },
   account: {
     signUpTitle: "Create your account",
@@ -125,5 +126,22 @@ export const en = {
     saveClinic: "Save clinic",
     clinicSaved: "Saved.",
     openComfortMode: "Open Comfort Mode",
+  },
+  meals: {
+    title: "Food and essentials",
+    mealsHeading: "Meals for period days",
+    mealsIntro: "Nigerian meals that may help on your period days. Mark the ones you like, and ForHer will suggest them when your period is close.",
+    placeholderNotice: "Placeholder content: not yet reviewed by a nutritionist.",
+    noMealsYet: "Meal ideas are on their way. They are being checked by a nutritionist first.",
+    like: "I like this",
+    essentialsHeading: "Your essentials",
+    essentialsLegend: "What you use",
+    essentialsWhy: "ForHer will remind you to restock these before your period.",
+    essentials: {
+      pads: "Pads",
+      tampons: "Tampons",
+      cup: "Menstrual cup",
+      "pain-relief": "Pain relief",
+    },
   },
 } as const;

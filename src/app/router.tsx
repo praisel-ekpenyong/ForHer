@@ -4,6 +4,7 @@ import { Onboarding } from "../account/Onboarding.tsx";
 import { ComfortMode } from "../comfort/ComfortMode.tsx";
 import { ComfortSetup } from "../comfort/ComfortSetup.tsx";
 import { Home } from "../home/Home.tsx";
+import { MealsAndEssentials } from "../meals/MealsAndEssentials.tsx";
 
 const rootRoute = createRootRoute({ component: Outlet });
 
@@ -44,8 +45,14 @@ const accountRoute = createRoute({
   component: AccountSettings,
 });
 
+const mealsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/meals",
+  component: MealsAndEssentials,
+});
+
 export const router = createRouter({
-  routeTree: rootRoute.addChildren([homeRoute, comfortRoute, comfortSetupRoute, signUpRoute, signInRoute, accountRoute]),
+  routeTree: rootRoute.addChildren([homeRoute, comfortRoute, comfortSetupRoute, signUpRoute, signInRoute, accountRoute, mealsRoute]),
 });
 
 declare module "@tanstack/react-router" {
