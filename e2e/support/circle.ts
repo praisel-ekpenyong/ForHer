@@ -13,7 +13,7 @@ export async function addCircleMember(
   await page.getByLabel("Name").fill(member.name);
   await page.getByLabel("Phone number").fill(member.phone);
   await page.getByRole("radio", { name: member.channel }).check();
-  if (member.headsUp) await page.getByLabel(/Circle Heads-up/).check();
+  if (member.headsUp) await page.getByLabel("Circle Heads-up before your period", { exact: true }).check();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(circleMemberCard(page, member.name)).toBeVisible();
 }

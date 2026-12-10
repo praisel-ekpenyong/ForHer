@@ -41,8 +41,14 @@ test("only year of birth, the adult flag and consent are stored", async () => {
 
   expect(data).toMatchObject({ display_name: "Dayo", year_of_birth: 1996, adult_confirmed: true, consent_version: "2026-12-10" });
   expect(typeof data?.["consent_given_at"]).toBe("string");
+  // Exact column set, as in app-lock-security.spec.ts: the cycle columns
+  // are issue #5's and period_prep_on is issue #16's, not stored secrets.
   expect(Object.keys(data ?? {}).sort()).toEqual(
-    ["adult_confirmed", "consent_given_at", "consent_version", "created_at", "display_name", "updated_at", "user_id", "year_of_birth"],
+    [
+      "adult_confirmed", "consent_given_at", "consent_version", "created_at", "display_name",
+      "last_period_start", "period_prep_on", "typical_cycle_length", "updated_at", "user_id",
+      "year_of_birth",
+    ],
   );
 });
 

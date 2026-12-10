@@ -109,8 +109,10 @@ export function CircleMemberForm(props: { member?: CircleMember; onSaved: (id: s
           checked={headsUp}
           onChange={(event) => { setHeadsUp(event.currentTarget.checked); }}
           className="mt-1 size-5 accent-berry-700"
+          aria-label={t("circle.form.headsUpCheckbox")}
+          aria-describedby="circle-heads-up-explanation"
         />
-        <span>{t("circle.form.headsUp")}</span>
+        <span id="circle-heads-up-explanation">{t("circle.form.headsUp")}</span>
       </label>
 
       <details className="flex flex-col gap-3 rounded-2xl bg-white p-4">

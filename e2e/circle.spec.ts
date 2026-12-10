@@ -178,14 +178,14 @@ test("her own wording for one Circle Member is used for them only", async ({ pag
 test("Circle Heads-up is off unless she turns it on", async ({ page }) => {
   await page.goto("/circle");
   await page.getByRole("link", { name: "Add someone" }).click();
-  await expect(page.getByLabel(/Circle Heads-up/)).not.toBeChecked();
+  await expect(page.getByLabel("Circle Heads-up before your period", { exact: true })).not.toBeChecked();
   await page.getByLabel("Name").fill("Ada");
   await page.getByLabel("Phone number").fill("0703 765 4321");
-  await page.getByLabel(/Circle Heads-up/).check();
+  await page.getByLabel("Circle Heads-up before your period", { exact: true }).check();
   await page.getByRole("button", { name: "Save" }).click();
 
   await card(page, "Ada").getByRole("link", { name: "Change" }).click();
-  await expect(page.getByLabel(/Circle Heads-up/)).toBeChecked();
+  await expect(page.getByLabel("Circle Heads-up before your period", { exact: true })).toBeChecked();
 });
 
 test("on a phone with a contact picker, she picks someone from her contacts", async ({ page }) => {

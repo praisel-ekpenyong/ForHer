@@ -312,6 +312,7 @@ export const en = {
       phoneInvalid: "That isn't a Nigerian mobile number. Check it and try again.",
       channel: "How should your messages reach them?",
       headsUp: "Circle Heads-up: a few days before your period, ForHer reminds you to send them a discreet message from your phone, so they can check in on you.",
+      headsUpCheckbox: "Circle Heads-up before your period",
       wording: "Change the wording",
       wordingWhy: "Write how you'd say it to this person. Leave a box blank to use the usual wording shown in it.",
       kinds: {
