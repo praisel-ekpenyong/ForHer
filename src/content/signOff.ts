@@ -16,5 +16,16 @@ export interface ContentItem {
   signOff: SignOff;
 }
 
+/**
+ * Whether this build may include placeholder content. Off unless the build
+ * says so (dev, e2e and PR previews do), so production never ships unreviewed
+ * health content by accident (ADR-0002).
+ *
+ * It is a build-time constant: content files keep placeholders inside
+ * `PLACEHOLDERS_ALLOWED ? … : …`, so production builds drop their text
+ * entirely, not just hide it. Signed-off items go outside the guard.
+ */
+export const PLACEHOLDERS_ALLOWED = import.meta.env.VITE_ALLOW_PLACEHOLDERS === "true";
+
 /** Version 1, awaiting clinician review. */
 export const PLACEHOLDER_V1 = { version: 1, signOff: { status: "placeholder" } } as const;

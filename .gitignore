@@ -2,6 +2,7 @@
 node_modules/
 dist/
 dist-e2e/
+dist-production-e2e/
 test-results/
 playwright-report/
 blob-report/

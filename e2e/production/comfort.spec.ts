@@ -1,0 +1,63 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+import { expect, test } from "../fixtures.ts";
+
+// What main deploys before clinician sign-off: no placeholder health content
+// (ADR-0002). There are no test seams in this build.
+
+/**
+ * Comfort Mode shows nothing until storage answers or 500 ms pass (it never
+ * reads location when there are no hospitals); past 1.5 s the screen is
+ * settled, so missing sections are missing, not late.
+ */
+async function openSettledComfortMode(page: Page): Promise<void> {
+  await page.goto("/comfort");
+  await expect(page.getByRole("heading", { name: "Comfort Mode" })).toBeVisible();
+  await page.waitForTimeout(1_500);
+}
+
+test("before sign-off, Comfort Mode offers 112 and nothing unreviewed", async ({ page }) => {
+  await openSettledComfortMode(page);
+
+  await expect(page.getByRole("button", { name: "Call 112" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(0);
+  await expect(page.getByRole("article")).toHaveCount(0);
+  await expect(page.getByText("Placeholder content")).toHaveCount(0);
+});
+
+test("before sign-off, her saved clinic is the one place listed to call", async ({ page }) => {
+  await page.goto("/comfort/setup");
+  await page.getByLabel("Clinic name").fill("Mama's Clinic");
+  await page.getByLabel("Phone number").fill("0803 123 4567");
+  await page.getByRole("button", { name: "Save clinic" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+
+  await openSettledComfortMode(page);
+
+  const places = page.getByRole("region", { name: "Hospitals with 24-hour emergency care" }).getByRole("listitem");
+  await expect(places).toHaveCount(1);
+  await expect(places.getByRole("button", { name: "Call Mama's Clinic" })).toBeVisible();
+  await expect(page.getByText("Not sorted by distance.")).toHaveCount(0);
+});
+
+// The production build the server above serves (playwright.config.ts).
+const BUILD = "dist-production-e2e";
+
+test("unreviewed health content isn't in the app's code at all", () => {
+  const files = readdirSync(BUILD, { recursive: true, encoding: "utf8" }).filter((file) => /\.(js|html|json|webmanifest)$/.test(file));
+  const code = files.map((file) => readFileSync(join(BUILD, file), "utf8")).join("\n");
+  expect(files.some((file) => file.endsWith(".js"))).toBe(true);
+
+  // One line from each placeholder list, and the placeholder phone numbers.
+  for (const unreviewed of [
+    "Warmth on your belly",
+    "Breathe with me",
+    "Have some water",
+    "You faint or feel like you are about to faint",
+    "Placeholder Hospital",
+    "+2340000",
+  ]) {
+    expect(code.includes(unreviewed), `"${unreviewed}" is in the production build`).toBe(false);
+  }
+});

@@ -5,6 +5,7 @@ import { redFlags } from "./redFlags.ts";
 import type { ContentItem } from "./signOff.ts";
 
 export type { ContentItem, SignOff } from "./signOff.ts";
+export { PLACEHOLDERS_ALLOWED } from "./signOff.ts";
 
 const SignOffMarker = z
   .object({
@@ -21,13 +22,6 @@ const SignOffMarker = z
   })
   // A sign-off covers one version: changed wording needs signing off again.
   .refine((item) => item.signOff.status === "placeholder" || item.signOff.version === item.version);
-
-/**
- * Whether this build may show placeholder content. Off unless the build says
- * so (dev, e2e and PR previews do), so production never ships unreviewed
- * health content by accident (ADR-0002).
- */
-export const PLACEHOLDERS_ALLOWED = import.meta.env.VITE_ALLOW_PLACEHOLDERS === "true";
 
 /**
  * Only items signed off for their current version ship, plus placeholders
