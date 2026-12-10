@@ -30,6 +30,7 @@ export const en = {
     underAge: {
       heading: "ForHer is for adults",
       body: "ForHer is made for women aged 18 and over, so you can't create an account yet. We haven't saved anything you typed.",
+      bodyDeleted: "ForHer is made for women aged 18 and over, so you can't use an account yet. We've deleted the account, signed you out on this phone and saved none of your answers.",
       bodySignedIn: "ForHer is made for women aged 18 and over, so you can't use an account yet. We've signed you out on this phone and saved none of your answers. To have your email address removed too, ask ForHer support.",
       help: "If you are in pain or need help now, talk to a parent, carer, teacher or nurse you trust, or call 112 in an emergency.",
     },
@@ -72,6 +73,12 @@ export const en = {
       retry: "Try again",
       changeEmail: "Use a different email",
     },
+    google: {
+      or: "or",
+      continue: "Continue with Google",
+      returnHeading: "Signing you in",
+      tryAgain: "Try again",
+    },
     alreadySignedUp: {
       heading: "You already have a ForHer account",
       body: "You're signed in. We didn't change your name or anything else on your account. You can change your name in Your account.",
@@ -83,6 +90,7 @@ export const en = {
       "too-many-tries": "Too many tries. Wait a few minutes and try again.",
       "under-18": "ForHer is for women aged 18 and over.",
       "invalid-date": "That date doesn't look right. Check it and try again.",
+      "google-cancelled": "Google sign-in didn't finish. Nothing was saved.",
       unknown: "Something went wrong. Try again.",
     },
     settings: {

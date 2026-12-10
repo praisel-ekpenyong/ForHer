@@ -1,26 +1,34 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useRef, useState, type ReactNode, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { useClock } from "../app/services.tsx";
 import { backendConfigured } from "../backend/backend.ts";
 import {
   completeSignup,
+  continueWithGoogle,
   loadProfile,
+  returnFromGoogle,
   sendSignInCode,
-  signOut,
+  turnAwaySignedIn,
   verifySignInCode,
   type Failure,
 } from "./account.ts";
 import { EARLIEST_BIRTH_DATE, ageCheck, todayInNigeria } from "./age.ts";
 import { DISPLAY_NAME_MAX, displayNameFrom } from "./displayName.ts";
+import { keepPendingSignup, takePendingSignup } from "./pendingSignup.ts";
 
-type Step = "age" | "under-18" | "consent" | "name" | "email" | "code" | "already-signed-up";
+type Step = "age" | "under-18" | "consent" | "name" | "email" | "code" | "already-signed-up" | "google-return";
 
 /**
  * Signing up asks her age first, so nothing about someone under 18 ever
  * leaves the phone. Signing in starts with her email; if she never finished
  * signing up, the same age, consent and name steps follow.
+ *
+ * On the email step she can continue with Google instead (issue #4). She
+ * comes back on `returnedFromGoogle`, which carries on from where the code
+ * step would: saving her sign-up answers if she was signing up on this tab,
+ * otherwise as signing in.
  */
 const STEPS = {
   signUp: ["age", "consent", "name", "email", "code"],
@@ -44,13 +52,13 @@ function formText(event: SubmitEvent<HTMLFormElement>, name: string): string {
   return typeof value === "string" ? value : "";
 }
 
-export function Onboarding(props: { mode: OnboardingMode }) {
+export function Onboarding(props: { mode: OnboardingMode; returnedFromGoogle?: boolean }) {
   const { t } = useTranslation();
   const clock = useClock();
   const navigate = useNavigate();
   const steps: readonly Step[] = STEPS[props.mode];
   const newAccount = props.mode === "signUp";
-  const [step, setStep] = useState<Step>(steps[0] ?? "email");
+  const [step, setStep] = useState<Step>(props.returnedFromGoogle ? "google-return" : (steps[0] ?? "email"));
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
@@ -59,7 +67,9 @@ export function Onboarding(props: { mode: OnboardingMode }) {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [busy, setBusy] = useState(false);
   const [resent, setResent] = useState(false);
-  const [turnedAwayAfterSignIn, setTurnedAwayAfterSignIn] = useState(false);
+  const [retryGoogleFrom, setRetryGoogleFrom] = useState<"/signup" | "/signin">("/signin");
+  // After signing in, whether her account was deleted when she was turned away.
+  const [turnedAwayAfterSignIn, setTurnedAwayAfterSignIn] = useState<"deleted" | "kept" | null>(null);
   // Set once a save of her Profile may have reached the server, even if the
   // answer was lost. A retry that then finds a Profile is that save landing.
   const saveMayHaveLanded = useRef(false);
@@ -90,12 +100,19 @@ export function Onboarding(props: { mode: OnboardingMode }) {
     }
   };
 
-  /** Nothing she typed is kept. If she signed in first, sign her out too. */
-  const turnAway = (afterSignIn: boolean) => {
+  /**
+   * Nothing she typed is kept. If she signed in first, her account is
+   * deleted (it has no Profile yet) and she is signed out.
+   */
+  const turnAway = async (afterSignIn: boolean) => {
     setDateOfBirth("");
+    setDisplayName("");
     if (afterSignIn) {
-      void signOut();
-      setTurnedAwayAfterSignIn(true);
+      setBusy(true);
+      const deleted = await turnAwaySignedIn();
+      setBusy(false);
+      setSignedIn(false);
+      setTurnedAwayAfterSignIn(deleted ? "deleted" : "kept");
     }
     show("under-18");
   };
@@ -117,7 +134,7 @@ export function Onboarding(props: { mode: OnboardingMode }) {
       show("age");
       setInvalid(true);
     } else if (saved.failure === "under-18") {
-      turnAway(true);
+      await turnAway(true);
     } else {
       saveMayHaveLanded.current = true;
     }
@@ -142,7 +159,7 @@ export function Onboarding(props: { mode: OnboardingMode }) {
       return;
     }
     if (check === "under-18") {
-      turnAway(signedIn);
+      void turnAway(signedIn);
       return;
     }
     setDateOfBirth(typed);
@@ -196,6 +213,11 @@ export function Onboarding(props: { mode: OnboardingMode }) {
       await finish({ displayName, dateOfBirth });
       return;
     }
+    await continueSignedIn();
+  };
+
+  /** Signed in without signing up on this tab: home if she has a Profile, otherwise the remaining steps. */
+  const continueSignedIn = async () => {
     const profile = await loadProfile();
     if (profile) {
       await navigate({ to: "/" });
@@ -205,6 +227,39 @@ export function Onboarding(props: { mode: OnboardingMode }) {
       setFailure("offline");
     }
   };
+
+  const onGoogle = async () => {
+    // Signing up: keep her answers on this phone for when she comes back.
+    if (newAccount) keepPendingSignup(sessionStorage, { dateOfBirth, displayName });
+    await attempt(continueWithGoogle);
+  };
+
+  /** Back from Google: carry on as after the code step. */
+  const onReturnFromGoogle = async () => {
+    if (!(await attempt(returnFromGoogle)).ok) {
+      // She didn't finish at Google: forget her answers, and offer the start again.
+      if (takePendingSignup(sessionStorage)) setRetryGoogleFrom("/signup");
+      return;
+    }
+    setSignedIn(true);
+    const pending = takePendingSignup(sessionStorage);
+    if (pending) {
+      setDateOfBirth(pending.dateOfBirth);
+      setDisplayName(pending.displayName);
+      await finish(pending);
+    } else {
+      await continueSignedIn();
+    }
+  };
+
+  // Runs once when she lands back from Google. A ref, so React running effects
+  // twice in development can't save her Profile twice.
+  const returnHandled = useRef(false);
+  useEffect(() => {
+    if (!props.returnedFromGoogle || !backendConfigured || returnHandled.current) return;
+    returnHandled.current = true;
+    void onReturnFromGoogle();
+  });
 
   const onResend = async () => {
     setResent(false);
@@ -223,6 +278,11 @@ export function Onboarding(props: { mode: OnboardingMode }) {
   }
 
   const failureNotice = failure && <p role="alert">{t(`account.failures.${failure}`)}</p>;
+  const underAgeBody = {
+    notSignedIn: t("account.underAge.body"),
+    deleted: t("account.underAge.bodyDeleted"),
+    kept: t("account.underAge.bodySignedIn"),
+  };
   const submit = (label: string) => (
     <button type="submit" disabled={busy} className={button}>
       {busy ? t("account.working") : label}
@@ -249,7 +309,7 @@ export function Onboarding(props: { mode: OnboardingMode }) {
         <section aria-labelledby="under-18" className="flex flex-col gap-3">
           <h2 id="under-18" className="text-2xl font-semibold">{t("account.underAge.heading")}</h2>
           {/* After signing in, her email is already on the server: say so honestly. */}
-          <p>{turnedAwayAfterSignIn ? t("account.underAge.bodySignedIn") : t("account.underAge.body")}</p>
+          <p>{underAgeBody[turnedAwayAfterSignIn ?? "notSignedIn"]}</p>
           <p>{t("account.underAge.help")}</p>
           <Link to="/" className={quietButton}>{t("account.backHome")}</Link>
         </section>
@@ -282,7 +342,22 @@ export function Onboarding(props: { mode: OnboardingMode }) {
           {invalid && <p role="alert">{t("account.email.invalid")}</p>}
           {failureNotice}
           {submit(t("account.email.send"))}
+          <p className="text-center">{t("account.google.or")}</p>
+          <button type="button" disabled={busy} onClick={() => { void onGoogle(); }} className={quietButton}>
+            {t("account.google.continue")}
+          </button>
         </form>
+      )}
+
+      {step === "google-return" && (
+        <section aria-labelledby="google-return" className="flex flex-col gap-3">
+          <h2 id="google-return" className="text-2xl font-semibold">{t("account.google.returnHeading")}</h2>
+          {busy && <p role="status">{t("account.working")}</p>}
+          {failureNotice}
+          {failure && (
+            <Link to={retryGoogleFrom} className={quietButton}>{t("account.google.tryAgain")}</Link>
+          )}
+        </section>
       )}
 
       {step === "code" && signedIn && (

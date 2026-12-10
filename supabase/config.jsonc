@@ -409,6 +409,17 @@
         "skip_nonce_check": false,
         // If enabled, it will allow the user to successfully authenticate when the provider does not return an email address.
         "email_optional": false
+      },
+      // Google sign-in (issue #4). Off in this local stack: the e2e tests stand
+      // in for Google in the browser (e2e/support/google.ts), so no Google
+      // credentials are needed here. The hosted project turns it on with
+      // ForHer's Google OAuth client, and allows <site>/auth/google as a
+      // redirect URL.
+      "google": {
+        "enabled": false,
+        "client_id": "",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)",
+        "skip_nonce_check": false
       }
     },
 

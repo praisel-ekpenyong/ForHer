@@ -3,24 +3,12 @@ import { findIndiscreetWords } from "../src/privacy/discreet.ts";
 import { expect, test } from "./fixtures.ts";
 import { newClient, signedInWithoutProfile, signedUp } from "./support/accounts.ts";
 import { newEmail, signInEmailTo, untilAnotherCodeCanBeSent } from "./support/mail.ts";
+import { enterAgeConsentAndName } from "./support/onboarding.ts";
 
 // Signing up and in with a one-time email code (issue #3), against local
 // Supabase and its mail catcher.
 
 const SUPABASE = "127.0.0.1:54321";
-
-async function enterAgeConsentAndName(page: Page, details: { dateOfBirth: string; name: string }) {
-  await page.getByLabel("Date of birth").fill(details.dateOfBirth);
-  await page.getByRole("button", { name: "Continue" }).click();
-
-  const agree = page.getByRole("button", { name: "Agree and continue" });
-  await expect(agree).toBeDisabled();
-  await page.getByLabel("I have read this and I agree").check();
-  await agree.click();
-
-  await page.getByLabel("Your name").fill(details.name);
-  await page.getByRole("button", { name: "Continue" }).click();
-}
 
 async function enterEmailAndCode(page: Page, email: string) {
   await page.getByLabel("Email address").fill(email);

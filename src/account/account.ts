@@ -9,7 +9,14 @@ import { CONSENT_VERSION } from "./consent.ts";
  * and her Profile. Every screen goes through here, never to Supabase directly.
  */
 
-export type Failure = "offline" | "wrong-code" | "too-many-tries" | "under-18" | "invalid-date" | "unknown";
+export type Failure =
+  | "offline"
+  | "wrong-code"
+  | "too-many-tries"
+  | "under-18"
+  | "invalid-date"
+  | "google-cancelled"
+  | "unknown";
 export type Outcome = { ok: true } | { ok: false; failure: Failure };
 
 const ok: Outcome = { ok: true };
@@ -50,6 +57,33 @@ export async function sendSignInCode(email: string, options: { newAccount: boole
   const { error } = await backend().auth.signInWithOtp({ email, options: { shouldCreateUser: options.newAccount } });
   if (!error || (!options.newAccount && isNoAccount(error))) return ok;
   return failed(authFailure(error));
+}
+
+/** Where Google sends her back to (src/app/router.tsx). */
+export const GOOGLE_RETURN_PATH = "/auth/google";
+
+/**
+ * Sends her to Google to sign in (issue #4). The page leaves, so this only
+ * returns if it couldn't start. Google sees only the sign-in (ADR-0005).
+ *
+ * Unlike `sendSignInCode`, the server creates an account for anyone Google
+ * signs in, so sign-up asks her age before she goes, and anyone turned away
+ * afterwards has that account deleted (`turnAwaySignedIn`). The same email
+ * reaches the same account whether she uses Google or a code.
+ */
+export async function continueWithGoogle(): Promise<Outcome> {
+  const { error } = await backend().auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${window.location.origin}${GOOGLE_RETURN_PATH}` },
+  });
+  return error ? failed(authFailure(error)) : ok;
+}
+
+/** Whether she came back from Google signed in. The client reads her session from the address. */
+export async function returnFromGoogle(): Promise<Outcome> {
+  const { data, error } = await backend().auth.getSession();
+  if (error) return failed(authFailure(error));
+  return data.session ? ok : failed("google-cancelled");
 }
 
 /** Signs her in on this phone with the code from her email. */
@@ -102,6 +136,26 @@ export async function changeDisplayName(displayName: string): Promise<Outcome> {
 
 export async function signOut(): Promise<void> {
   await backend().auth.signOut();
+}
+
+/**
+ * For someone turned away as under 18 after she signed in: deletes her
+ * account if she has no Profile (supabase/migrations,
+ * `delete_unfinished_account`), then signs her out on this phone. Returns
+ * whether the account is gone, so the app can say so honestly.
+ */
+export async function turnAwaySignedIn(): Promise<boolean> {
+  let deleted = false;
+  try {
+    const result = await backend().rpc("delete_unfinished_account");
+    const answer: unknown = result.data;
+    deleted = !result.error && answer === true;
+  } catch {
+    // Offline: the account stays, and she is told so.
+  }
+  // Only this phone: if the account is gone, its sessions went with it.
+  await backend().auth.signOut({ scope: "local" });
+  return deleted;
 }
 
 async function currentSession(): Promise<Session | null> {
