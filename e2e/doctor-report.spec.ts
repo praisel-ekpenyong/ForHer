@@ -58,6 +58,13 @@ async function seedLogsThroughCalendar(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Save notes" }).click();
   await dayButton(page, "2026-12-09").click();
   await groupButton(page, "Flow", "Light").click();
+  // The flow tap saves fire-and-forget (PeriodCalendar chooseFlow); the
+  // button only shows pressed once that save has landed in Dexie and the
+  // live query re-renders. Waiting for it makes this last seeded day
+  // durable before the test navigates away — without it, the reload to
+  // /account could abort the pending put and 2026-12-09 silently vanished
+  // from the report (#61).
+  await expect(groupButton(page, "Flow", "Light")).toHaveAttribute("aria-pressed", "true");
 }
 
 /** Puts records straight into this phone's database, as sync or another screen would leave them. */
