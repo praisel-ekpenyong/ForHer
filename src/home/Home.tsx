@@ -43,6 +43,9 @@ export function Home() {
       <Link to="/circle" className="text-center font-semibold text-berry-800 underline">
         {t("home.circle")}
       </Link>
+      <Link to="/calendar" className="text-center font-semibold text-berry-800 underline">
+        {t("home.calendar")}
+      </Link>
       <Link to="/meals" className="text-center font-semibold text-berry-800 underline">
         {t("home.meals")}
       </Link>
