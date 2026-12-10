@@ -23,10 +23,11 @@ describe("the text on the Acknowledgement page (issue #12)", () => {
     );
   });
 
-  it("shows nothing when the kind is not one a Support Request can be", () => {
+  it("falls back to the medical-help wording for a Medical Help Request with no stored text", () => {
+    // kind is a MessageKind by construction (#61): the server boundary
+    // enum-validates it, so an unknown kind never reaches this page.
     expect(requestTextFor(info({ requestText: null, kind: "medical-help" }))).toBe(
       "I need medical help. Please call me or come now.",
     );
-    expect(requestTextFor(info({ requestText: null, kind: "something-else" }))).toBe("");
   });
 });

@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { backend } from "../backend/backend.ts";
-import { PULL_OVERLAP_MS, userIdToSync } from "./supabaseServer.ts";
+import { pullRowsSince, userIdToSync } from "./supabaseServer.ts";
 import type { AcknowledgementServer, ServerAcknowledgement } from "./acknowledgementSync.ts";
 
 const Row = z.object({
@@ -36,10 +35,6 @@ export const supabaseAcknowledgementServer: AcknowledgementServer = {
   userId: userIdToSync,
 
   async pullSince(cursor) {
-    let query = backend().from("acknowledgements").select(COLUMNS).order("synced_at");
-    if (cursor !== null) query = query.gt("synced_at", new Date(Date.parse(cursor) - PULL_OVERLAP_MS).toISOString());
-    const { data, error } = await query;
-    if (error) throw new Error(error.message);
-    return z.array(Row).parse(data).map(fromRow);
+    return z.array(Row).parse(await pullRowsSince("acknowledgements", COLUMNS, cursor)).map(fromRow);
   },
 };

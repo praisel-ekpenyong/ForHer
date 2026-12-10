@@ -2,7 +2,7 @@ import { z } from "zod";
 import { backend } from "../backend/backend.ts";
 import { isRecordedSupportRequestKind } from "../support-requests/composer.ts";
 import type { SupportRequestRecord, SupportRequestRegistrar } from "../support-requests/supportRequests.ts";
-import { PULL_OVERLAP_MS, userIdToSync } from "./supabaseServer.ts";
+import { pullRowsSince, userIdToSync } from "./supabaseServer.ts";
 import type { ServerSupportRequest, SupportRequestServer } from "./supportRequestSync.ts";
 
 const Row = z.object({
@@ -92,10 +92,7 @@ export const supabaseSupportRequestServer: SupportRequestServer = {
   },
 
   async pullSince(cursor) {
-    let query = backend().from("support_requests").select(COLUMNS).order("synced_at");
-    if (cursor !== null) query = query.gt("synced_at", new Date(Date.parse(cursor) - PULL_OVERLAP_MS).toISOString());
-    const { data, error } = await query;
-    if (error) throw new Error(error.message);
+    const data = await pullRowsSince("support_requests", COLUMNS, cursor);
     return z.array(Row).parse(data).flatMap((row): ServerSupportRequest[] => {
       const record = fromRow(row);
       return record ? [record] : [];
