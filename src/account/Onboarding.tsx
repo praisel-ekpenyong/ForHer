@@ -18,6 +18,8 @@ import { EARLIEST_BIRTH_DATE, ageCheck, todayInNigeria } from "./age.ts";
 import { cycleInfoCheck, TYPICAL_CYCLE_MAX_DAYS, TYPICAL_CYCLE_MIN_DAYS, type CycleInfo } from "./cycleInfo.ts";
 import { DISPLAY_NAME_MAX, displayNameFrom } from "./displayName.ts";
 import { arriveFromGoogle, googleOffered, leaveForGoogle } from "./google.ts";
+import { ArrowLeftIcon } from "../ui/icons.tsx";
+import { Screen as AppScreen, topLink } from "../ui/Screen.tsx";
 
 type Step = "age" | "under-18" | "consent" | "name" | "period" | "email" | "code" | "already-signed-up" | "resume";
 
@@ -52,10 +54,11 @@ export type OnboardingEntry = keyof typeof STEPS | "googleReturn" | "finish";
 const Email = z.email();
 const CODE_PATTERN = "[0-9]{6}";
 
-const field = "rounded-xl border border-ink-700/40 bg-white px-3 py-2 text-lg";
-const button =
-  "rounded-2xl bg-berry-700 px-6 py-3 text-lg font-semibold text-white active:bg-berry-800 disabled:opacity-50";
-const quietButton = "text-center font-semibold text-berry-800 underline";
+const field = "field";
+const button = "btn btn-primary btn-block";
+const quietButton = "link-quiet self-center";
+const form = "panel flex flex-col gap-4";
+const stepHeading = "h-section";
 
 function formText(event: SubmitEvent<HTMLFormElement>, name: string): string {
   const value = new FormData(event.currentTarget).get(name);
@@ -359,13 +362,12 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
   if (!backendConfigured) {
     return (
       <Screen title={title}>
-        <p>{t("account.notAvailable")}</p>
-        <Link to="/" className={quietButton}>{t("account.backHome")}</Link>
+        <p className="panel">{t("account.notAvailable")}</p>
       </Screen>
     );
   }
 
-  const failureNotice = failure && <p role="alert">{t(`account.failures.${failure}`)}</p>;
+  const failureNotice = failure && <p role="alert" className="note-error">{t(`account.failures.${failure}`)}</p>;
   const underAgeBody = {
     notSignedIn: t("account.underAge.body"),
     deleted: t("account.underAge.bodyDeleted"),
@@ -380,50 +382,49 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
   return (
     <Screen title={title}>
       {step === "age" && (
-        <form onSubmit={onAge} className="flex flex-col gap-3" noValidate>
-          <h2 className="text-2xl font-semibold">{t("account.age.heading")}</h2>
-          <p>{t("account.age.why")}</p>
-          <label className="flex flex-col gap-1">
+        <form onSubmit={onAge} className={form} noValidate>
+          <h2 className={stepHeading}>{t("account.age.heading")}</h2>
+          <p className="text-muted">{t("account.age.why")}</p>
+          <label className="field-label">
             {t("account.age.label")}
             <input name="dateOfBirth" type="date" required min={EARLIEST_BIRTH_DATE} max={today} autoComplete="bday" aria-invalid={invalid} className={field} />
           </label>
-          {invalid && <p role="alert">{t("account.age.invalid")}</p>}
+          {invalid && <p role="alert" className="note-error">{t("account.age.invalid")}</p>}
           {failureNotice}
           {submit(t("account.continue"))}
         </form>
       )}
 
       {step === "under-18" && (
-        <section aria-labelledby="under-18" className="flex flex-col gap-3">
-          <h2 id="under-18" className="text-2xl font-semibold">{t("account.underAge.heading")}</h2>
+        <section aria-labelledby="under-18" className={form}>
+          <h2 id="under-18" className={stepHeading}>{t("account.underAge.heading")}</h2>
           {/* After signing in, the server had her account: say what became of it. */}
           <p>{underAgeBody[accountAfterTurnAway ?? "notSignedIn"]}</p>
-          <p>{t("account.underAge.help")}</p>
-          <Link to="/" className={quietButton}>{t("account.backHome")}</Link>
-        </section>
+          <p className="text-muted">{t("account.underAge.help")}</p>
+          </section>
       )}
 
       {step === "consent" && <ConsentStep onSubmit={onConsent} busy={busy} failureNotice={failureNotice} />}
 
       {step === "name" && (
-        <form onSubmit={onName} className="flex flex-col gap-3" noValidate>
-          <h2 className="text-2xl font-semibold">{t("account.name.heading")}</h2>
-          <p>{t("account.name.why")}</p>
-          <label className="flex flex-col gap-1">
+        <form onSubmit={onName} className={form} noValidate>
+          <h2 className={stepHeading}>{t("account.name.heading")}</h2>
+          <p className="text-muted">{t("account.name.why")}</p>
+          <label className="field-label">
             {t("account.name.label")}
             <input name="displayName" required maxLength={DISPLAY_NAME_MAX} defaultValue={displayName} autoComplete="nickname" aria-invalid={invalid} className={field} />
           </label>
-          {invalid && <p role="alert">{t("account.name.invalid", { max: DISPLAY_NAME_MAX })}</p>}
+          {invalid && <p role="alert" className="note-error">{t("account.name.invalid", { max: DISPLAY_NAME_MAX })}</p>}
           {failureNotice}
           {submit(t("account.continue"))}
         </form>
       )}
 
       {step === "period" && (
-        <form onSubmit={onPeriod} className="flex flex-col gap-3" noValidate>
-          <h2 className="text-2xl font-semibold">{t("account.period.heading")}</h2>
-          <p>{t("account.period.why")}</p>
-          <label className="flex flex-col gap-1">
+        <form onSubmit={onPeriod} className={form} noValidate>
+          <h2 className={stepHeading}>{t("account.period.heading")}</h2>
+          <p className="text-muted">{t("account.period.why")}</p>
+          <label className="field-label">
             {t("account.period.lastStartLabel")}
             <input
               type="date"
@@ -435,16 +436,16 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
               className={field}
             />
           </label>
-          <label className="flex items-start gap-3">
+          <label className="check-row">
             <input
               type="checkbox"
               checked={lastPeriodUnknown}
               onChange={(event) => { setLastPeriodUnknown(event.target.checked); }}
-              className="mt-1 size-5"
+              
             />
             <span>{t("account.period.lastStartNotSure")}</span>
           </label>
-          <label className="flex flex-col gap-1">
+          <label className="field-label">
             {t("account.period.cycleLengthLabel")}
             <input
               type="number"
@@ -458,36 +459,36 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
               className={field}
             />
           </label>
-          <label className="flex items-start gap-3">
+          <label className="check-row">
             <input
               type="checkbox"
               checked={cycleLengthUnknown}
               onChange={(event) => { setCycleLengthUnknown(event.target.checked); }}
-              className="mt-1 size-5"
+              
             />
             <span>{t("account.period.cycleLengthNotSure")}</span>
           </label>
-          {invalid && <p role="alert">{t("account.period.invalid")}</p>}
+          {invalid && <p role="alert" className="note-error">{t("account.period.invalid")}</p>}
           {failureNotice}
           {submit(t("account.continue"))}
         </form>
       )}
 
       {step === "email" && (
-        <form onSubmit={(event) => { void onEmail(event); }} className="flex flex-col gap-3" noValidate>
-          <h2 className="text-2xl font-semibold">{t("account.email.heading")}</h2>
-          <p>{t("account.email.why")}</p>
-          <label className="flex flex-col gap-1">
+        <form onSubmit={(event) => { void onEmail(event); }} className={form} noValidate>
+          <h2 className={stepHeading}>{t("account.email.heading")}</h2>
+          <p className="text-muted">{t("account.email.why")}</p>
+          <label className="field-label">
             {t("account.email.label")}
             <input name="email" type="email" required defaultValue={email} autoComplete="email" inputMode="email" aria-invalid={invalid} className={field} />
           </label>
-          {invalid && <p role="alert">{t("account.email.invalid")}</p>}
+          {invalid && <p role="alert" className="note-error">{t("account.email.invalid")}</p>}
           {failureNotice}
           {submit(t("account.email.send"))}
           {googleOffered && (
             <>
-              <p className="text-center">{t("account.google.or")}</p>
-              <button type="button" disabled={busy} onClick={() => { void onGoogle(); }} className={quietButton}>
+              <p className="flex items-center gap-3 text-sm text-ink-faint before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">{t("account.google.or")}</p>
+              <button type="button" disabled={busy} onClick={() => { void onGoogle(); }} className="btn btn-secondary btn-block">
                 {t("account.google.continue")}
               </button>
             </>
@@ -496,9 +497,9 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
       )}
 
       {step === "resume" && (
-        <section aria-labelledby="resume" className="flex flex-col gap-3">
-          <h2 id="resume" className="text-2xl font-semibold">{t("account.resuming")}</h2>
-          {busy && <p role="status">{t("account.working")}</p>}
+        <section aria-labelledby="resume" className={form}>
+          <h2 id="resume" className={stepHeading}>{t("account.resuming")}</h2>
+          {busy && <p role="status" className="text-muted">{t("account.working")}</p>}
           {failureNotice}
           {failure === "google-cancelled" && (
             <Link to={retryGoogleFrom} className={quietButton}>{t("account.retry")}</Link>
@@ -514,24 +515,24 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
       )}
 
       {step === "code" && signedIn && (
-        <form onSubmit={(event) => { void onCode(event); }} className="flex flex-col gap-3">
-          <h2 className="text-2xl font-semibold">{t("account.code.signedInHeading")}</h2>
+        <form onSubmit={(event) => { void onCode(event); }} className={form}>
+          <h2 className={stepHeading}>{t("account.code.signedInHeading")}</h2>
           {failureNotice}
           {submit(t("account.retry"))}
         </form>
       )}
 
       {step === "code" && !signedIn && (
-        <form onSubmit={(event) => { void onCode(event); }} className="flex flex-col gap-3">
-          <h2 className="text-2xl font-semibold">{t("account.code.heading")}</h2>
+        <form onSubmit={(event) => { void onCode(event); }} className={form}>
+          <h2 className={stepHeading}>{t("account.code.heading")}</h2>
           {/* Signing in reads the same whether or not the email has an account. */}
-          <p>{newAccount ? t("account.code.why", { email }) : t("account.code.whySignIn", { email })}</p>
-          <label className="flex flex-col gap-1">
+          <p className="text-muted">{newAccount ? t("account.code.why", { email }) : t("account.code.whySignIn", { email })}</p>
+          <label className="field-label">
             {t("account.code.label")}
-            <input name="code" required inputMode="numeric" pattern={CODE_PATTERN} maxLength={6} autoComplete="one-time-code" className={`${field} tracking-widest`} />
+            <input name="code" required inputMode="numeric" pattern={CODE_PATTERN} maxLength={6} autoComplete="one-time-code" className={`${field} tabular text-center text-2xl tracking-[0.4em]`} />
           </label>
           {failureNotice}
-          {resent && <p role="status">{newAccount ? t("account.code.resent") : t("account.code.resentSignIn")}</p>}
+          {resent && <p role="status" className="note-ok">{newAccount ? t("account.code.resent") : t("account.code.resentSignIn")}</p>}
           {submit(t("account.code.verify"))}
           <button type="button" disabled={busy} onClick={() => { void onResend(); }} className={quietButton}>
             {t("account.code.resend")}
@@ -543,10 +544,10 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
       )}
 
       {step === "already-signed-up" && (
-        <section aria-labelledby="already-signed-up" className="flex flex-col gap-3">
-          <h2 id="already-signed-up" className="text-2xl font-semibold">{t("account.alreadySignedUp.heading")}</h2>
-          <p>{t("account.alreadySignedUp.body")}</p>
-          <Link to="/" className={button + " text-center"}>{t("account.alreadySignedUp.continue")}</Link>
+        <section aria-labelledby="already-signed-up" className={form}>
+          <h2 id="already-signed-up" className={stepHeading}>{t("account.alreadySignedUp.heading")}</h2>
+          <p className="text-muted">{t("account.alreadySignedUp.body")}</p>
+          <Link to="/" className={button}>{t("account.alreadySignedUp.continue")}</Link>
         </section>
       )}
     </Screen>
@@ -564,14 +565,19 @@ function ConsentStep(props: {
   const { t } = useTranslation();
   const [agreed, setAgreed] = useState(false);
   return (
-    <form onSubmit={props.onSubmit} className="flex flex-col gap-3">
-      <h2 className="text-2xl font-semibold">{t("account.consent.heading")}</h2>
-      <p>{t("account.consent.intro")}</p>
-      <ul className="flex list-disc flex-col gap-2 pl-5">
-        {CONSENT_POINTS.map((point) => <li key={point}>{t(`account.consent.${point}`)}</li>)}
+    <form onSubmit={props.onSubmit} className={form}>
+      <h2 className={stepHeading}>{t("account.consent.heading")}</h2>
+      <p className="text-muted">{t("account.consent.intro")}</p>
+      <ul className="flex flex-col gap-3 border-y border-line py-4">
+        {CONSENT_POINTS.map((point) => (
+          <li key={point} className="flex gap-3 text-[0.9375rem]">
+            <span aria-hidden="true" className="mt-[0.55rem] size-1.5 shrink-0 rounded-full bg-ink-soft" />
+            <span>{t(`account.consent.${point}`)}</span>
+          </li>
+        ))}
       </ul>
-      <label className="flex items-start gap-3">
-        <input type="checkbox" checked={agreed} onChange={(event) => { setAgreed(event.target.checked); }} className="mt-1 size-5" />
+      <label className="check-row">
+        <input type="checkbox" checked={agreed} onChange={(event) => { setAgreed(event.target.checked); }} />
         <span>{t("account.consent.agree")}</span>
       </label>
       {props.failureNotice}
@@ -583,10 +589,13 @@ function ConsentStep(props: {
 }
 
 function Screen(props: { title: string; children: ReactNode }) {
+  const { t } = useTranslation();
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-6 py-8">
-      <h1 className="font-display text-4xl font-semibold tracking-tight text-berry-800">{props.title}</h1>
+    <AppScreen
+      title={props.title}
+      back={<Link to="/" className={topLink}><ArrowLeftIcon className="size-[1.125rem]" />{t("account.backHome")}</Link>}
+    >
       {props.children}
-    </main>
+    </AppScreen>
   );
 }

@@ -4,8 +4,8 @@ import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
-const BERRY = "#8a2452";
-const CREAM = "#fbf6f1";
+// ForHer's paper ground (src/index.css).
+const CANVAS = "#f7f3ee";
 
 export default defineConfig({
   plugins: [
@@ -29,8 +29,8 @@ export default defineConfig({
         scope: "/",
         display: "standalone",
         orientation: "portrait",
-        background_color: CREAM,
-        theme_color: BERRY,
+        background_color: CANVAS,
+        theme_color: CANVAS,
         // Long-pressing the home-screen icon offers Comfort Mode (route in src/app/router.tsx).
         shortcuts: [
           {
@@ -42,7 +42,8 @@ export default defineConfig({
         ],
       },
       injectManifest: {
-        globPatterns: ["**/*.{js,css,html,svg,png,ico}"],
+        // woff2: the self-hosted faces, so text looks the same offline.
+        globPatterns: ["**/*.{js,css,html,svg,png,ico,woff2}"],
       },
     }),
   ],

@@ -9,6 +9,8 @@ import {
   type SupportAdminFailure,
 } from "./supportAdmin.ts";
 import { supabaseSupportAdminServer } from "./supabaseSupportAdminServer.ts";
+import { ArrowLeftIcon } from "../ui/icons.tsx";
+import { Screen, topLink } from "../ui/Screen.tsx";
 
 /**
  * Support admin (issue #19): pilot staff look up an account by email, reset
@@ -18,10 +20,9 @@ import { supabaseSupportAdminServer } from "./supabaseSupportAdminServer.ts";
  * "not-staff" from every one of them, and no Logs are ever shown here.
  */
 
-const field = "rounded-xl border border-ink-700/40 bg-white px-3 py-2 text-lg";
-const button =
-  "rounded-2xl bg-berry-700 px-6 py-3 text-lg font-semibold text-white active:bg-berry-800 disabled:opacity-50";
-const quietButton = "text-center font-semibold text-berry-800 underline";
+const field = "field";
+const button = "btn btn-primary btn-block";
+const quietButton = "link-quiet self-start";
 
 /** Whether this signed-in account holds the staff role (false while checking without a backend). */
 export function useIsStaff(): boolean | undefined {
@@ -132,45 +133,47 @@ export function SupportAdmin() {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-6 py-8">
-      <h1 className="font-display text-4xl font-semibold tracking-tight text-berry-800">{t("admin.title")}</h1>
-      <p>{t("admin.intro")}</p>
+    <Screen
+      title={t("admin.title")}
+      intro={t("admin.intro")}
+      back={<Link to="/" className={topLink}><ArrowLeftIcon className="size-[1.125rem]" />{t("account.backHome")}</Link>}
+    >
 
-      {!backendConfigured && <p>{t("admin.notAvailable")}</p>}
+      {!backendConfigured && <p className="panel">{t("admin.notAvailable")}</p>}
 
       {backendConfigured && signedIn === false && (
         <>
-          <p>{t("admin.signInNeeded")}</p>
-          <Link to="/signin" className={quietButton}>{t("home.signIn")}</Link>
+          <p className="panel">{t("admin.signInNeeded")}</p>
+          <Link to="/signin" className="btn btn-primary btn-block">{t("home.signIn")}</Link>
         </>
       )}
 
-      {backendConfigured && signedIn && isStaff === false && <p>{t("admin.notStaff")}</p>}
+      {backendConfigured && signedIn && isStaff === false && <p className="panel">{t("admin.notStaff")}</p>}
 
       {backendConfigured && signedIn && isStaff && (
         <>
-          <form onSubmit={(event) => { void onLookup(event); }} className="flex flex-col gap-3">
-            <label className="flex flex-col gap-1">
+          <form onSubmit={(event) => { void onLookup(event); }} className="panel flex flex-col gap-4">
+            <label className="field-label">
               {t("admin.emailLabel")}
               <input name="email" type="email" required autoComplete="email" className={field} />
             </label>
-            {lookupFailure && <p role="alert">{t(`admin.failures.${lookupFailure}`)}</p>}
+            {lookupFailure && <p role="alert" className="note-error">{t(`admin.failures.${lookupFailure}`)}</p>}
             <button type="submit" disabled={busy} className={button}>
               {busy ? t("account.working") : t("admin.lookup")}
             </button>
           </form>
 
-          {account === null && <p>{t("admin.noAccount")}</p>}
+          {account === null && <p className="panel text-muted">{t("admin.noAccount")}</p>}
 
           {account && (
             <>
-              <section className="flex flex-col gap-2">
-                <h2 className="font-display text-2xl font-semibold text-berry-800">{t("admin.accountHeading")}</h2>
+              <section className="panel flex flex-col gap-3">
+                <h2 className="h-section">{t("admin.accountHeading")}</h2>
                 <p>{account.email}</p>
                 {account.displayName ? <p>{t("admin.displayName", { name: account.displayName })}</p> : <p>{t("admin.noProfile")}</p>}
                 <p>{account.hasAppLockPin ? t("admin.pinSet") : t("admin.pinNotSet")}</p>
 
-                <label className="flex items-start gap-2">
+                <label className="check-row">
                   <input
                     type="checkbox"
                     checked={identityChecked}
@@ -181,28 +184,28 @@ export function SupportAdmin() {
                 <button type="button" disabled={busy || !identityChecked} onClick={() => { void onResetPin(); }} className={button}>
                   {t("admin.resetPin")}
                 </button>
-                {pinFailure && <p role="alert">{t(`admin.failures.${pinFailure}`)}</p>}
-                {pinMessage && <p role="status">{pinMessage}</p>}
+                {pinFailure && <p role="alert" className="note-error">{t(`admin.failures.${pinFailure}`)}</p>}
+                {pinMessage && <p role="status" className="note-ok">{pinMessage}</p>}
               </section>
 
-              <section className="flex flex-col gap-2">
-                <h2 className="font-display text-2xl font-semibold text-berry-800">{t("admin.circleHeading")}</h2>
+              <section className="panel flex flex-col gap-3">
+                <h2 className="h-section">{t("admin.circleHeading")}</h2>
                 {circle.status !== "loaded" && (
                   <button type="button" disabled={busy || circle.status === "loading"} onClick={() => { void onShowCircle(); }} className={quietButton}>
                     {t("admin.showCircle")}
                   </button>
                 )}
                 {circle.status === "loading" && <p role="status">{t("admin.checking")}</p>}
-                {circle.status === "failed" && <p role="alert">{t(`admin.failures.${circle.failure}`)}</p>}
+                {circle.status === "failed" && <p role="alert" className="note-error">{t(`admin.failures.${circle.failure}`)}</p>}
                 {circle.status === "loaded" && circle.members.length === 0 && <p>{t("admin.noCircleMembers")}</p>}
                 {circle.status === "loaded" &&
                   circle.members.map((circleMember) => (
-                    <div key={circleMember.id} className="flex flex-col gap-1">
+                    <div key={circleMember.id} className="flex flex-col gap-2 border-t border-line pt-3">
                       {circleMember.removed ? (
                         <p>{t("admin.alreadyRemoved")}</p>
                       ) : (
                         <>
-                          <p>{circleMember.name}</p>
+                          <p className="font-semibold">{circleMember.name}</p>
                           {circleMember.channel && (
                             <p>
                               {circleMember.channel === "whatsapp"
@@ -213,7 +216,7 @@ export function SupportAdmin() {
                             </p>
                           )}
                           <p>{circleMember.hasPhone ? t("admin.hasPhone") : t("admin.noPhone")}</p>
-                          <label className="flex items-start gap-2">
+                          <label className="check-row">
                             <input
                               type="checkbox"
                               checked={askedFor[circleMember.id] === true}
@@ -235,15 +238,14 @@ export function SupportAdmin() {
                       )}
                     </div>
                   ))}
-                {removeFailure && <p role="alert">{t(`admin.failures.${removeFailure}`)}</p>}
-                {removedHere.length > 0 && <p role="status">{t("admin.memberRemoved")}</p>}
+                {removeFailure && <p role="alert" className="note-error">{t(`admin.failures.${removeFailure}`)}</p>}
+                {removedHere.length > 0 && <p role="status" className="note-ok">{t("admin.memberRemoved")}</p>}
               </section>
             </>
           )}
         </>
       )}
 
-      <Link to="/" className={quietButton}>{t("account.backHome")}</Link>
-    </main>
+    </Screen>
   );
 }

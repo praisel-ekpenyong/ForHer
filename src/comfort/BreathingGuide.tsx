@@ -24,11 +24,17 @@ export function BreathingGuide(props: { guide: BreathingGuideContent }) {
   }, [breatheInSeconds, breatheOutSeconds]);
 
   return (
-    <section aria-labelledby="breathing-guide" className="flex flex-col items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
-      <h2 id="breathing-guide" className="self-start text-xl font-semibold">{props.guide.title}</h2>
-      <div ref={circle} aria-hidden="true" className="size-32 scale-60 rounded-full bg-berry-700/30" />
-      <p>{t("comfort.breatheIn", { seconds: breatheInSeconds })}</p>
-      <p>{t("comfort.breatheOut", { seconds: breatheOutSeconds })}</p>
+    <section aria-labelledby="breathing-guide" className="panel flex flex-col items-center gap-5">
+      <h2 id="breathing-guide" className="h-section self-start">{props.guide.title}</h2>
+      <div aria-hidden="true" className="relative grid size-44 place-items-center">
+        <span className="absolute inset-0 rounded-full border-[1.5px] border-dashed border-plum-400" />
+        <div ref={circle} className="size-40 scale-60 rounded-full bg-plum-100 shadow-[inset_0_0_0_1.5px_var(--color-plum-200)]" />
+        <span className="absolute size-3 rounded-full bg-plum-700" />
+      </div>
+      <div className="flex w-full flex-col gap-1 text-center">
+        <p className="font-medium">{t("comfort.breatheIn", { seconds: breatheInSeconds })}</p>
+        <p className="text-muted">{t("comfort.breatheOut", { seconds: breatheOutSeconds })}</p>
+      </div>
     </section>
   );
 }

@@ -12,11 +12,12 @@ import type { ReliefIllustrationId } from "../content/comfort.ts";
 // Dr James Smith on 2026-12-10 (#35, following #27), so it ships in
 // production with the cards.
 
-const ROSE_TINT = "#f9e3ec";
-const AMBER = "#d97706";
+// Wall plaster and sunlit ochre, from ForHer's palette (src/index.css).
+const ROSE_TINT = "#e3c6d8";
+const AMBER = "#c98a1b";
 
-// Stroke/fill defaults live on the <g> in ReliefIllustration; the berry
-// comes from the theme via text-berry-700 + currentColor below.
+// Stroke/fill defaults live on the <g> in ReliefIllustration; the laterite
+// comes from the theme via text-plum-700 + currentColor below.
 const artwork: Record<ReliefIllustrationId, ReactNode> = {
   // A hot water bottle with warmth rising from it.
   heat: (
@@ -67,7 +68,7 @@ const artwork: Record<ReliefIllustrationId, ReactNode> = {
 /** The drawn illustration for a relief technique. Decorative; see file note. */
 export function ReliefIllustration(props: { id: ReliefIllustrationId }) {
   return (
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 64 64" className="size-11 shrink-0 text-berry-700">
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 64 64" className="size-12 shrink-0 text-plum-700">
       <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
         {artwork[props.id]}
       </g>

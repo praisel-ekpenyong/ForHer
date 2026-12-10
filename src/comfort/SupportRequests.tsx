@@ -18,6 +18,7 @@ import {
 } from "../support-requests/supportRequests.ts";
 import { mostUsedFirst } from "./ordering.ts";
 import { loadLastKnownPosition } from "./preferences.ts";
+import { CheckIcon, MessageIcon, PhoneIcon, PinIcon, PlusIcon } from "../ui/icons.tsx";
 
 /** How long an attached location may take to arrive before the remembered place is used instead. */
 const ATTACH_POSITION_PATIENCE_MS = 1_000;
@@ -149,23 +150,17 @@ function SupportRequestButtons(props: {
     dispatch.open(messageLink({ phone: member.phone, channel: "whatsapp" }, text));
   };
 
-  const kindButton =
-    "rounded-full border-2 border-berry-700 px-4 py-2 font-semibold text-berry-800 aria-pressed:bg-berry-700 aria-pressed:text-white";
-  const memberButton =
-    "flex items-center justify-between gap-3 rounded-2xl bg-white p-4 text-left shadow-sm disabled:opacity-60";
-  const medicalButton =
-    "rounded-2xl bg-berry-700 px-5 py-4 text-lg font-semibold text-white active:bg-berry-800 disabled:opacity-60";
-  const locationSwitch =
-    "self-start rounded-full border-2 border-berry-700 px-4 py-1 text-sm font-semibold text-berry-800 aria-checked:bg-berry-700 aria-checked:text-white";
-
   return (
-    <section aria-labelledby="support-requests" className="flex flex-col gap-3">
-      <h2 id="support-requests" className="text-2xl font-semibold">{t("comfort.supportRequestsHeading")}</h2>
+    <section aria-labelledby="support-requests" className="flex flex-col gap-4">
+      <h2 id="support-requests" className="h-section">{t("comfort.supportRequestsHeading")}</h2>
       {props.members.length === 0 ? (
-        <p>
-          {t("comfort.noOneYet")}{" "}
-          <Link to="/circle" className="font-semibold text-berry-800 underline">{t("circle.add")}</Link>
-        </p>
+        <div className="panel flex flex-col items-start gap-3">
+          <p>{t("comfort.noOneYet")}</p>
+          <Link to="/circle" className="btn btn-secondary">
+            <PlusIcon />
+            {t("circle.add")}
+          </Link>
+        </div>
       ) : (
         <>
           <div className="flex flex-wrap gap-2">
@@ -175,7 +170,7 @@ function SupportRequestButtons(props: {
                 type="button"
                 aria-pressed={kind === candidate}
                 onClick={() => { setKind(candidate); }}
-                className={kindButton}
+                className="chip"
               >
                 {t(`circle.form.kinds.${candidate}`)}
               </button>
@@ -186,9 +181,11 @@ function SupportRequestButtons(props: {
             role="switch"
             aria-checked={attachLocation}
             onClick={() => { setAttachLocation(!attachLocation); }}
-            className={locationSwitch}
+            className="switch self-start"
           >
-            {attachLocation ? "✓ " : ""}{t("comfort.attachLocation")}
+            <span className="switch-track" aria-hidden="true" />
+            <PinIcon className="size-[1.125rem] shrink-0 text-ink-soft" />
+            {t("comfort.attachLocation")}
           </button>
           <div className="flex flex-col gap-2">
             {props.members.map((member) => (
@@ -199,36 +196,49 @@ function SupportRequestButtons(props: {
                 onClick={() => { void send(member); }}
                 className={memberButton}
               >
-                <span className="font-semibold">{member.name}</span>
-                <span className="text-sm">{t(`circle.channels.${member.channel}`)}</span>
+                <MemberInitial name={member.name} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-semibold">{member.name}</span>
+                  <span className="text-sm text-muted">{t(`circle.channels.${member.channel}`)}</span>
+                </span>
+                <MessageIcon className="size-5 shrink-0 text-ink" />
               </button>
             ))}
           </div>
-          <section aria-labelledby="medical-help" className="flex flex-col gap-3">
-            <h3 id="medical-help" className="text-xl font-semibold">{t("comfort.medicalHelpHeading")}</h3>
-            <p>{t("comfort.medicalHelpHint")}</p>
+          <section
+            aria-labelledby="medical-help"
+            className="mt-2 flex flex-col gap-3 rounded-[var(--radius-panel)] border-[1.5px] border-crimson-600 bg-surface p-5"
+          >
+            <h3 id="medical-help" className="h-section">{t("comfort.medicalHelpHeading")}</h3>
+            <p className="text-muted">{t("comfort.medicalHelpHint")}</p>
             <button
               type="button"
               role="switch"
               aria-checked={includeLocation}
               onClick={() => { setIncludeLocation(!includeLocation); }}
-              className={locationSwitch}
+              className="switch self-start"
             >
-              {includeLocation ? "✓ " : ""}{t("comfort.medicalLocation")}
+              <span className="switch-track" aria-hidden="true" />
+              <PinIcon className="size-[1.125rem] shrink-0 text-ink-soft" />
+              {t("comfort.medicalLocation")}
             </button>
             <button
               type="button"
               disabled={medicalSending}
               onClick={() => { void sendMedicalHelp(); }}
-              className={medicalButton}
+              className="btn btn-danger btn-block"
             >
+              <MessageIcon />
               {t("circle.form.kinds.medical-help")}
             </button>
             {medicalSent && (
-              <section aria-labelledby="medical-help-follow-up" className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm">
-                <h3 id="medical-help-follow-up" className="text-xl font-semibold">{t("comfort.liveLocationHeading")}</h3>
-                <p>{t("comfort.medicalHelpSent")}</p>
-                <p>{t("comfort.liveLocationWhy")}</p>
+              <section aria-labelledby="medical-help-follow-up" className="panel mt-1 flex flex-col gap-3">
+                <h3 id="medical-help-follow-up" className="h-sub">{t("comfort.liveLocationHeading")}</h3>
+                <p className="note-ok">
+                  <CheckIcon className="mt-0.5 size-5 shrink-0" />
+                  <span>{t("comfort.medicalHelpSent")}</span>
+                </p>
+                <p className="text-muted">{t("comfort.liveLocationWhy")}</p>
                 <div className="flex flex-col gap-2">
                   {props.members.map((member) => (
                     <button
@@ -238,24 +248,44 @@ function SupportRequestButtons(props: {
                       onClick={() => { void shareLiveLocation(member); }}
                       className={memberButton}
                     >
-                      <span className="font-semibold">{member.name}</span>
-                      <span className="text-sm">{t("comfort.liveLocationHeading")}</span>
+                      <MemberInitial name={member.name} />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate font-semibold">{member.name}</span>
+                        <span className="text-sm text-muted">{t("comfort.liveLocationHeading")}</span>
+                      </span>
+                      <PinIcon className="size-5 shrink-0 text-ink-soft" />
                     </button>
                   ))}
                 </div>
                 <button
                   type="button"
                   onClick={() => { dispatch.open("tel:112"); }}
-                  className={medicalButton}
+                  className="btn btn-danger btn-block"
                 >
+                  <PhoneIcon />
                   {t("comfort.call112")}
                 </button>
-                <p>{t("comfort.medicalHospitalsBelow")}</p>
+                <p className="text-muted">{t("comfort.medicalHospitalsBelow")}</p>
               </section>
             )}
           </section>
         </>
       )}
     </section>
+  );
+}
+
+const memberButton =
+  "panel panel-action flex min-h-[4.25rem] w-full items-center gap-3.5 px-4 py-3 text-left disabled:opacity-60";
+
+/** The first letter of a Circle Member's name, as a round mark beside it. */
+export function MemberInitial(props: { name: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="grid size-10 shrink-0 place-items-center rounded-full border border-line-strong bg-canvas text-[1.0625rem] font-semibold text-ink"
+    >
+      {props.name.trim().charAt(0).toLocaleUpperCase()}
+    </span>
   );
 }

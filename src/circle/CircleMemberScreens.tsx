@@ -6,12 +6,18 @@ import { FREE_CIRCLE_MEMBERS, canAddCircleMember } from "../plus/features.ts";
 import { CircleMemberForm } from "./CircleMemberForm.tsx";
 import { useCircleMembers } from "./circleMembers.ts";
 import { CircleScreen } from "./SupportCircle.tsx";
+import { ArrowLeftIcon } from "../ui/icons.tsx";
+import { topLink } from "../ui/Screen.tsx";
 
-const quietLink = "text-center font-semibold text-berry-800 underline";
 
 function BackToCircle() {
   const { t } = useTranslation();
-  return <Link to="/circle" className={quietLink}>{t("circle.form.back")}</Link>;
+  return (
+    <Link to="/circle" className={topLink}>
+      <ArrowLeftIcon className="size-[1.125rem]" />
+      {t("circle.form.back")}
+    </Link>
+  );
 }
 
 /** After saving, she sees her Support Circle. */
@@ -32,7 +38,7 @@ function IfRoomForOneMore(props: { children: ReactNode; whenFull: ReactNode }) {
   if (canAddCircleMember(members.length, features)) return props.children;
   return (
     <>
-      <p>{t("circle.atLimit", { count: FREE_CIRCLE_MEMBERS })}</p>
+      <p className="panel text-muted">{t("circle.atLimit", { count: FREE_CIRCLE_MEMBERS })}</p>
       {props.whenFull}
     </>
   );
@@ -44,11 +50,10 @@ export function AddCircleMember() {
   const goToCircle = useGoToCircle();
 
   return (
-    <CircleScreen title={t("circle.form.addTitle")}>
+    <CircleScreen title={t("circle.form.addTitle")} back={<BackToCircle />}>
       <IfRoomForOneMore whenFull={null}>
         <CircleMemberForm onSaved={goToCircle} />
       </IfRoomForOneMore>
-      <BackToCircle />
     </CircleScreen>
   );
 }
@@ -62,17 +67,15 @@ export function ChangeCircleMember() {
 
   if (!member) {
     return (
-      <CircleScreen title={t("circle.title")}>
-        {members && <p>{t("circle.form.notFound")}</p>}
-        <BackToCircle />
+      <CircleScreen title={t("circle.title")} back={<BackToCircle />}>
+        {members && <p className="panel text-muted">{t("circle.form.notFound")}</p>}
       </CircleScreen>
     );
   }
   return (
-    <CircleScreen title={t("circle.form.changeTitle", { name: member.name })}>
+    <CircleScreen title={t("circle.form.changeTitle", { name: member.name })} back={<BackToCircle />}>
       {/* Keyed so a sync that changes them mid-edit doesn't mix two versions. */}
       <CircleMemberForm key={member.updatedAt} member={member} onSaved={goToCircle} />
-      <BackToCircle />
     </CircleScreen>
   );
 }
@@ -84,13 +87,15 @@ export function FirstCircleMember() {
 
   return (
     <CircleScreen title={t("circle.welcome.title")}>
-      <h2 className="text-2xl font-semibold">{t("circle.welcome.heading")}</h2>
-      <p>{t("circle.welcome.why")}</p>
+      <div className="flex flex-col gap-2">
+        <h2 className="h-section">{t("circle.welcome.heading")}</h2>
+        <p className="text-muted">{t("circle.welcome.why")}</p>
+      </div>
       {/* She may have added people on this phone before creating her account. */}
-      <IfRoomForOneMore whenFull={<BackToCircle />}>
+      <IfRoomForOneMore whenFull={<Link to="/circle" className="btn btn-secondary btn-block">{t("circle.form.back")}</Link>}>
         <CircleMemberForm onSaved={goToCircle} />
       </IfRoomForOneMore>
-      <Link to="/" className={quietLink}>{t("circle.welcome.skip")}</Link>
+      <Link to="/" className="link-quiet self-center">{t("circle.welcome.skip")}</Link>
     </CircleScreen>
   );
 }
