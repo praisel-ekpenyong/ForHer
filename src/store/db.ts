@@ -3,6 +3,7 @@ import type { CircleMember, CircleMemberDetails } from "../circle/circleMembers.
 import type { CustomSymptom } from "../logs/customSymptoms.ts";
 import type { Log, LogDetails } from "../logs/logs.ts";
 import type { ListKey } from "../preferences/lists.ts";
+import type { PendingPilotEvent } from "../events/events.ts";
 import type { AcknowledgementRecord } from "../support-requests/acknowledgements.ts";
 import type { SupportRequestRecord } from "../support-requests/supportRequests.ts";
 
@@ -11,8 +12,9 @@ import type { SupportRequestRecord } from "../support-requests/supportRequests.t
  * the outbox of preference changes waiting to sync, and where sync got to;
  * her Circle Members, with their own outbox; her Logs, with theirs; her
  * custom symptoms, with their own outbox; her recent Support Requests, with
- * their own outbox for the ones sent offline; and the Acknowledgements of
- * those requests, pulled from the server.
+ * their own outbox for the ones sent offline; the Acknowledgements of
+ * those requests, pulled from the server; and her queued pilot events
+ * (issue #20), waiting to be pushed and then forgotten.
  */
 export interface Preference {
   key: string;
@@ -60,7 +62,7 @@ export interface CustomSymptomOutboxEntry {
 
 /** How far sync has pulled, for one account: the newest server time seen. */
 export interface SyncState {
-  id: "preferences" | "circle-members" | "logs" | "custom-symptoms" | "support-requests" | "acknowledgements";
+  id: "preferences" | "circle-members" | "logs" | "custom-symptoms" | "support-requests" | "acknowledgements" | "events";
   userId: string;
   cursor: string | null;
 }
@@ -78,6 +80,7 @@ export const db = new Dexie("forher") as Dexie & {
   supportRequests: EntityTable<SupportRequestRecord, "id">;
   supportRequestOutbox: EntityTable<SupportRequestRecord, "id">;
   acknowledgements: EntityTable<AcknowledgementRecord, "id">;
+  eventOutbox: EntityTable<PendingPilotEvent, "id">;
 };
 
 db.version(1).stores({ preferences: "key" });
@@ -125,3 +128,6 @@ db.version(7)
       });
     }
   });
+// Pilot events (#20): the queue of events made on this phone, waiting to push.
+const version8 = { ...version7, eventOutbox: "id" };
+db.version(8).stores(version8);

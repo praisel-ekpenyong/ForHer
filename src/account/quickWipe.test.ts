@@ -183,6 +183,8 @@ async function seedHerPhone(): Promise<void> {
   await db.supportRequests.put({ id: "request-1" } as never);
   await db.supportRequestOutbox.put({ id: "request-1" } as never);
   await db.acknowledgements.put({ id: "ack-1" } as never);
+  // Her queued pilot events (issue #20) go with everything else.
+  await db.eventOutbox.put({ id: "event-1", eventName: "comfort-mode-opened", occurredAt: "2026-12-10T09:00:00.000Z" });
 }
 
 async function expectPhoneEmpty(): Promise<void> {
@@ -224,6 +226,38 @@ describe("Quick Wipe (issue #18)", () => {
     expect(record?.pending).toBe(true);
     expect(record?.token).toBeTruthy();
     expect(fake.isDeleted("ada")).toBe(false);
+  });
+
+  it("records the quick-wipe pilot event before she is deleted or wiped (issue #20), and a failure there never breaks the wipe", async () => {
+    const fake = fakeServer();
+    const local = fakeStorage();
+    const base = depsFor(fake, local, fakeStorage());
+    const order: string[] = [];
+    const deps: QuickWipeDeps = {
+      ...base,
+      server: {
+        ...base.server,
+        deleteMyAccount: async () => {
+          order.push("delete");
+          return base.server.deleteMyAccount();
+        },
+      },
+      wipeLocalData: async () => {
+        order.push("wipe");
+        await base.wipeLocalData();
+      },
+      recordQuickWipeEvent: () => {
+        order.push("event");
+        return Promise.reject(new Error("storage gone"));
+      },
+    };
+    await seedHerPhone();
+
+    const outcome = await quickWipeNow(deps);
+
+    expect(outcome).toBe("deleted");
+    expect(order).toEqual(["event", "delete", "wipe"]);
+    await expectPhoneEmpty();
   });
 
   it("after reconnect the pending deletion runs and removes her server account", async () => {

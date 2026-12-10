@@ -1,6 +1,7 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createRecordingDispatch, type Dispatch } from "../dispatch/dispatch.ts";
+import { loadPendingEvents } from "../events/events.ts";
 import { db } from "../store/db.ts";
 import type { SupportRequestRecipient } from "./composer.ts";
 import {
@@ -212,6 +213,7 @@ describe("sending a Support Request (issue #11)", () => {
     expect(recording.opened).toEqual([]);
     expect(await loadSupportRequests()).toEqual([]);
     expect(await db.supportRequestOutbox.toArray()).toEqual([]);
+    expect(await loadPendingEvents()).toEqual([]);
   });
 
   it("counts how often each kind has been used, most used first by the caller", async () => {
@@ -226,6 +228,25 @@ describe("sending a Support Request (issue #11)", () => {
       ["bring-food", 2],
       ["call-me", 1],
     ]));
+  });
+
+  it("queues a pilot event carrying only the kind (issue #20), online or offline", async () => {
+    const { deps } = sender();
+
+    await sendSupportRequest(
+      { kind: "check-on-me", recipients: [ada], attachLocation: false, position: null, online: true },
+      deps,
+    );
+    await sendSupportRequest(
+      { kind: "bring-pads", recipients: [ada], attachLocation: false, position: null, online: false },
+      deps,
+    );
+
+    // Both happened at the same `now`, so their relative order is not pinned.
+    expect((await loadPendingEvents()).map((event) => event.eventName).sort()).toEqual([
+      "support-request-sent:bring-pads",
+      "support-request-sent:check-on-me",
+    ]);
   });
 });
 
@@ -347,5 +368,18 @@ describe("sending a Medical Help Request (issue #13)", () => {
     expect(recording.opened).toEqual([]);
     expect(await loadSupportRequests()).toEqual([]);
     expect(await db.supportRequestOutbox.toArray()).toEqual([]);
+    expect(await loadPendingEvents()).toEqual([]);
+  });
+
+  it("queues a pilot event carrying only its kind (issue #20)", async () => {
+    const { deps } = sender();
+    const here = { latitude: 9.0765, longitude: 7.3986 };
+
+    await sendMedicalHelpRequest(
+      { recipients: [ada, mum], attachLocation: true, position: here, online: false },
+      deps,
+    );
+
+    expect((await loadPendingEvents()).map((event) => event.eventName)).toEqual(["support-request-sent:medical-help"]);
   });
 });

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { Profile } from "../account/account.ts";
 import { parseCalendarDate, todayInNigeria, type CalendarDate } from "../account/age.ts";
 import { useClock } from "../app/services.tsx";
+import { recordEvent } from "../events/events.ts";
 import { cycleRules } from "../cycle/rules.ts";
 import { loadCustomSymptoms } from "../logs/customSymptoms.ts";
 import { loadLogs } from "../logs/logs.ts";
@@ -71,6 +72,10 @@ export function DoctorReportExport({ profile }: { profile: Profile | null }) {
         typicalCycleLength: cycleInfo.typicalCycleLength,
       });
       const bytes = doctorReportPdf(report);
+      // Pilot event (issue #20): the report was generated (whether she then
+      // shares it, saves it or cancels the share sheet). Best-effort and
+      // queued on this phone: it can never break making her report.
+      await recordEvent("doctor-report-generated", clock.now());
       const blob = new Blob([bytes], { type: "application/pdf" });
       setOutcome(await shareOrDownload(blob, pdfFilename(from, to), defaultShareEnvironment()));
     } catch {

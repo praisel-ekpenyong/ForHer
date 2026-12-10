@@ -8,10 +8,12 @@ import { localChanges } from "../store/localChanges.ts";
 import { syncAcknowledgements } from "./acknowledgementSync.ts";
 import { syncCircle } from "./circleSync.ts";
 import { syncCustomSymptoms } from "./customSymptomSync.ts";
+import { syncEvents } from "./eventSync.ts";
 import { syncLogs } from "./logSync.ts";
 import { supabaseAcknowledgementServer } from "./supabaseAcknowledgementServer.ts";
 import { supabaseCircleServer } from "./supabaseCircleServer.ts";
 import { supabaseCustomSymptomServer } from "./supabaseCustomSymptomServer.ts";
+import { supabaseEventServer } from "./supabaseEventServer.ts";
 import { supabaseLogServer } from "./supabaseLogServer.ts";
 import { supabaseServer } from "./supabaseServer.ts";
 import { supabaseSupportRequestServer } from "./supabaseSupportRequestServer.ts";
@@ -32,7 +34,7 @@ function takeRequest(): boolean {
   return requested;
 }
 
-/** Her preferences, then her Circle Members, her Logs and custom symptoms, then her Support Requests and their Acknowledgements: "failed" if any failed. */
+/** Her preferences, then her Circle Members, her Logs and custom symptoms, then her Support Requests and their Acknowledgements, then her pilot events: "failed" if any failed. */
 async function syncEverything(): Promise<SyncOutcome> {
   // Quick Wipe (issue #18): finish a pending server deletion before syncing,
   // and never sync for the wiped account — syncing her would pull her old
@@ -44,7 +46,8 @@ async function syncEverything(): Promise<SyncOutcome> {
   const customSymptoms = await syncCustomSymptoms(supabaseCustomSymptomServer);
   const supportRequests = await syncSupportRequests(supabaseSupportRequestServer);
   const acknowledgements = await syncAcknowledgements(supabaseAcknowledgementServer);
-  const failed = [preferences, circle, logs, customSymptoms, supportRequests, acknowledgements].includes("failed");
+  const events = await syncEvents(supabaseEventServer);
+  const failed = [preferences, circle, logs, customSymptoms, supportRequests, acknowledgements, events].includes("failed");
   return failed ? "failed" : acknowledgements;
 }
 
@@ -69,7 +72,7 @@ export function requestSync(): void {
 }
 
 /**
- * Keeps her preferences, Circle Members, Logs, custom symptoms, Support Requests and Acknowledgements in sync (ADR-0005): when the app opens or comes back
+ * Keeps her preferences, Circle Members, Logs, custom symptoms, Support Requests, Acknowledgements and pilot events in sync (ADR-0005): when the app opens or comes back
  * into view, when the phone comes back online, when she signs in, and after
  * every change she makes. Builds without a backend (PR previews) never sync.
  */

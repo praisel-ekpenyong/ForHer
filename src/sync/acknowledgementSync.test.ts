@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
+import { loadPendingEvents } from "../events/events.ts";
 import { db } from "../store/db.ts";
 import { loadAcknowledgements, type AcknowledgementRecord } from "../support-requests/acknowledgements.ts";
 import {
@@ -110,6 +111,37 @@ describe("Acknowledgement sync (issue #12)", () => {
     signInAs("ada");
     expect(await syncAcknowledgements(server)).toBe("synced");
     expect(await loadAcknowledgements()).toEqual([adas]);
+  });
+
+  it("queues acknowledgement-received once, when a new Acknowledgement arrives after the first sync — not for the backlog, and not twice", async () => {
+    const { server, acknowledged } = remote();
+    acknowledged(adas);
+
+    // The first sync pulls what was already there before this phone synced:
+    // no pilot event for the backlog.
+    expect(await syncAcknowledgements(server)).toBe("synced");
+    expect(await loadPendingEvents()).toEqual([]);
+
+    acknowledged(anonymous);
+    expect(await syncAcknowledgements(server)).toBe("synced");
+    expect((await loadPendingEvents()).map((event) => [event.eventName, event.occurredAt])).toEqual([
+      ["acknowledgement-received", anonymous.acknowledgedAt],
+    ]);
+
+    // Syncing again (the cursor overlap pulls the same row again) queues nothing new.
+    expect(await syncAcknowledgements(server)).toBe("synced");
+    expect(await loadPendingEvents()).toHaveLength(1);
+  });
+
+  it("queues acknowledgement-received for the first Acknowledgement ever, when an earlier sync already ran with none to pull", async () => {
+    const { server, acknowledged } = remote();
+
+    // Synced once, nothing to pull: the cursor stays null, but this phone
+    // has synced before, so the next Acknowledgement is a new receipt.
+    expect(await syncAcknowledgements(server)).toBe("synced");
+    acknowledged(adas);
+    expect(await syncAcknowledgements(server)).toBe("synced");
+    expect((await loadPendingEvents()).map((event) => event.eventName)).toEqual(["acknowledgement-received"]);
   });
 
   it("never shows one account's Acknowledgements to another account that signs in on this phone, even when the first sync failed", async () => {

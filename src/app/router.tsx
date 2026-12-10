@@ -13,6 +13,7 @@ import { Home } from "../home/Home.tsx";
 import { PeriodCalendar } from "../logs/PeriodCalendar.tsx";
 import { MealsAndEssentials } from "../meals/MealsAndEssentials.tsx";
 import { PeriodPrepScreen } from "../period-prep/PeriodPrepScreen.tsx";
+import { PlusScreen } from "../plus/PlusScreen.tsx";
 
 function AppRoot() {
   return (
@@ -132,6 +133,15 @@ const acknowledgementRoute = createRoute({
   component: AcknowledgementPage,
 });
 
+// ForHer Plus in the pilot (issue #20): what Plus would include and its
+// planned price, with an interest tap that records a pilot event. All
+// features stay unlocked and nothing is charged (ADR-0004).
+const plusRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/plus",
+  component: PlusScreen,
+});
+
 // Where onboarding ends once her account is created (src/account/Onboarding.tsx).
 const welcomeRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -158,6 +168,7 @@ export const router = createRouter({
     changeMemberRoute,
     welcomeRoute,
     acknowledgementRoute,
+    plusRoute,
   ]),
 });
 

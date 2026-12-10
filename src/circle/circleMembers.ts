@@ -40,11 +40,15 @@ export async function loadCircleMembers(): Promise<CircleMember[]> {
  */
 export async function saveCircleMember(id: string | null, details: CircleMemberDetails, now: Date): Promise<string> {
   const memberId = id ?? crypto.randomUUID();
-  await db.transaction("rw", db.circleMembers, db.circleOutbox, async () => {
+  await db.transaction("rw", db.circleMembers, db.circleOutbox, db.eventOutbox, async () => {
     const stored = await db.circleMembers.get(memberId);
     const updatedAt = editTime(now, stored?.updatedAt);
     await db.circleMembers.put({ id: memberId, ...details, updatedAt });
     await db.circleOutbox.put({ id: memberId, details, updatedAt });
+    // Pilot event (issue #20), in the same transaction: added, not changed.
+    if (id === null) {
+      await db.eventOutbox.put({ id: crypto.randomUUID(), eventName: "circle-member-added", occurredAt: updatedAt });
+    }
   });
   localChanges.dispatchEvent(new Event("change"));
   return memberId;

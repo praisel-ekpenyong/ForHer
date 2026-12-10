@@ -15,6 +15,7 @@ export const en = {
     finishAccount: "Finish creating your account",
     meals: "Food and essentials",
     periodPrep: "Period Prep",
+    plus: "ForHer Plus",
     circle: "Support Circle",
     calendar: "Period calendar",
     window: {
@@ -531,5 +532,23 @@ export const en = {
         unknown: "Something went wrong. Try again.",
       },
     },
+  },
+  // ForHer Plus (issue #20; ADR-0004): what Plus would include and its
+  // planned pilot price. During the pilot everything is unlocked and
+  // nothing is charged — the price wording says so.
+  plus: {
+    title: "ForHer Plus",
+    intro: "ForHer Plus would add these extras:",
+    includes: {
+      circleMembers: "More than 3 Circle Members in your Support Circle",
+      insights: "Pattern insights from your Logs",
+      detailedReport: "A detailed Doctor Report",
+      mealPlans: "Full meal plans",
+    },
+    price: "{{price}} a month.",
+    pilotNote:
+      "During the pilot every feature is unlocked and nothing is charged. This is the planned price — we are not taking it today.",
+    payButton: "I'd pay for this",
+    thanks: "Thank you — we've noted that you'd pay for ForHer Plus.",
   },
 } as const;

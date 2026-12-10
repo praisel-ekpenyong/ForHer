@@ -126,6 +126,9 @@ export function Home() {
       <Link to="/period-prep" className="text-center font-semibold text-berry-800 underline">
         {t("home.periodPrep")}
       </Link>
+      <Link to="/plus" className="text-center font-semibold text-berry-800 underline">
+        {t("home.plus")}
+      </Link>
       {/* Builds without a backend (PR previews) have no accounts, so this stays empty. */}
       {signedIn === true && (
         <Link to={unfinished ? "/finish" : "/account"} className="text-center font-semibold text-berry-800 underline">

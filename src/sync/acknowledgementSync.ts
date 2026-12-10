@@ -1,4 +1,5 @@
 import { db } from "../store/db.ts";
+import { localChanges } from "../store/localChanges.ts";
 import type { AcknowledgementRecord } from "../support-requests/acknowledgements.ts";
 import type { SyncOutcome } from "./sync.ts";
 
@@ -37,7 +38,13 @@ export async function syncAcknowledgements(server: AcknowledgementServer): Promi
     // leaves a record of whose Acknowledgements these are.
     if (state?.userId !== userId) await db.syncState.put({ id: STATE_ID, userId, cursor: null });
     const cursor = state?.userId === userId ? state.cursor : null;
-    await applyPulled(userId, cursor, await server.pullSince(cursor));
+    // Had this phone synced for her before? A null cursor alone cannot say:
+    // it also means "synced, with nothing to pull yet" — and her first-ever
+    // Acknowledgement after that is a receipt, not backlog (issue #20).
+    const received = await applyPulled(userId, cursor, state?.userId === userId, await server.pullSince(cursor));
+    // A newly received Acknowledgement queued a pilot event (issue #20):
+    // ask sync to push it straight away rather than waiting for next time.
+    if (received > 0) localChanges.dispatchEvent(new Event("change"));
     return "synced";
   } catch {
     // Offline or the server failed: keep what this phone already has.
@@ -61,12 +68,15 @@ async function forgetAccount(): Promise<void> {
 async function applyPulled(
   userId: string,
   cursor: string | null,
+  hadSyncedBefore: boolean,
   pulled: readonly ServerAcknowledgement[],
-): Promise<void> {
-  await db.transaction("rw", db.acknowledgements, db.syncState, async () => {
+): Promise<number> {
+  let received = 0;
+  await db.transaction("rw", db.acknowledgements, db.syncState, db.eventOutbox, async () => {
     let newest = cursor;
     for (const row of pulled) {
       if (newest === null || row.syncedAt > newest) newest = row.syncedAt;
+      const alreadyHere = (await db.acknowledgements.get(row.id)) !== undefined;
       await db.acknowledgements.put({
         id: row.id,
         requestId: row.requestId,
@@ -74,7 +84,19 @@ async function applyPulled(
         memberName: row.memberName,
         acknowledgedAt: row.acknowledgedAt,
       });
+      // Pilot event (issue #20): an Acknowledgement reaching this phone for
+      // the first time, after the first sync — the first sync's backlog and
+      // rows pulled twice by the cursor overlap are not new receipts.
+      if (!alreadyHere && hadSyncedBefore) {
+        received += 1;
+        await db.eventOutbox.put({
+          id: crypto.randomUUID(),
+          eventName: "acknowledgement-received",
+          occurredAt: row.acknowledgedAt,
+        });
+      }
     }
     await db.syncState.put({ id: STATE_ID, userId, cursor: newest });
   });
+  return received;
 }

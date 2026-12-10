@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useDispatch } from "../app/services.tsx";
+import { useClock, useDispatch } from "../app/services.tsx";
+import { recordEvent } from "../events/events.ts";
 import { useHasWaited } from "../app/patience.ts";
 import { useLoadedOnce } from "../app/useLoadedOnce.ts";
 import { isPlaceholder, shipped } from "../content/content.ts";
@@ -41,7 +42,18 @@ const STORAGE_PATIENCE_MS = 500;
  */
 export function ComfortMode() {
   const { t } = useTranslation();
+  const clock = useClock();
   const dispatch = useDispatch();
+  // Pilot event (issue #20): Comfort Mode opened, once per visit. Queued on
+  // this phone and best-effort (recordEvent never throws or blocks), so
+  // opening Comfort Mode while in pain — online, offline, signed out — can
+  // never be slowed or broken by it.
+  const openedRecorded = useRef(false);
+  useEffect(() => {
+    if (openedRecorded.current) return;
+    openedRecorded.current = true;
+    void recordEvent("comfort-mode-opened", clock.now());
+  }, [clock]);
   const storedPreferences = useStoredComfortPreferences();
   const storageAnsweredOrWaitOver = useHasWaited(STORAGE_PATIENCE_MS) || storedPreferences !== undefined;
   const preferences = storedPreferences ?? DEFAULT_COMFORT_PREFERENCES;
