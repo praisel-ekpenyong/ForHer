@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { createRecordingDispatch } from "../dispatch/dispatch.ts";
+import { en } from "../i18n/en.ts";
 import { findIndiscreetWords } from "../privacy/discreet.ts";
 import {
+  MEDICAL_HELP_KIND,
   SUPPORT_REQUEST_KINDS,
+  composeMedicalHelpRequest,
   composeSupportRequestLinks,
+  isRecordedSupportRequestKind,
+  isSupportRequestKind,
   type SupportRequestRecipient,
 } from "./composer.ts";
 
@@ -96,6 +101,14 @@ describe("Support Request composer (ADR-0008; issue #11)", () => {
     expect(composeSupportRequestLinks({ kind: "call-me", recipients: [], online: true })).toEqual([]);
   });
 
+  it("the everyday kinds she chooses do not include medical help, which is recorded under its own kind", () => {
+    expect(MEDICAL_HELP_KIND).toBe("medical-help");
+    expect(isSupportRequestKind("medical-help")).toBe(false);
+    expect(isRecordedSupportRequestKind("medical-help")).toBe(true);
+    expect(isRecordedSupportRequestKind("call-me")).toBe(true);
+    expect(isRecordedSupportRequestKind("circle-invite")).toBe(false);
+  });
+
   it("every composed link is one Dispatch accepts", () => {
     const { dispatch, opened } = createRecordingDispatch();
     const composed = composeSupportRequestLinks({
@@ -109,5 +122,64 @@ describe("Support Request composer (ADR-0008; issue #11)", () => {
     for (const link of composed) dispatch.open(link.link);
 
     expect(opened).toEqual(composed.map((link) => link.link));
+  });
+});
+
+describe("Medical Help Request composer (ADR-0008; issue #13)", () => {
+  const here = { latitude: 9.0765, longitude: 7.3986 };
+
+  it("composes one group SMS to every Circle Member, whatever their own channel, with the map link to her location", () => {
+    const composed = composeMedicalHelpRequest({ recipients: [ada, mum], location: here });
+
+    expect(composed?.recipientIds).toEqual(["ada", "mum"]);
+    expect(composed?.text).toBe(
+      "I need medical help. Please call me or come now.\nhttps://www.google.com/maps/search/?api=1&query=9.0765,7.3986",
+    );
+    expect(composed?.link).toBe(
+      `sms:+2347037654321,+2348031234567?body=${encodeURIComponent(composed?.text ?? "")}`,
+    );
+    expect(findIndiscreetWords(composed?.text ?? "")).toEqual([]);
+  });
+
+  it("with her location turned off, the group SMS carries no map link", () => {
+    const composed = composeMedicalHelpRequest({ recipients: [ada, mum], location: null });
+
+    expect(composed?.text).toBe("I need medical help. Please call me or come now.");
+    expect(composed?.link).not.toContain("google.com/maps");
+  });
+
+  it("when online with an On it link, the one group message carries that link after the map link", () => {
+    const onIt = "https://forher.example/on-it/abc123";
+    const composed = composeMedicalHelpRequest({ recipients: [mum], location: here, onItLink: onIt });
+
+    expect(composed?.text).toBe(
+      `I need medical help. Please call me or come now.\nhttps://www.google.com/maps/search/?api=1&query=9.0765,7.3986\n${onIt}`,
+    );
+  });
+
+  it("uses the usual medical-help wording for the whole group, not one member's own wording: one message cannot carry a different wording per person (#48)", () => {
+    const composed = composeMedicalHelpRequest({
+      recipients: [{ ...ada, wording: { "medical-help": "Ada, abeg come now now." } }, mum],
+      location: null,
+    });
+
+    expect(composed?.text).toBe("I need medical help. Please call me or come now.");
+  });
+
+  it("composes nothing when her Support Circle is empty", () => {
+    expect(composeMedicalHelpRequest({ recipients: [], location: here })).toBeNull();
+  });
+
+  it("the WhatsApp live-location message offered afterwards is discreetly worded too", () => {
+    expect(findIndiscreetWords(en.comfort.liveLocationMessage)).toEqual([]);
+  });
+
+  it("the one group link is one Dispatch accepts", () => {
+    const { dispatch, opened } = createRecordingDispatch();
+    const composed = composeMedicalHelpRequest({ recipients: [ada, mum], location: here });
+
+    dispatch.open(composed?.link ?? "");
+
+    expect(opened).toEqual([composed?.link]);
   });
 });

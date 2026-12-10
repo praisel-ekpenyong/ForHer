@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { backend } from "../backend/backend.ts";
-import { isSupportRequestKind } from "../support-requests/composer.ts";
+import { isRecordedSupportRequestKind } from "../support-requests/composer.ts";
 import type { SupportRequestRecord, SupportRequestRegistrar } from "../support-requests/supportRequests.ts";
 import { PULL_OVERLAP_MS, userIdToSync } from "./supabaseServer.ts";
 import type { ServerSupportRequest, SupportRequestServer } from "./supportRequestSync.ts";
@@ -35,7 +35,7 @@ function toRow(record: SupportRequestRecord) {
 }
 
 function fromRow(row: Row): ServerSupportRequest | null {
-  if (!isSupportRequestKind(row.kind)) return null;
+  if (!isRecordedSupportRequestKind(row.kind)) return null;
   return {
     id: row.id,
     kind: row.kind,

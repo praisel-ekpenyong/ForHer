@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createRecordingDispatch } from "../dispatch/dispatch.ts";
 import { db } from "../store/db.ts";
-import { loadSupportRequests, sendSupportRequest, type SupportRequestRecord } from "../support-requests/supportRequests.ts";
+import { loadSupportRequests, sendMedicalHelpRequest, sendSupportRequest, type SupportRequestRecord } from "../support-requests/supportRequests.ts";
 import { syncSupportRequests, type ServerSupportRequest, type SupportRequestServer } from "./supportRequestSync.ts";
 
 /**
@@ -119,6 +119,36 @@ describe("Support Request sync (ADR-0005; issue #11)", () => {
     await syncSupportRequests(server);
 
     expect(await loadSupportRequests()).toEqual([onlineRecord]);
+  });
+
+  it("a Medical Help Request sent offline syncs as a medical-help record to every Circle Member once she is back online (issue #13)", async () => {
+    const { server, rows } = remote();
+    const { dispatch } = createRecordingDispatch();
+    let ids = 0;
+    const { record } = await sendMedicalHelpRequest(
+      {
+        recipients: [
+          { id: "mum", name: "Mum", phone: "+2348031234567", channel: "sms", wording: {} },
+          { id: "ada", name: "Ada", phone: "+2347037654321", channel: "whatsapp", wording: {} },
+        ],
+        attachLocation: true,
+        position: { latitude: 9.155, longitude: 7.325 },
+        online: false,
+      },
+      { dispatch, registrar: null, now: at("09:00"), origin: "https://forher.example", copyText: () => Promise.resolve(), newId: () => `req-${++ids}` },
+    );
+
+    expect(await syncSupportRequests(server)).toBe("synced");
+
+    expect(rows.get("req-1")).toMatchObject({
+      ...record,
+      kind: "medical-help",
+      recipientMemberIds: ["mum", "ada"],
+      locationAttached: true,
+      createdOffline: true,
+    });
+    expect(await db.supportRequestOutbox.toArray()).toEqual([]);
+    expect(await loadSupportRequests()).toEqual([record]);
   });
 
   it("pushing the same queued request twice stores it once", async () => {
