@@ -5,6 +5,8 @@ import { requestSync } from "../sync/background.ts";
 import type { CalendarDate } from "./age.ts";
 import { CONSENT_VERSION } from "./consent.ts";
 import type { CycleInfo } from "./cycleInfo.ts";
+import { forgetDeletionCredential } from "./quickWipe.ts";
+import { realQuickWipeDeps } from "./supabaseQuickWipeServer.ts";
 
 /**
  * Her account on the server: signing in with a one-time email code (issue #3;
@@ -144,6 +146,9 @@ export async function changeDisplayName(displayName: string): Promise<Outcome> {
 }
 
 export async function signOut(): Promise<void> {
+  // Her standing Quick Wipe token goes with this sign-in (issue #18), so it
+  // cannot outlive the session that minted it. A pending deletion is kept.
+  await forgetDeletionCredential(realQuickWipeDeps()).catch(() => undefined);
   await backend().auth.signOut();
 }
 

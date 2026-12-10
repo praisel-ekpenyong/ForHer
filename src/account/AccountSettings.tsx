@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { usePushRegistrar } from "../app/services.tsx";
 import { useIsStaff } from "../admin/SupportAdmin.tsx";
 import { AppLockSettings } from "../applock/AppLockSettings.tsx";
 import { DoctorReportExport } from "../report/DoctorReportExport.tsx";
@@ -8,13 +9,15 @@ import { PeriodPrepSettings } from "../push/PeriodPrepSettings.tsx";
 import { backendConfigured } from "../backend/backend.ts";
 import { changeDisplayName, loadProfile, signOut, useSignedIn, type Failure, type Profile } from "./account.ts";
 import { DISPLAY_NAME_MAX, displayNameFrom } from "./displayName.ts";
+import { quickWipeNow, type QuickWipeOutcome } from "./quickWipe.ts";
+import { realQuickWipeDeps } from "./supabaseQuickWipeServer.ts";
 
 const field = "rounded-xl border border-ink-700/40 bg-white px-3 py-2 text-lg";
 const button =
   "rounded-2xl bg-berry-700 px-6 py-3 text-lg font-semibold text-white active:bg-berry-800 disabled:opacity-50";
 const quietButton = "text-center font-semibold text-berry-800 underline";
 
-/** Her account: change her display name (issue #3) and sign out. */
+/** Her account: change her display name (issue #3), sign out, and Quick Wipe (issue #18). */
 export function AccountSettings() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -27,6 +30,9 @@ export function AccountSettings() {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirmingWipe, setConfirmingWipe] = useState(false);
+  const [wipeNote, setWipeNote] = useState<QuickWipeOutcome | null>(null);
+  const pushRegistrar = usePushRegistrar();
 
   useEffect(() => {
     if (!signedIn) return;
@@ -57,6 +63,22 @@ export function AccountSettings() {
 
   const onSignOut = async () => {
     await signOut();
+    await navigate({ to: "/" });
+  };
+
+  /** Quick Wipe (issue #18): the phone is wiped at once, online or off; a pending server deletion finishes when she is back online. */
+  const onQuickWipe = async () => {
+    setBusy(true);
+    const deps = realQuickWipeDeps();
+    const outcome = await quickWipeNow({
+      ...deps,
+      unsubscribePush: () => pushRegistrar.unsubscribe(),
+    }).catch((): QuickWipeOutcome => "pending");
+    setBusy(false);
+    if (outcome === "pending") {
+      setWipeNote(outcome);
+      return;
+    }
     await navigate({ to: "/" });
   };
 
@@ -97,6 +119,33 @@ export function AccountSettings() {
 
       {signedIn && profile && <PeriodPrepSettings initialOn={profile.periodPrepOn} />}
 
+      {signedIn && !confirmingWipe && (
+        <div className="flex flex-col gap-3">
+          <h2 className="font-display text-2xl font-semibold text-berry-800">{t("account.quickWipe.title")}</h2>
+          <p>{t("account.quickWipe.intro")}</p>
+          <button type="button" onClick={() => { setConfirmingWipe(true); }} className={quietButton}>
+            {t("account.quickWipe.title")}
+          </button>
+        </div>
+      )}
+
+      {signedIn && confirmingWipe && (
+        <div className="flex flex-col gap-3">
+          <h2 className="font-display text-2xl font-semibold text-berry-800">{t("account.quickWipe.confirmHeading")}</h2>
+          <p>{t("account.quickWipe.confirmBody")}</p>
+          <p>{t("account.quickWipe.confirmBackups")}</p>
+          <p>{t("account.quickWipe.confirmMessages")}</p>
+          <button type="button" onClick={() => { void onQuickWipe(); }} disabled={busy} className={button}>
+            {busy ? t("account.quickWipe.working") : t("account.quickWipe.confirmButton")}
+          </button>
+          <button type="button" onClick={() => { setConfirmingWipe(false); }} disabled={busy} className={quietButton}>
+            {t("account.quickWipe.cancel")}
+          </button>
+        </div>
+      )}
+
+      {wipeNote === "pending" && <p role="status">{t("account.quickWipe.pendingNote")}</p>}
+
       {/* Shown whenever she is signed in, even if her Profile could not be
           loaded just now (e.g. offline): the report and export are made
           from this phone's data, and her name and cycle answers are
@@ -106,7 +155,6 @@ export function AccountSettings() {
       {signedIn && isStaff && (
         <Link to="/admin" className={quietButton}>{t("admin.link")}</Link>
       )}
-
       {signedIn && (
         <button type="button" onClick={() => { void onSignOut(); }} className={quietButton}>
           {t("account.settings.signOut")}
