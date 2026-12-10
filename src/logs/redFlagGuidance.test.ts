@@ -65,12 +65,20 @@ describe("Red Flags in a Log (issue #8)", () => {
     }
   });
 
-  it("matches nothing when this build ships no Red Flag content", () => {
-    // Placeholder Red Flags stay out of a production build until a clinician
-    // signs them off (ADR-0002); with no content there is nothing to match.
+  it("ships the signed-off Red Flags in a production build", () => {
+    // Version 1 was signed off by Dr James Smith on 2026-12-10, so the
+    // production build (no placeholders allowed) still ships every flag.
     const productionFlags = shippable(bundled.redFlags, { allowPlaceholders: false });
 
-    expect(productionFlags).toEqual([]);
-    expect(matchingRedFlags(["fainting"], productionFlags)).toEqual([]);
+    expect(productionFlags.map((flag) => flag.id)).toEqual([
+      "fainting",
+      "heavy-bleeding",
+      "unusual-pain",
+      "pregnancy",
+      "fever",
+    ]);
+    expect(matchingRedFlags(["fainting"], productionFlags).map((flag) => flag.id)).toEqual(["fainting"]);
+    // With no content at all there is still nothing to match.
+    expect(matchingRedFlags(["fainting"], [])).toEqual([]);
   });
 });
