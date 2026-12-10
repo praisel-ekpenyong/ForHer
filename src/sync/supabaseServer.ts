@@ -9,7 +9,7 @@ import type { PreferenceServer, ServerList } from "./sync.ts";
  * behind a cursor already handed out; pulling a little earlier catches it.
  * Rows pulled twice change nothing.
  */
-const PULL_OVERLAP_MS = 60_000;
+export const PULL_OVERLAP_MS = 60_000;
 
 const Row = z.object({
   key: z.string(),
@@ -19,20 +19,25 @@ const Row = z.object({
 });
 
 /**
+ * Who sync is for: the signed-in User, once she has a Profile. Nothing of
+ * hers goes to the server before then, because she hasn't consented. If that
+ * can't be checked, carry on: the push fails and is retried, and the server
+ * refuses it without a Profile.
+ */
+export async function userIdToSync(): Promise<string | null> {
+  const { data } = await backend().auth.getSession();
+  const userId = data.session?.user.id;
+  if (!userId) return null;
+  const profile = await backend().from("profiles").select("user_id").maybeSingle();
+  return !profile.error && !profile.data ? null : userId;
+}
+
+/**
  * Sync's view of Supabase: her rows in `preferences`
  * (supabase/migrations/…_preferences.sql), which keeps the most recent edit.
  */
 export const supabaseServer: PreferenceServer = {
-  async userId() {
-    const { data } = await backend().auth.getSession();
-    const userId = data.session?.user.id;
-    if (!userId) return null;
-    // Nothing of hers goes to the server before she has a Profile, which
-    // means she has consented. If that can't be checked, carry on: the push
-    // fails and is retried, and the server refuses it without a Profile.
-    const profile = await backend().from("profiles").select("user_id").maybeSingle();
-    return !profile.error && !profile.data ? null : userId;
-  },
+  userId: userIdToSync,
 
   async push(lists) {
     const rows = lists.map((list) => ({ key: list.key, ids: list.ids, updated_at: list.updatedAt }));

@@ -1,7 +1,9 @@
 import { backend, backendConfigured } from "../backend/backend.ts";
-import { localChanges } from "../preferences/lists.ts";
+import { localChanges } from "../store/localChanges.ts";
+import { syncCircle } from "./circleSync.ts";
+import { supabaseCircleServer } from "./supabaseCircleServer.ts";
 import { supabaseServer } from "./supabaseServer.ts";
-import { sync } from "./sync.ts";
+import { sync, type SyncOutcome } from "./sync.ts";
 
 /** How long to wait before trying again after a sync failed, such as on a bad connection. */
 const RETRY_MS = 30_000;
@@ -17,6 +19,13 @@ function takeRequest(): boolean {
   return requested;
 }
 
+/** Her preferences, then her Circle Members: "failed" if either failed. */
+async function syncEverything(): Promise<SyncOutcome> {
+  const preferences = await sync(supabaseServer);
+  const circle = await syncCircle(supabaseCircleServer);
+  return preferences === "failed" || circle === "failed" ? "failed" : circle;
+}
+
 /** Syncs now, or straight after the sync already running. Never throws. */
 export function requestSync(): void {
   if (running) {
@@ -28,8 +37,8 @@ export function requestSync(): void {
   clearTimeout(retry);
   void (async () => {
     try {
-      let outcome = await sync(supabaseServer);
-      while (takeRequest()) outcome = await sync(supabaseServer);
+      let outcome = await syncEverything();
+      while (takeRequest()) outcome = await syncEverything();
       if (outcome === "failed") retry = setTimeout(requestSync, RETRY_MS);
     } finally {
       running = false;
@@ -38,7 +47,7 @@ export function requestSync(): void {
 }
 
 /**
- * Keeps her preferences in sync (ADR-0005): when the app opens or comes back
+ * Keeps her preferences and Circle Members in sync (ADR-0005): when the app opens or comes back
  * into view, when the phone comes back online, when she signs in, and after
  * every change she makes. Builds without a backend (PR previews) never sync.
  */

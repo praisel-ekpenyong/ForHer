@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { newClient, signedInWithoutProfile, signedUp, type TestAccount } from "./support/accounts.ts";
 import { googleIsCancelled, googleIsLeft, googleSignsIn } from "./support/google.ts";
-import { enterAgeConsentAndName } from "./support/onboarding.ts";
+import { enterAgeConsentAndName, skipAddingSomeone } from "./support/signup.ts";
 
 // Signing up and in with Google (issue #4). The local stack has no Google, so
 // e2e/support/google.ts answers for it; everything after Google is real.
@@ -42,6 +42,7 @@ test("she signs up with Google after her age, consent and name, and lands home",
   const google = await googleSignsIn(page, account);
   await page.getByRole("button", { name: "Continue with Google" }).click();
 
+  await skipAddingSomeone(page);
   await expect(page).toHaveURL("/");
   expect(google).toEqual({ provider: "google", redirectTo: `${baseURL ?? ""}/auth/google` });
   await page.getByRole("link", { name: "Your account" }).click();
@@ -86,6 +87,7 @@ test("someone new who signs in with Google is asked her age, consent and name fi
   await expect(page.getByRole("heading", { name: "When were you born?" })).toBeVisible();
   await enterAgeConsentAndName(page, { dateOfBirth: "1990-01-15", name: "Chi" });
 
+  await skipAddingSomeone(page);
   await expect(page).toHaveURL("/");
   await page.getByRole("link", { name: "Your account" }).click();
   await expect(page.getByLabel("Your name")).toHaveValue("Chi");
@@ -134,6 +136,7 @@ test("leaving before finishing, she is asked to finish, and nothing of hers sync
   await page.getByRole("link", { name: "Finish creating your account" }).click();
   await enterAgeConsentAndName(page, { dateOfBirth: "1990-01-15", name: "Chi" });
 
+  await skipAddingSomeone(page);
   await expect(page.getByRole("link", { name: "Your account" })).toBeVisible();
   await expect.poll(synced).toBe(1);
 });
@@ -149,6 +152,7 @@ test("if the connection drops on the way back, trying again finishes her sign-up
   await expect(page.getByRole("alert")).toHaveText("You're not connected to the internet. Connect and try again.");
   await page.getByRole("button", { name: "Try again" }).click();
 
+  await skipAddingSomeone(page);
   await expect(page).toHaveURL("/");
   await page.getByRole("link", { name: "Your account" }).click();
   await expect(page.getByLabel("Your name")).toHaveValue("Ada");
@@ -165,6 +169,7 @@ test("if saving fails after Google, trying again saves the answers she gave", as
   await expect(page.getByRole("alert")).toHaveText("You're not connected to the internet. Connect and try again.");
   await page.getByRole("button", { name: "Try again" }).click();
 
+  await skipAddingSomeone(page);
   await expect(page).toHaveURL("/");
   await page.getByRole("link", { name: "Your account" }).click();
   await expect(page.getByLabel("Your name")).toHaveValue("Ada");

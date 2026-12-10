@@ -1,36 +1,19 @@
-import type { Page } from "@playwright/test";
 import { findIndiscreetWords } from "../src/privacy/discreet.ts";
 import { expect, test } from "./fixtures.ts";
 import { newClient, signedInWithoutProfile, signedUp } from "./support/accounts.ts";
 import { newEmail, signInEmailTo, untilAnotherCodeCanBeSent } from "./support/mail.ts";
-import { enterAgeConsentAndName } from "./support/onboarding.ts";
+import { enterAgeConsentAndName, signUp, skipAddingSomeone } from "./support/signup.ts";
 
 // Signing up and in with a one-time email code (issue #3), against local
 // Supabase and its mail catcher.
 
 const SUPABASE = "127.0.0.1:54321";
 
-async function enterEmailAndCode(page: Page, email: string) {
-  await page.getByLabel("Email address").fill(email);
-  await page.getByRole("button", { name: "Email me a code" }).click();
-  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
-  const sent = await signInEmailTo(email);
-  await page.getByLabel("Code").fill(sent.code);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  return sent;
-}
-
-async function signUp(page: Page, details: { email: string; name: string }) {
-  await page.goto("/");
-  await page.getByRole("link", { name: "Create your account" }).click();
-  await enterAgeConsentAndName(page, { dateOfBirth: "1998-04-20", name: details.name });
-  return enterEmailAndCode(page, details.email);
-}
-
 test("she signs up with an email code and lands on the home screen", async ({ page }) => {
   const email = newEmail("signup");
 
   const sent = await signUp(page, { email, name: "Ada" });
+  await skipAddingSomeone(page);
 
   await expect(page).toHaveURL("/");
   await expect(page.getByRole("link", { name: "Your account" })).toBeVisible();
@@ -40,6 +23,7 @@ test("she signs up with an email code and lands on the home screen", async ({ pa
 
 test("she can change her display name later", async ({ page }) => {
   await signUp(page, { email: newEmail("rename"), name: "Ada" });
+  await skipAddingSomeone(page);
   await page.getByRole("link", { name: "Your account" }).click();
   await expect(page.getByLabel("Your name")).toHaveValue("Ada");
 
@@ -54,6 +38,7 @@ test("she can change her display name later", async ({ page }) => {
 test("she signs in again on a new phone with a fresh code", async ({ page, browser }) => {
   const email = newEmail("return");
   await signUp(page, { email, name: "Bisi" });
+  await skipAddingSomeone(page);
   await expect(page.getByRole("link", { name: "Your account" })).toBeVisible();
 
   const newPhone = await browser.newPage();
@@ -123,6 +108,7 @@ test("if the connection drops while her Profile is saved, trying again finishes 
   await expect(page.getByRole("alert")).toHaveText("You're not connected to the internet. Connect and try again.");
   await expect(page.getByLabel("Code")).toHaveCount(0);
   await page.getByRole("button", { name: "Try again" }).click();
+  await skipAddingSomeone(page);
 
   await expect(page).toHaveURL("/");
   await page.getByRole("link", { name: "Your account" }).click();
@@ -142,6 +128,7 @@ test("if the server refuses her date of birth, she is asked again and sign-up fi
   await expect(page.getByRole("alert")).toHaveText("That date doesn't look right. Check it and try again.");
   await page.getByLabel("Date of birth").fill("1997-07-07");
   await page.getByRole("button", { name: "Continue" }).click();
+  await skipAddingSomeone(page);
 
   await expect(page).toHaveURL("/");
 });
@@ -159,6 +146,7 @@ test("signing in to an account whose sign-up never finished asks the remaining s
 
   await expect(page.getByRole("heading", { name: "When were you born?" })).toBeVisible();
   await enterAgeConsentAndName(page, { dateOfBirth: "1990-01-15", name: "Chi" });
+  await skipAddingSomeone(page);
 
   await expect(page).toHaveURL("/");
   await page.getByRole("link", { name: "Your account" }).click();

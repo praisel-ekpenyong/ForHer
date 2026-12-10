@@ -125,7 +125,8 @@ export function Onboarding(props: { entry: OnboardingEntry }) {
     const saved = await attempt(() => completeSignup(details));
     if (saved.ok) {
       if (saved.created || saveMayHaveLanded.current) {
-        await navigate({ to: "/" });
+        // Her account is new: offer to add one person she'd call on a bad day.
+        await navigate({ to: "/welcome" });
       } else {
         show("already-signed-up");
       }

@@ -2,6 +2,7 @@ import { liveQuery } from "dexie";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { db } from "../store/db.ts";
+import { editTime, localChanges } from "../store/localChanges.ts";
 
 /**
  * Her preference lists that sync to the server (spec, data model,
@@ -33,18 +34,12 @@ function withListed(ids: readonly string[], id: string, listed: boolean): string
   return listed ? [...others, id] : others;
 }
 
-/** Fires after each change she makes, so sync can push it. */
-export const localChanges = new EventTarget();
-
 /** Adds `id` to her list, or takes it off. `now` is when she made the change. */
 export async function setListed(key: ListKey, id: string, listed: boolean, now: Date): Promise<void> {
   await db.transaction("rw", db.preferences, db.outbox, async () => {
     const stored = await db.preferences.get(key);
     const ids = withListed(idsIn(stored?.value), id, listed);
-    // Always later than the version this phone holds, even if its clock runs
-    // behind the phone that made that version: she changed what she saw, so
-    // her change must win (the server keeps the most recent edit).
-    const updatedAt = new Date(Math.max(now.getTime(), Date.parse(stored?.updatedAt ?? "") + 1 || 0)).toISOString();
+    const updatedAt = editTime(now, stored?.updatedAt);
     await db.preferences.put({ key, value: { ids }, updatedAt });
     await db.outbox.put({ key, ids, updatedAt });
   });

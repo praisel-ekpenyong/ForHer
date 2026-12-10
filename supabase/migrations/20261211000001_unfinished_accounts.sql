@@ -16,6 +16,20 @@ alter policy "She changes only her own preferences"
     and exists (select 1 from public.profiles where profiles.user_id = (select auth.uid()))
   );
 
+alter policy "She adds only her own Circle Members"
+  on public.circle_members
+  with check (
+    (select auth.uid()) = user_id
+    and exists (select 1 from public.profiles where profiles.user_id = (select auth.uid()))
+  );
+
+alter policy "She changes only her own Circle Members"
+  on public.circle_members
+  with check (
+    (select auth.uid()) = user_id
+    and exists (select 1 from public.profiles where profiles.user_id = (select auth.uid()))
+  );
+
 -- ForHer never uses the name or picture Google shares, so they are dropped
 -- before they are stored. Supabase writes them again on each Google sign-in,
 -- hence triggers rather than a one-off clean-up.

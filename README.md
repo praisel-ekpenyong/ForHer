@@ -49,4 +49,5 @@ Deploying does not change the hosted project. By hand:
 - **What main deploys**: tests in `e2e/production/` drive a plain production build (`dist-production-e2e/`), with no seams and no placeholder health content. Use them for what production must or mustn't contain.
 - **Dispatch and the clock**: `src/dispatch/dispatch.ts` is the only code that opens `sms:`, `tel:`, `wa.me` and map links; read time from `useClock()`, never `new Date()`. In the e2e build, `seams.openedLinks()` returns what Dispatch opened instead of leaving the app, and `seams.startAt(date)` sets the clock.
 - **Google sign-in**: the local stack has no Google. `e2e/support/google.ts` answers the app's trip to Google in the browser (`googleSignsIn`, `googleIsCancelled`) with a real local account's session, so everything after Google is real.
+- **ForHer Plus flags**: the e2e build has Plus unlocked, as in the pilot (`src/plus/features.ts`). `seams.lockPlus()` turns it off, so free-tier limits such as three Circle Members apply.
 - **Pure modules**: Vitest, next to the module (`*.test.ts`).

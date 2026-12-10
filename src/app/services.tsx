@@ -1,11 +1,13 @@
 import { createContext, use, type ReactNode } from "react";
 import type { Clock } from "../clock/clock.ts";
 import type { Dispatch } from "../dispatch/dispatch.ts";
+import type { Features } from "../plus/features.ts";
 
 /** The app's boundaries with time and the outside world, swapped out in tests. */
 export interface AppServices {
   clock: Clock;
   dispatch: Dispatch;
+  features: Features;
 }
 
 const ServicesContext = createContext<AppServices | null>(null);
@@ -22,3 +24,4 @@ function useServices(): AppServices {
 
 export const useClock = (): Clock => useServices().clock;
 export const useDispatch = (): Dispatch => useServices().dispatch;
+export const useFeatures = (): Features => useServices().features;

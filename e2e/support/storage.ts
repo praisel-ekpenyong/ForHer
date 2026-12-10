@@ -1,18 +1,32 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import type { ListKey } from "../../src/preferences/lists.ts";
+
+/** Her list as this phone has stored it (src/preferences/lists.ts), in no particular order. */
+async function storedList(page: Page, key: ListKey): Promise<string[]> {
+  return page.evaluate(
+    (listKey) =>
+      new Promise<string[]>((resolve, reject) => {
+        const opening = indexedDB.open("forher");
+        opening.onerror = () => { reject(new Error("Could not open the on-phone database")); };
+        opening.onsuccess = () => {
+          const database = opening.result;
+          const reading = database.transaction("preferences").objectStore("preferences").get(listKey);
+          reading.onerror = () => { reject(new Error("Could not read the list")); };
+          reading.onsuccess = () => {
+            const stored = reading.result as { value: { ids: string[] } } | undefined;
+            database.close();
+            resolve([...(stored?.value.ids ?? [])].sort());
+          };
+        };
+      }),
+    key,
+  );
+}
 
 /**
- * Waits until what she just changed is on the phone, so a reload can't cut the
- * write off. IndexedDB runs this transaction after any already waiting on the
- * same stores.
+ * Waits until her list is saved. The screen shows a change before it is
+ * saved, so reloading as soon as it looks right can lose it.
  */
-export async function savedOnPhone(page: Page): Promise<void> {
-  await page.evaluate(() => new Promise<void>((resolve, reject) => {
-    const open = indexedDB.open("forher");
-    open.onerror = () => { reject(new Error("Couldn't open the phone's database")); };
-    open.onsuccess = () => {
-      const transaction = open.result.transaction(["preferences", "outbox"], "readwrite");
-      transaction.oncomplete = () => { open.result.close(); resolve(); };
-      transaction.onabort = () => { reject(new Error("The phone's database didn't answer")); };
-    };
-  }));
+export async function expectStoredList(page: Page, key: ListKey, ids: readonly string[]): Promise<void> {
+  await expect.poll(() => storedList(page, key)).toEqual([...ids].sort());
 }
