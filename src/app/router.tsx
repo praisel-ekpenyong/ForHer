@@ -1,5 +1,6 @@
 import { Outlet, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 import { AccountSettings } from "../account/AccountSettings.tsx";
+import { SupportAdmin } from "../admin/SupportAdmin.tsx";
 import { AcknowledgementPage } from "../acknowledgement/AcknowledgementPage.tsx";
 import { AppLockGate, AppLockProvider } from "../applock/AppLock.tsx";
 import { GOOGLE_RETURN_PATH } from "../account/google.ts";
@@ -75,6 +76,14 @@ const accountRoute = createRoute({
   component: AccountSettings,
 });
 
+// Pilot support staff only (issue #19). The screen asks the server whether
+// this account is staff; the RPCs behind it refuse everyone else.
+const adminRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/admin",
+  component: SupportAdmin,
+});
+
 const calendarRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/calendar",
@@ -131,6 +140,7 @@ export const router = createRouter({
     googleReturnRoute,
     finishRoute,
     accountRoute,
+    adminRoute,
     calendarRoute,
     mealsRoute,
     circleRoute,

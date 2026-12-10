@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { useIsStaff } from "../admin/SupportAdmin.tsx";
 import { AppLockSettings } from "../applock/AppLockSettings.tsx";
 import { backendConfigured } from "../backend/backend.ts";
 import { changeDisplayName, loadProfile, signOut, useSignedIn, type Failure, type Profile } from "./account.ts";
@@ -16,6 +17,7 @@ export function AccountSettings() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const signedIn = useSignedIn();
+  const isStaff = useIsStaff();
   // undefined while loading or if it failed; see `loadFailed`.
   const [profile, setProfile] = useState<Profile | null>();
   const [loadFailed, setLoadFailed] = useState(false);
@@ -90,6 +92,10 @@ export function AccountSettings() {
       )}
 
       {signedIn && profile && <AppLockSettings />}
+
+      {signedIn && isStaff && (
+        <Link to="/admin" className={quietButton}>{t("admin.link")}</Link>
+      )}
 
       {signedIn && (
         <button type="button" onClick={() => { void onSignOut(); }} className={quietButton}>
