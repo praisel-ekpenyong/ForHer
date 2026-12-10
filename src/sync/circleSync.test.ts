@@ -1,8 +1,8 @@
 import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { loadMembers, removeMember, saveMember, type MemberDetails } from "../circle/members.ts";
+import { loadCircleMembers, removeCircleMember, saveCircleMember, type CircleMemberDetails } from "../circle/circleMembers.ts";
 import { db } from "../store/db.ts";
-import { syncCircle, type CircleServer, type PushedMember, type ServerMember } from "./circleSync.ts";
+import { syncCircle, type CircleServer, type PushedCircleMember, type ServerCircleMember } from "./circleSync.ts";
 
 /**
  * Stands in for Supabase: one account's Circle Members, with the same rules as
@@ -12,12 +12,12 @@ import { syncCircle, type CircleServer, type PushedMember, type ServerMember } f
  * time to pull by.
  */
 function fakeServer(options: { now: () => Date; duringPush?: (() => Promise<void>) | undefined }) {
-  const rows = new Map<string, ServerMember>();
+  const rows = new Map<string, ServerCircleMember>();
   let tick = 0;
   let signedInAs: string | null = "ada";
   let online = true;
 
-  const write = (member: PushedMember) => {
+  const write = (member: PushedCircleMember) => {
     const now = options.now().toISOString();
     const updatedAt = member.updatedAt > now ? now : member.updatedAt;
     const current = rows.get(member.id);
@@ -52,10 +52,10 @@ function fakeServer(options: { now: () => Date; duringPush?: (() => Promise<void
 
 const at = (time: string) => new Date(`2026-12-10T${time}:00.000Z`);
 
-const mum: MemberDetails = { name: "Mum", phone: "+2348031234567", channel: "sms", wording: {}, headsUp: false };
-const ada: MemberDetails = { name: "Ada", phone: "+2347031234567", channel: "whatsapp", wording: {}, headsUp: true };
+const mum: CircleMemberDetails = { name: "Mum", phone: "+2348031234567", channel: "sms", wording: {}, headsUp: false };
+const ada: CircleMemberDetails = { name: "Ada", phone: "+2347031234567", channel: "whatsapp", wording: {}, headsUp: true };
 
-const names = async () => (await loadMembers()).map((member) => member.name);
+const names = async () => (await loadCircleMembers()).map((member) => member.name);
 
 describe("Circle Member sync (ADR-0005)", () => {
   let serverNow = at("12:00");
@@ -69,7 +69,7 @@ describe("Circle Member sync (ADR-0005)", () => {
   it("a Circle Member she adds on this phone reaches the server", async () => {
     const { server, rows } = remote();
 
-    const id = await saveMember(null, mum, at("09:00"));
+    const id = await saveCircleMember(null, mum, at("09:00"));
     await syncCircle(server);
 
     expect(rows.get(id)?.details).toEqual(mum);
@@ -81,15 +81,15 @@ describe("Circle Member sync (ADR-0005)", () => {
 
     await syncCircle(server);
 
-    expect(await loadMembers()).toEqual([{ id: "m-1", ...ada, updatedAt: at("10:00").toISOString() }]);
+    expect(await loadCircleMembers()).toEqual([{ id: "m-1", ...ada, updatedAt: at("10:00").toISOString() }]);
   });
 
   it("removing a Circle Member removes her details from the server too", async () => {
     const { server, rows } = remote();
-    const id = await saveMember(null, mum, at("09:00"));
+    const id = await saveCircleMember(null, mum, at("09:00"));
     await syncCircle(server);
 
-    await removeMember(id, at("09:30"));
+    await removeCircleMember(id, at("09:30"));
     await syncCircle(server);
 
     expect(await names()).toEqual([]);
@@ -98,7 +98,7 @@ describe("Circle Member sync (ADR-0005)", () => {
 
   it("a Circle Member she removed on her other phone disappears here", async () => {
     const { server, fromOtherPhone } = remote();
-    const id = await saveMember(null, mum, at("09:00"));
+    const id = await saveCircleMember(null, mum, at("09:00"));
     await syncCircle(server);
 
     fromOtherPhone({ id, details: null, updatedAt: at("10:00").toISOString() });
@@ -109,21 +109,21 @@ describe("Circle Member sync (ADR-0005)", () => {
 
   it("the most recent edit wins, whichever phone made it", async () => {
     const { server, rows, fromOtherPhone } = remote();
-    const id = await saveMember(null, mum, at("09:00"));
+    const id = await saveCircleMember(null, mum, at("09:00"));
     await syncCircle(server);
-    await saveMember(id, { ...mum, channel: "whatsapp" }, at("09:10"));
+    await saveCircleMember(id, { ...mum, channel: "whatsapp" }, at("09:10"));
     fromOtherPhone({ id, details: { ...mum, name: "Mummy" }, updatedAt: at("10:00").toISOString() });
 
     await syncCircle(server);
 
-    expect(await loadMembers()).toMatchObject([{ id, name: "Mummy", channel: "sms" }]);
+    expect(await loadCircleMembers()).toMatchObject([{ id, name: "Mummy", channel: "sms" }]);
     expect(rows.get(id)?.details?.name).toBe("Mummy");
   });
 
   it("changes made offline wait and sync once she is back online", async () => {
     const { server, rows, goOffline, goOnline } = remote();
     goOffline();
-    const id = await saveMember(null, ada, at("09:00"));
+    const id = await saveCircleMember(null, ada, at("09:00"));
 
     expect(await syncCircle(server)).toBe("failed");
     goOnline();
@@ -135,7 +135,7 @@ describe("Circle Member sync (ADR-0005)", () => {
   it("keeps her Circle Members on this phone until she signs in, then pushes them", async () => {
     const { server, rows, signInAs } = remote();
     signInAs(null);
-    const id = await saveMember(null, mum, at("09:00"));
+    const id = await saveCircleMember(null, mum, at("09:00"));
 
     expect(await syncCircle(server)).toBe("signed-out");
     expect(await names()).toEqual(["Mum"]);
@@ -147,7 +147,7 @@ describe("Circle Member sync (ADR-0005)", () => {
 
   it("never shows one account's Circle Members to another account that signs in on this phone", async () => {
     const adas = remote();
-    await saveMember(null, mum, at("09:00"));
+    await saveCircleMember(null, mum, at("09:00"));
     await syncCircle(adas.server);
 
     const bisis = remote();
@@ -161,9 +161,9 @@ describe("Circle Member sync (ADR-0005)", () => {
   it("a change she makes while a sync is under way is kept and pushed next time", async () => {
     let id = "";
     const { server, rows } = remote(async () => {
-      await saveMember(id, { ...mum, name: "Mummy" }, at("09:05"));
+      await saveCircleMember(id, { ...mum, name: "Mummy" }, at("09:05"));
     });
-    id = await saveMember(null, mum, at("09:00"));
+    id = await saveCircleMember(null, mum, at("09:00"));
 
     await syncCircle(server);
     expect(await names()).toEqual(["Mummy"]);
@@ -177,7 +177,7 @@ describe("Circle Member sync (ADR-0005)", () => {
     fromOtherPhone({ id: "m-1", details: mum, updatedAt: at("11:00").toISOString() });
     await syncCircle(server);
 
-    await saveMember("m-1", { ...mum, channel: "whatsapp" }, at("08:00"));
+    await saveCircleMember("m-1", { ...mum, channel: "whatsapp" }, at("08:00"));
     await syncCircle(server);
 
     expect(rows.get("m-1")?.details?.channel).toBe("whatsapp");

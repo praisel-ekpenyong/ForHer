@@ -2,11 +2,12 @@
  * A Nigerian mobile number in international form (`+234` and ten digits), as
  * stored for a Circle Member and put into `wa.me` and `sms:` links. Circle
  * Members are reached by WhatsApp or SMS, so only mobile numbers (070, 080,
- * 081, 090 and 091) are accepted.
+ * 081, 090 and 091) are accepted, not the toll-free 0800 or premium-rate
+ * 0700 numbers. The database checks the same (…_circle_members.sql).
  */
 export type NigerianMobile = `+234${string}`;
 
-const MOBILE = /^[789][01]\d{8}$/;
+const MOBILE = /^(?![78]00)[789][01]\d{8}$/;
 
 /** The mobile number she typed, in international form, or null if it isn't one. */
 export function nigerianMobile(typed: string): NigerianMobile | null {

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useClock, useDispatch, useFeatures } from "../app/services.tsx";
 import { FREE_CIRCLE_MEMBERS, canAddCircleMember } from "../plus/features.ts";
 import { messageLink } from "./links.ts";
-import { removeMember, useMembers, type CircleMember } from "./members.ts";
+import { removeCircleMember, useCircleMembers, type CircleMember } from "./circleMembers.ts";
 import { localFormat } from "./phone.ts";
 import { messageText } from "./wording.ts";
 
@@ -18,7 +18,7 @@ const quietButton = "rounded-full border-2 border-berry-700 px-4 py-1 font-semib
 export function SupportCircle() {
   const { t } = useTranslation();
   const features = useFeatures();
-  const members = useMembers();
+  const members = useCircleMembers();
 
   return (
     <CircleScreen title={t("circle.title")}>
@@ -26,7 +26,7 @@ export function SupportCircle() {
       {members?.length === 0 && <p>{t("circle.empty")}</p>}
       {members && members.length > 0 && (
         <ul className="flex flex-col gap-3">
-          {members.map((member) => <MemberCard key={member.id} member={member} />)}
+          {members.map((member) => <CircleMemberCard key={member.id} member={member} />)}
         </ul>
       )}
       {members && (canAddCircleMember(members.length, features) ? (
@@ -41,7 +41,7 @@ export function SupportCircle() {
   );
 }
 
-function MemberCard(props: { member: CircleMember }) {
+function CircleMemberCard(props: { member: CircleMember }) {
   const { t } = useTranslation();
   const clock = useClock();
   const dispatch = useDispatch();
@@ -61,7 +61,7 @@ function MemberCard(props: { member: CircleMember }) {
           <p>{t("circle.confirmRemove", { name: member.name })}</p>
           <div className="flex gap-3">
             {/* Silent: removing someone never sends them anything. */}
-            <button type="button" onClick={() => { void removeMember(member.id, clock.now()); }} className={quietButton}>
+            <button type="button" onClick={() => { void removeCircleMember(member.id, clock.now()); }} className={quietButton}>
               {t("circle.yesRemove")}
             </button>
             <button type="button" onClick={() => { setConfirming(false); }} className={quietButton}>

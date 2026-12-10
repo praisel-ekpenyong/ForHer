@@ -3,10 +3,10 @@ import { useTranslation } from "react-i18next";
 import { useClock } from "../app/services.tsx";
 import { canPickContacts, pickContact } from "./contacts.ts";
 import { CHANNELS, type Channel } from "./links.ts";
-import { saveMember, type CircleMember } from "./members.ts";
-import { MEMBER_NAME_MAX, memberNameFrom } from "./name.ts";
+import { saveCircleMember, type CircleMember } from "./circleMembers.ts";
+import { CIRCLE_MEMBER_NAME_MAX, circleMemberNameFrom } from "./name.ts";
 import { localFormat, nigerianMobile } from "./phone.ts";
-import { MESSAGE_KINDS, defaultWording, type Wording } from "./wording.ts";
+import { MESSAGE_KINDS, WORDING_MAX, defaultWording, type Wording } from "./wording.ts";
 
 const field = "rounded-xl border border-ink-700/40 bg-white px-3 py-2 text-lg";
 const button = "rounded-2xl bg-berry-700 px-6 py-3 text-lg font-semibold text-white active:bg-berry-800";
@@ -22,7 +22,7 @@ function ownWording(typed: Wording): Wording {
  * Heads-up (off unless she turns it on) and, if she wants, her own wording
  * for each kind of message to them.
  */
-export function MemberForm(props: { member?: CircleMember; onSaved: (id: string) => void }) {
+export function CircleMemberForm(props: { member?: CircleMember; onSaved: (id: string) => void }) {
   const { t } = useTranslation();
   const clock = useClock();
   const { member } = props;
@@ -43,13 +43,13 @@ export function MemberForm(props: { member?: CircleMember; onSaved: (id: string)
 
   const onSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const storedName = memberNameFrom(name);
+    const storedName = circleMemberNameFrom(name);
     const storedPhone = nigerianMobile(phone);
     setNameInvalid(storedName === null);
     setPhoneInvalid(storedPhone === null);
     if (storedName === null || storedPhone === null) return;
     const details = { name: storedName, phone: storedPhone, channel, headsUp, wording: ownWording(wording) };
-    props.onSaved(await saveMember(member?.id ?? null, details, clock.now()));
+    props.onSaved(await saveCircleMember(member?.id ?? null, details, clock.now()));
   };
 
   return (
@@ -65,13 +65,13 @@ export function MemberForm(props: { member?: CircleMember; onSaved: (id: string)
           name="name"
           value={name}
           onChange={(event) => { setName(event.currentTarget.value); }}
-          maxLength={MEMBER_NAME_MAX}
+          maxLength={CIRCLE_MEMBER_NAME_MAX}
           autoComplete="off"
           aria-invalid={nameInvalid}
           className={field}
         />
       </label>
-      {nameInvalid && <p role="alert">{t("circle.form.nameInvalid", { max: MEMBER_NAME_MAX })}</p>}
+      {nameInvalid && <p role="alert">{t("circle.form.nameInvalid", { max: CIRCLE_MEMBER_NAME_MAX })}</p>}
       <label className="flex flex-col gap-1">
         {t("circle.form.phone")}
         <input
@@ -121,13 +121,13 @@ export function MemberForm(props: { member?: CircleMember; onSaved: (id: string)
             {t(`circle.form.kinds.${kind}`)}
             <textarea
               value={wording[kind] ?? ""}
-              placeholder={defaultWording(kind, memberNameFrom(name) ?? "")}
+              placeholder={defaultWording(kind, circleMemberNameFrom(name) ?? "")}
               onChange={(event) => {
                 const text = event.currentTarget.value;
                 setWording((current) => ({ ...current, [kind]: text }));
               }}
               rows={3}
-              maxLength={500}
+              maxLength={WORDING_MAX}
               className={field}
             />
           </label>

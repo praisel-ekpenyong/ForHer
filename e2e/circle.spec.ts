@@ -1,19 +1,17 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
+import { circleMemberCard as card } from "./support/circle.ts";
 
 // Support Circle (#10): she adds, changes and removes Circle Members, and can
 // send each one a Circle Invite from her own phone. Removing someone is silent.
 
-interface NewMember {
+interface NewCircleMember {
   name: string;
   phone: string;
   channel: "WhatsApp" | "SMS";
 }
 
-const card = (page: Page, name: string) =>
-  page.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
-
-async function addMember(page: Page, member: NewMember) {
+async function addCircleMember(page: Page, member: NewCircleMember) {
   await page.getByRole("link", { name: "Add someone" }).click();
   await page.getByLabel("Name").fill(member.name);
   await page.getByLabel("Phone number").fill(member.phone);
@@ -22,8 +20,8 @@ async function addMember(page: Page, member: NewMember) {
   await expect(card(page, member.name)).toBeVisible();
 }
 
-const MUM: NewMember = { name: "Mum", phone: "0803 123 4567", channel: "SMS" };
-const ADA: NewMember = { name: "Ada", phone: "+234 703 765 4321", channel: "WhatsApp" };
+const MUM: NewCircleMember = { name: "Mum", phone: "0803 123 4567", channel: "SMS" };
+const ADA: NewCircleMember = { name: "Ada", phone: "+234 703 765 4321", channel: "WhatsApp" };
 
 test("she adds a Circle Member from the home screen, and they are still there next time", async ({ page }) => {
   await page.goto("/");
@@ -31,7 +29,7 @@ test("she adds a Circle Member from the home screen, and they are still there ne
   await expect(page.getByRole("heading", { name: "Support Circle", level: 1 })).toBeVisible();
   await expect(page.getByText("No one in your Support Circle yet.")).toBeVisible();
 
-  await addMember(page, ADA);
+  await addCircleMember(page, ADA);
   await page.reload();
 
   await expect(card(page, "Ada")).toContainText("WhatsApp");
@@ -52,7 +50,7 @@ test("a number that isn't a Nigerian mobile number is refused, and nothing is sa
 
 test("she changes a Circle Member's name, number and channel", async ({ page }) => {
   await page.goto("/circle");
-  await addMember(page, MUM);
+  await addCircleMember(page, MUM);
 
   await card(page, "Mum").getByRole("link", { name: "Change" }).click();
   await expect(page.getByLabel("Phone number")).toHaveValue("0803 123 4567");
@@ -69,8 +67,8 @@ test("she changes a Circle Member's name, number and channel", async ({ page }) 
 
 test("removing a Circle Member is silent: nothing is sent to them", async ({ page, seams }) => {
   await page.goto("/circle");
-  await addMember(page, MUM);
-  await addMember(page, ADA);
+  await addCircleMember(page, MUM);
+  await addCircleMember(page, ADA);
 
   await card(page, "Mum").getByRole("button", { name: "Remove" }).click();
   await expect(card(page, "Mum")).toContainText("We won't tell them.");
@@ -84,7 +82,7 @@ test("removing a Circle Member is silent: nothing is sent to them", async ({ pag
 
 test("she can change her mind about removing someone", async ({ page }) => {
   await page.goto("/circle");
-  await addMember(page, MUM);
+  await addCircleMember(page, MUM);
 
   await card(page, "Mum").getByRole("button", { name: "Remove" }).click();
   await card(page, "Mum").getByRole("button", { name: "Keep" }).click();
@@ -96,9 +94,9 @@ test("she can change her mind about removing someone", async ({ page }) => {
 test("a free Support Circle holds three Circle Members", async ({ page, seams }) => {
   await seams.lockPlus();
   await page.goto("/circle");
-  await addMember(page, MUM);
-  await addMember(page, ADA);
-  await addMember(page, { name: "Bisi", phone: "0812 222 3333", channel: "SMS" });
+  await addCircleMember(page, MUM);
+  await addCircleMember(page, ADA);
+  await addCircleMember(page, { name: "Bisi", phone: "0812 222 3333", channel: "SMS" });
 
   await expect(page.getByRole("link", { name: "Add someone" })).toHaveCount(0);
   await expect(page.getByText("Your Support Circle has 3 people, the most a free Support Circle holds.")).toBeVisible();
@@ -110,18 +108,18 @@ test("a free Support Circle holds three Circle Members", async ({ page, seams })
 
 test("during the pilot, with Plus unlocked, she can add more than three", async ({ page }) => {
   await page.goto("/circle");
-  await addMember(page, MUM);
-  await addMember(page, ADA);
-  await addMember(page, { name: "Bisi", phone: "0812 222 3333", channel: "SMS" });
-  await addMember(page, { name: "Chi", phone: "0901 444 5555", channel: "WhatsApp" });
+  await addCircleMember(page, MUM);
+  await addCircleMember(page, ADA);
+  await addCircleMember(page, { name: "Bisi", phone: "0812 222 3333", channel: "SMS" });
+  await addCircleMember(page, { name: "Chi", phone: "0901 444 5555", channel: "WhatsApp" });
 
   await expect(page.getByRole("listitem")).toHaveCount(4);
 });
 
 test("a Circle Invite opens WhatsApp or SMS to the right number with the invite ready", async ({ page, seams }) => {
   await page.goto("/circle");
-  await addMember(page, ADA);
-  await addMember(page, MUM);
+  await addCircleMember(page, ADA);
+  await addCircleMember(page, MUM);
 
   await card(page, "Ada").getByRole("button", { name: "Send Circle Invite" }).click();
   await card(page, "Mum").getByRole("button", { name: "Send Circle Invite" }).click();
@@ -136,8 +134,8 @@ test("a Circle Invite opens WhatsApp or SMS to the right number with the invite 
 
 test("her own wording for one Circle Member is used for them only", async ({ page, seams }) => {
   await page.goto("/circle");
-  await addMember(page, ADA);
-  await addMember(page, MUM);
+  await addCircleMember(page, ADA);
+  await addCircleMember(page, MUM);
 
   await card(page, "Mum").getByRole("link", { name: "Change" }).click();
   await page.getByText("Change the wording").click();

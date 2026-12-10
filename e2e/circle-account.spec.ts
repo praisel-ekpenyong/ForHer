@@ -1,5 +1,5 @@
-import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
+import { circleMemberCard as card } from "./support/circle.ts";
 import { signedUp } from "./support/accounts.ts";
 import { newEmail } from "./support/mail.ts";
 import { phoneSignedInAs, signUp, skipAddingSomeone } from "./support/signup.ts";
@@ -7,9 +7,6 @@ import { phoneSignedInAs, signUp, skipAddingSomeone } from "./support/signup.ts"
 // Support Circle with an account (#10), against local Supabase: onboarding's
 // optional "add one person" step, and her Support Circle following her to a
 // new phone.
-
-const card = (page: Page, name: string) =>
-  page.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
 
 test("after signing up she is offered to add one person, and can skip it", async ({ page }) => {
   await signUp(page, { email: newEmail("circle-skip"), name: "Ada" });

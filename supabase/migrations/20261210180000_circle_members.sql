@@ -12,6 +12,11 @@
 -- removal, but wipes everything about the person: a removed row holds no
 -- name, number, channel or wording.
 
+-- The most-recent-edit trigger function from …_preferences.sql now serves
+-- Circle Members too, so its name says what it does for both. Triggers refer
+-- to it by identity, so the preferences trigger keeps working.
+alter function private.keep_most_recent_preference() rename to keep_most_recent_edit;
+
 -- Her own wording: an object from message kind (src/circle/wording.ts) to text.
 create function private.is_wording(wording jsonb)
 returns boolean
@@ -25,6 +30,7 @@ as $$
       from jsonb_each(wording) as entry
       where entry.key not in ('circle-invite', 'call-me', 'check-on-me', 'bring-food', 'bring-pads', 'medical-help')
         or jsonb_typeof(entry.value) <> 'string'
+        -- WORDING_MAX in src/circle/wording.ts.
         or char_length(entry.value #>> '{}') > 500
     );
 $$;
@@ -41,7 +47,7 @@ create table public.circle_members (
     ),
   -- A Nigerian mobile number in international form (src/circle/phone.ts).
   phone text
-    constraint phone_is_nigerian_mobile check (phone ~ '^\+234[789][01][0-9]{8}$'),
+    constraint phone_is_nigerian_mobile check (phone ~ '^\+234(?![78]00)[789][01][0-9]{8}$'),
   channel text
     constraint known_channel check (channel in ('whatsapp', 'sms')),
   wording jsonb not null default '{}'
@@ -94,4 +100,4 @@ create policy "She changes only her own Circle Members"
 -- skipped without an error.
 create trigger circle_members_keep_most_recent
   before insert or update on public.circle_members
-  for each row execute function private.keep_most_recent_preference();
+  for each row execute function private.keep_most_recent_edit();

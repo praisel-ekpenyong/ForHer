@@ -20,6 +20,8 @@ describe("nigerianMobile: the numbers she can add for a Circle Member", () => {
     ["12345", "too short"],
     ["0803 123 45678", "too long"],
     ["0603 123 4567", "not a mobile prefix"],
+    ["0800 123 4567", "a toll-free number"],
+    ["0700 123 4567", "a premium-rate number"],
     ["09 123 4567", "a landline"],
     ["+44 7700 900123", "not a Nigerian number"],
     ["0803 123 456a", "has a letter"],

@@ -1,5 +1,5 @@
 import { Dexie, type EntityTable } from "dexie";
-import type { CircleMember, MemberDetails } from "../circle/members.ts";
+import type { CircleMember, CircleMemberDetails } from "../circle/circleMembers.ts";
 import type { ListKey } from "../preferences/lists.ts";
 
 /**
@@ -27,7 +27,7 @@ export interface OutboxEntry {
  */
 export interface CircleOutboxEntry {
   id: string;
-  details: MemberDetails | null;
+  details: CircleMemberDetails | null;
   updatedAt: string;
 }
 

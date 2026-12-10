@@ -8,7 +8,7 @@ import { newClient, signedUp, type TestAccount } from "./support/accounts.ts";
 
 test.describe.configure({ mode: "serial" });
 
-interface MemberRow {
+interface CircleMemberRow {
   id: string;
   name: string | null;
   phone: string | null;
@@ -20,7 +20,7 @@ interface MemberRow {
   user_id?: string;
 }
 
-const member = (overrides: Partial<MemberRow> = {}): MemberRow => ({
+const member = (overrides: Partial<CircleMemberRow> = {}): CircleMemberRow => ({
   id: randomUUID(),
   name: "Mum",
   phone: "+2348031234567",
@@ -29,7 +29,7 @@ const member = (overrides: Partial<MemberRow> = {}): MemberRow => ({
   ...overrides,
 });
 
-function push(account: TestAccount, row: MemberRow) {
+function push(account: TestAccount, row: CircleMemberRow) {
   return account.client.from("circle_members").upsert(row, { onConflict: "user_id,id" }).select("id, name");
 }
 

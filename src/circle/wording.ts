@@ -17,6 +17,9 @@ export const MESSAGE_KINDS = [
 ] as const;
 export type MessageKind = (typeof MESSAGE_KINDS)[number];
 
+/** Longest wording she can write for one message, in characters (the database agrees). */
+export const WORDING_MAX = 500;
+
 /** Her own wording for some message kinds, for one Circle Member. */
 export type Wording = Partial<Record<MessageKind, string>>;
 

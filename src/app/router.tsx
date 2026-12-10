@@ -1,7 +1,7 @@
 import { Outlet, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
 import { AccountSettings } from "../account/AccountSettings.tsx";
 import { Onboarding } from "../account/Onboarding.tsx";
-import { AddMember, ChangeMember, FirstCircleMember } from "../circle/MemberScreens.tsx";
+import { AddCircleMember, ChangeCircleMember, FirstCircleMember } from "../circle/CircleMemberScreens.tsx";
 import { SupportCircle } from "../circle/SupportCircle.tsx";
 import { ComfortMode } from "../comfort/ComfortMode.tsx";
 import { ComfortSetup } from "../comfort/ComfortSetup.tsx";
@@ -62,13 +62,13 @@ const circleRoute = createRoute({
 const addMemberRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/circle/add",
-  component: AddMember,
+  component: AddCircleMember,
 });
 
 const changeMemberRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/circle/$memberId",
-  component: ChangeMember,
+  component: ChangeCircleMember,
 });
 
 // Where onboarding ends once her account is created (src/account/Onboarding.tsx).

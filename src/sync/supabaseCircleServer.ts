@@ -3,7 +3,7 @@ import { backend } from "../backend/backend.ts";
 import { CHANNELS } from "../circle/links.ts";
 import { nigerianMobile } from "../circle/phone.ts";
 import { isMessageKind, type Wording } from "../circle/wording.ts";
-import type { CircleServer, ServerMember } from "./circleSync.ts";
+import type { CircleServer, ServerCircleMember } from "./circleSync.ts";
 import { PULL_OVERLAP_MS } from "./supabaseServer.ts";
 
 const Row = z.object({
@@ -26,7 +26,7 @@ function wordingFrom(stored: Record<string, string>): Wording {
   return Object.fromEntries(Object.entries(stored).filter(([kind]) => isMessageKind(kind)));
 }
 
-function fromRow(row: Row): ServerMember {
+function fromRow(row: Row): ServerCircleMember {
   const phone = row.phone === null ? null : nigerianMobile(row.phone);
   const details =
     row.removed || row.name === null || phone === null || row.channel === null

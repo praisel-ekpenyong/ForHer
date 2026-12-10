@@ -12,7 +12,7 @@ import type { Wording } from "./wording.ts";
  * push, so her Support Circle follows her to a new phone. Removing a Circle
  * Member is silent: nothing is sent to them.
  */
-export interface MemberDetails {
+export interface CircleMemberDetails {
   name: string;
   phone: NigerianMobile;
   channel: Channel;
@@ -22,7 +22,7 @@ export interface MemberDetails {
   headsUp: boolean;
 }
 
-export interface CircleMember extends MemberDetails {
+export interface CircleMember extends CircleMemberDetails {
   /** Made on the phone that added them, so it is the same on every phone. */
   id: string;
   updatedAt: string;
@@ -30,7 +30,7 @@ export interface CircleMember extends MemberDetails {
 
 const byName = (a: CircleMember, b: CircleMember) => a.name.localeCompare(b.name);
 
-export async function loadMembers(): Promise<CircleMember[]> {
+export async function loadCircleMembers(): Promise<CircleMember[]> {
   return (await db.circleMembers.toArray()).sort(byName);
 }
 
@@ -38,7 +38,7 @@ export async function loadMembers(): Promise<CircleMember[]> {
  * Adds a Circle Member (`id` null) or changes one, and returns their id.
  * `now` is when she made the change.
  */
-export async function saveMember(id: string | null, details: MemberDetails, now: Date): Promise<string> {
+export async function saveCircleMember(id: string | null, details: CircleMemberDetails, now: Date): Promise<string> {
   const memberId = id ?? crypto.randomUUID();
   await db.transaction("rw", db.circleMembers, db.circleOutbox, async () => {
     const stored = await db.circleMembers.get(memberId);
@@ -51,7 +51,7 @@ export async function saveMember(id: string | null, details: MemberDetails, now:
 }
 
 /** Takes a Circle Member out of her Support Circle, silently. `now` is when she did it. */
-export async function removeMember(id: string, now: Date): Promise<void> {
+export async function removeCircleMember(id: string, now: Date): Promise<void> {
   await db.transaction("rw", db.circleMembers, db.circleOutbox, async () => {
     const stored = await db.circleMembers.get(id);
     await db.circleMembers.delete(id);
@@ -61,10 +61,10 @@ export async function removeMember(id: string, now: Date): Promise<void> {
 }
 
 /** Her Circle Members, kept current as she or sync changes them; undefined until storage answers. */
-export function useMembers(): CircleMember[] | undefined {
+export function useCircleMembers(): CircleMember[] | undefined {
   const [members, setMembers] = useState<CircleMember[]>();
   useEffect(() => {
-    const subscription = liveQuery(loadMembers).subscribe({
+    const subscription = liveQuery(loadCircleMembers).subscribe({
       next: setMembers,
       error: () => { setMembers([]); },
     });

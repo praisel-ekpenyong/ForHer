@@ -151,7 +151,7 @@ export const en = {
       phone: "Phone number",
       phoneInvalid: "That isn't a Nigerian mobile number. Check it and try again.",
       channel: "How should your messages reach them?",
-      headsUp: "Circle Heads-up: send them a discreet message a few days before your period, so they can check in on you.",
+      headsUp: "Circle Heads-up: a few days before your period, ForHer reminds you to send them a discreet message from your phone, so they can check in on you.",
       wording: "Change the wording",
       wordingWhy: "Write how you'd say it to this person. Leave a box blank to use the usual wording shown in it.",
       kinds: {
@@ -180,7 +180,7 @@ export const en = {
       "call-me": "Please call me when you can.",
       "check-on-me": "I'm not feeling well. Could you check on me?",
       "bring-food": "I'm not feeling well. Could you bring me something to eat?",
-      "bring-pads": "Could you pick up a few things from the shop for me? I'll send you the list.",
+      "bring-pads": "Could you pick up a few things from the shop for me?",
       "medical-help": "I need medical help. Please call me or come now.",
     },
   },
