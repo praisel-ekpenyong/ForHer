@@ -18,6 +18,18 @@ export const en = {
     plus: "ForHer Plus",
     circle: "Support Circle",
     calendar: "Period calendar",
+    // Her recent Support Requests (issue #12), on Home behind App Lock —
+    // never in Comfort Mode, which shows nothing from her history (#61).
+    requests: {
+      heading: "Your recent requests",
+      sent: "Sent",
+      onIt: "On it",
+      onItBy: "On it · {{name}}",
+      sentNote: "Some people can't confirm from their phone, so no reply doesn't mean no help is coming.",
+      sendToSomeoneElse: "Send to someone else",
+      sendRequestTo: "Send this request to {{name}}",
+      noSomeoneElse: "Add someone else to your Support Circle, and you can send this request to them from here.",
+    },
     window: {
       heading: "Your Period Window",
       range: "Your next period is likely to start between {{start}} and {{end}}.",
@@ -247,14 +259,6 @@ export const en = {
     yourClinic: "Your clinic",
     markHelpful: "This helps me",
     supportRequestsHeading: "Ask for help",
-    recentRequestsHeading: "Your recent requests",
-    sent: "Sent",
-    onIt: "On it",
-    onItBy: "On it · {{name}}",
-    sentNote: "Some people can't confirm from their phone, so no reply doesn't mean no help is coming.",
-    sendToSomeoneElse: "Send to someone else",
-    sendRequestTo: "Send this request to {{name}}",
-    noSomeoneElse: "Add someone else to your Support Circle, and you can send this request to them from here.",
     attachLocation: "Attach my location",
     noOneYet: "Add someone to your Support Circle, and you can ask them for help from here.",
     medicalHelpHeading: "Get medical help",

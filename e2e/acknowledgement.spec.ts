@@ -70,6 +70,12 @@ test("member taps On it, and the User sees On it with her name", async ({ browse
   await phone.goto("/comfort");
   const token = await sendAndToken(phone, /Ada/);
 
+  // Comfort Mode shows nothing from her history (#61): no recent-requests
+  // list behind the PIN-free exemption. That list is on Home, behind App Lock.
+  await expect(phone.getByRole("heading", { name: "Your recent requests" })).toHaveCount(0);
+  await phone.goto("/");
+  await expect(phone.getByRole("heading", { name: "Your recent requests" })).toBeVisible();
+
   // Before anyone taps: Sent, with the honest note about phones that can't confirm.
   await expect(phone.getByText("Sent", { exact: true })).toBeVisible();
   await expect(phone.getByText(/Some people can't confirm from their phone/)).toBeVisible();
@@ -163,11 +169,17 @@ test("send to someone else re-composes the same request for another Circle Membe
   const firstToken = await sendAndToken(phone, /Ada/);
   expect(await openedLinks(phone)).toHaveLength(1);
 
+  // The recent-requests list (and its re-send) is on Home now (#61), not
+  // in PIN-free Comfort Mode.
+  await expect(phone.getByRole("button", { name: "Send to someone else" })).toHaveCount(0);
+  await phone.goto("/");
+  // The reload reset the e2e seam's opened-links list; count from here.
+  const openedBeforeResend = (await openedLinks(phone)).length;
   await phone.getByRole("button", { name: "Send to someone else" }).click();
   await phone.getByRole("button", { name: "Send this request to Bisi" }).click();
 
-  await expect.poll(() => openedLinks(phone)).toHaveLength(2);
-  const [, second] = await openedLinks(phone);
+  await expect.poll(() => openedLinks(phone)).toHaveLength(openedBeforeResend + 1);
+  const second = (await openedLinks(phone)).at(-1);
   expect(second).toContain("https://wa.me/2348031234567?text=");
   const text = messageOf(second ?? "");
   expect(text).toContain("Please call me when you can.");

@@ -8,9 +8,9 @@ import type { SyncOutcome } from "./sync.ts";
  * pattern as Support Request sync (supportRequestSync.ts) minus the push:
  * an Acknowledgement is only ever made on the server, when a Circle Member
  * taps "On it" on her own phone, so this side only pulls what the server
- * accepted since the cursor. That is what lets Comfort Mode refresh a
+ * accepted since the cursor. That is what lets Home refresh a
  * request from Sent to On it when the app opens or regains focus (the
- * visibility trigger in background.ts): no local change is involved.
+ * triggers in background.ts): no local change is involved.
  */
 
 export interface ServerAcknowledgement extends AcknowledgementRecord {

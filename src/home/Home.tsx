@@ -8,6 +8,7 @@ import { backendConfigured } from "../backend/backend.ts";
 import { DOCTOR_NOTE_MAX_DAYS, DOCTOR_NOTE_MIN_DAYS, cycleRules } from "../cycle/rules.ts";
 import { LOCALE } from "../i18n/i18n.ts";
 import { useLogs } from "../logs/logs.ts";
+import { RecentRequests } from "../support-requests/RecentRequests.tsx";
 
 const dayFormat = new Intl.DateTimeFormat(LOCALE, {
   weekday: "long",
@@ -101,6 +102,9 @@ export function Home() {
           )}
         </section>
       )}
+      {/* Her recent Support Requests (issue #12): Home is AppLock-gated, so
+          this history never shows in PIN-free Comfort Mode (#61). */}
+      {signedIn === true && <RecentRequests />}
       <p className="text-ink-700">{t("home.comingSoon")}</p>
       <p role="status" className="text-sm text-ink-700">
         {offlineReady ? t("home.offlineReady") : t("home.offlinePreparing")}
