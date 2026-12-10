@@ -52,7 +52,11 @@ _Avoid_: Partner alert, period notification
 ## Privacy
 
 **App Lock**:
-The PIN or fingerprint that protects the User's history and tracking. Comfort Mode bypasses it and shows nothing from her history.
+The PIN or fingerprint that protects the User's history and tracking. Comfort Mode bypasses it and shows nothing from her history. It stops ForHer showing or sending her history without the PIN; it does not encrypt anything (ADR-0009).
+
+**Trusted Session**:
+A sign-in session in which the User has entered her App Lock PIN. Only a Trusted Session can read or write her history once she has a PIN. Signing in again starts a new session, which must be trusted again.
+_Avoid_: Trusted device, known device
 
 **Quick Wipe**:
 The User's one-step deletion of all her ForHer data, from her phone and the server.

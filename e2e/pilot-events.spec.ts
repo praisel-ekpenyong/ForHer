@@ -134,8 +134,11 @@ test("events made offline queue on the phone and sync when she is back online", 
   const account = await signedUp("pilot-offline", "Bisi");
   const phone = await phoneSignedInAs(browser, account, 1);
 
-  await phone.context().setOffline(true);
+  // App Lock opens only on a fresh answer from the server (ADR-0009), so she
+  // opens ForHer online, then loses her connection.
   await phone.goto("/");
+  await expect(phone.getByRole("link", { name: "Period Prep" })).toBeVisible();
+  await phone.context().setOffline(true);
   await phone.getByRole("link", { name: "Period Prep" }).click();
   await expect(phone.getByRole("heading", { name: "Period Prep" })).toBeVisible();
   await phone.getByRole("link", { name: "Back to home" }).click();

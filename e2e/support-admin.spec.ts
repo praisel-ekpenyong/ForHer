@@ -8,13 +8,11 @@ import { phoneSignedInAs } from "./support/signup.ts";
 // after confirming her identity, and removes a Circle Member's number only
 // after confirming that person asked. A normal account is turned away.
 
-const DEVICE = "test-device-admin-ui";
-
 test("staff look up an account, reset its PIN and remove a number, each after confirming", async ({ browser }) => {
   const staff = await signedUp("admin-ui-staff", "Staff");
   await makeStaff(staff);
   const target = await signedUp("admin-ui-target", "Adaeze");
-  await target.client.rpc("set_app_lock_pin", { p_pin: "1234", p_device_id: DEVICE });
+  expect((await target.client.rpc("set_pin", { new_pin: "135790" })).data).toEqual({ result: "ok" });
   const memberId = randomUUID();
   const { error } = await target.client.from("circle_members").insert({
     id: memberId, name: "Mum", phone: "+2348031234567", channel: "sms", wording: {}, heads_up: false,
@@ -40,8 +38,8 @@ test("staff look up an account, reset its PIN and remove a number, each after co
   await expect(page.getByText("PIN removed. They can set a new PIN next time they sign in.")).toBeVisible();
   await expect(page.getByText("App Lock PIN: not set")).toBeVisible();
 
-  const status = await target.client.rpc("app_lock_status", { p_device_id: DEVICE });
-  expect(status.data).toMatchObject({ has_pin: false });
+  const status = await target.client.rpc("app_lock_status");
+  expect(status.data).toMatchObject({ pin_set: false });
 
   await page.getByRole("button", { name: "Show Circle Members" }).click();
   await expect(page.getByText("Mum", { exact: true })).toBeVisible();

@@ -6,11 +6,11 @@ import { recordEvent } from "../events/events.ts";
 import { syncEvents } from "../sync/eventSync.ts";
 import { supabaseEventServer } from "../sync/supabaseEventServer.ts";
 import { useIsStaff } from "../admin/SupportAdmin.tsx";
-import { AppLockSettings } from "../applock/AppLockSettings.tsx";
 import { DoctorReportExport } from "../report/DoctorReportExport.tsx";
 import { PeriodPrepSettings } from "../push/PeriodPrepSettings.tsx";
 import { backendConfigured } from "../backend/backend.ts";
 import { changeDisplayName, loadProfile, signOut, useSignedIn, type Failure, type Profile } from "./account.ts";
+import { PinSettings } from "../lock/PinSettings.tsx";
 import { DISPLAY_NAME_MAX, displayNameFrom } from "./displayName.ts";
 import { quickWipeNow, type QuickWipeOutcome } from "./quickWipe.ts";
 import { realQuickWipeDeps } from "./supabaseQuickWipeServer.ts";
@@ -128,7 +128,7 @@ export function AccountSettings() {
         </form>
       )}
 
-      {signedIn && profile && <AppLockSettings />}
+      {signedIn && profile && <PinSettings />}
 
       {signedIn && profile && <PeriodPrepSettings initialOn={profile.periodPrepOn} />}
 

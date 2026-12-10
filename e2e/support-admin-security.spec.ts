@@ -11,8 +11,6 @@ import { makeStaff, newClient, signedUp, type TestAccount } from "./support/acco
 
 test.describe.configure({ mode: "serial" });
 
-const DEVICE = "test-device-admin";
-
 async function addLog(account: TestAccount) {
   return account.client.from("logs").insert({
     id: randomUUID(), date: "2020-01-06", flow: "medium", updated_at: "2026-12-10T09:00:00Z",
@@ -121,24 +119,25 @@ test("a staff PIN reset clears the PIN and its lockout, and is audited", async (
   const target = await signedUp("admin-pin-target", "Bisi");
   await makeStaff(staff);
 
-  const set = await target.client.rpc("set_app_lock_pin", { p_pin: "1234", p_device_id: DEVICE });
-  expect(set.error).toBeNull();
+  const set = await target.client.rpc("set_pin", { new_pin: "135790" });
+  expect(set.data).toEqual({ result: "ok" });
   for (let attempt = 0; attempt < 5; attempt++) {
-    await target.client.rpc("verify_app_lock_pin", { p_pin: "9999", p_device_id: DEVICE });
+    await target.client.rpc("verify_pin", { pin: "000000" });
   }
-  const locked = await target.client.rpc("app_lock_status", { p_device_id: DEVICE });
-  expect(locked.data).toMatchObject({ has_pin: true, locked: true });
+  const locked = await target.client.rpc("app_lock_status");
+  expect(locked.data).toMatchObject({ pin_set: true });
+  expect((locked.data as { retry_after_seconds: number }).retry_after_seconds).toBeGreaterThan(0);
 
   const reset = await staff.client.rpc("admin_reset_pin", { p_target_user_id: target.userId });
   expect(reset.error).toBeNull();
   expect(reset.data).toMatchObject({ ok: true, had_pin: true });
 
-  const cleared = await target.client.rpc("app_lock_status", { p_device_id: DEVICE });
-  expect(cleared.data).toMatchObject({ has_pin: false, locked: false, attempts_remaining: 5 });
+  const cleared = await target.client.rpc("app_lock_status");
+  expect(cleared.data).toEqual({ pin_set: false, session_trusted: false, retry_after_seconds: 0 });
 
   // She can set a fresh PIN herself afterwards.
-  const again = await target.client.rpc("set_app_lock_pin", { p_pin: "2468", p_device_id: DEVICE });
-  expect(again.error).toBeNull();
+  const again = await target.client.rpc("set_pin", { new_pin: "246802" });
+  expect(again.data).toEqual({ result: "ok" });
 
   const audit = await staff.client.from("staff_audit").select("action, target_user_id").eq("action", "pin_reset");
   expect(audit.data).toEqual([{ action: "pin_reset", target_user_id: target.userId }]);

@@ -61,7 +61,7 @@ export function AddCircleMember() {
 export function ChangeCircleMember() {
   const { t } = useTranslation();
   const goToCircle = useGoToCircle();
-  const { memberId } = useParams({ from: "/circle/$memberId" });
+  const { memberId } = useParams({ from: "/protected/circle/$memberId" });
   const members = useCircleMembers();
   const member = members?.find((candidate) => candidate.id === memberId);
 

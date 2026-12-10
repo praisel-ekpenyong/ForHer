@@ -66,9 +66,9 @@ async function seedHerData(account: TestAccount): Promise<void> {
   const token = (registered.data as { token: string }[])[0]?.token ?? "";
   const acked = await newClient().rpc("record_acknowledgement", { token });
   expect(acked.error).toBeNull();
-  // Her App Lock credential (private table) is deleted with the rest.
-  const pin = await account.client.rpc("set_app_lock_pin", { p_pin: "1234", p_device_id: "qw-device" });
-  expect(pin.error).toBeNull();
+  // Her App Lock PIN and trusted session (private tables) are deleted with the rest.
+  const pin = await account.client.rpc("set_pin", { new_pin: "135790" });
+  expect(pin.data).toEqual({ result: "ok" });
 }
 
 async function expectNothingLeft(userId: string): Promise<void> {

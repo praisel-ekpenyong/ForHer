@@ -8,6 +8,7 @@ import { browserPushRegistrar } from "./push/pushSubscription.ts";
 import { createE2EServices } from "./app/e2e-seams.ts";
 import { router } from "./app/router.tsx";
 import { ServicesProvider, type AppServices } from "./app/services.tsx";
+import { AppLockProvider } from "./lock/AppLock.tsx";
 import { startSync } from "./sync/background.ts";
 import "./i18n/i18n.ts";
 import "./index.css";
@@ -32,7 +33,9 @@ if (!root) throw new Error("index.html has no #root element");
 createRoot(root).render(
   <StrictMode>
     <ServicesProvider services={services}>
-      <RouterProvider router={router} />
+      <AppLockProvider>
+        <RouterProvider router={router} />
+      </AppLockProvider>
     </ServicesProvider>
   </StrictMode>,
 );

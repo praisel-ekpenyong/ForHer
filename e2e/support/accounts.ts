@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { loadEnv } from "vite";
-import { newEmail, signInEmailTo } from "./mail.ts";
+import { newEmail, signInEmailTo, untilAnotherCodeCanBeSent } from "./mail.ts";
 
 // Talks to local Supabase the way any app could, with only the public anon key.
 
@@ -54,6 +54,21 @@ export async function signedInWithoutProfile(label: string): Promise<TestAccount
   const { data, error: verifyError } = await client.auth.verifyOtp({ email, token: code, type: "email" });
   if (verifyError || !data.user) throw verifyError ?? new Error("no user");
   return { client, userId: data.user.id, email };
+}
+
+/**
+ * Her account signed in again with a new code, as on another phone: a new
+ * auth session. `emailsSoFar` is how many sign-in emails it was sent before.
+ */
+export async function anotherSession(account: TestAccount, emailsSoFar: number): Promise<TestAccount> {
+  const client = newClient();
+  await untilAnotherCodeCanBeSent(account.email);
+  const { error } = await client.auth.signInWithOtp({ email: account.email, options: { shouldCreateUser: false } });
+  if (error) throw error;
+  const { code } = await signInEmailTo(account.email, emailsSoFar);
+  const { error: verifyError } = await client.auth.verifyOtp({ email: account.email, token: code, type: "email" });
+  if (verifyError) throw verifyError;
+  return { ...account, client };
 }
 
 /** Gives an account the support staff role (issue #19), as the dashboard SQL would. */

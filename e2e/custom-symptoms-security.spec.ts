@@ -117,7 +117,7 @@ test("the server keeps the most recent rename of a custom symptom", async () => 
 test("a new-device session cannot read custom symptoms until the PIN is entered", async () => {
   const halima = await signedUp("symptoms-applock", "Halima");
   expect((await push(halima, symptom())).error).toBeNull();
-  expect((await halima.client.rpc("set_app_lock_pin", { p_pin: "1234", p_device_id: "test-device-a" })).error).toBeNull();
+  expect((await halima.client.rpc("set_pin", { new_pin: "135790" })).data).toEqual({ result: "ok" });
 
   const fresh = newClient();
   await untilAnotherCodeCanBeSent(halima.email);
@@ -134,7 +134,7 @@ test("a new-device session cannot read custom symptoms until the PIN is entered"
   expect((await newPhone.client.from("custom_symptoms").select("name")).data).toEqual([]);
   expect((await push(newPhone, symptom())).error?.code).toBe("42501");
 
-  const right = await newPhone.client.rpc("verify_app_lock_pin", { p_pin: "1234", p_device_id: "test-device-b" });
-  expect(right.error).toBeNull();
+  const right = await newPhone.client.rpc("verify_pin", { pin: "135790" });
+  expect(right.data).toEqual({ result: "ok" });
   expect((await newPhone.client.from("custom_symptoms").select("name")).data).toEqual([{ name: "Zobo cravings" }]);
 });

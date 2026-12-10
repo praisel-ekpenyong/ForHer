@@ -7,6 +7,7 @@ import {
   clearAllStorageExcept,
   ensureDeletionCredential,
   forgetDeletionCredential,
+  isWipeInProgress,
   loadQuickWipeRecord,
   prepareSyncForQuickWipe,
   quickWipeNow,
@@ -325,6 +326,39 @@ describe("Quick Wipe (issue #18)", () => {
     fake.signInAs("bola");
 
     expect(await prepareSyncForQuickWipe(deps)).toBe(false);
+  });
+
+  it("sync is held off from claiming her account while the wipe runs, but not while her pilot event is pushed", async () => {
+    const fake = fakeServer();
+    const local = fakeStorage();
+    const deps = depsFor(fake, local, fakeStorage());
+    await ensureDeletionCredential(deps);
+    await seedHerPhone();
+
+    // While her pilot event is recorded and pushed she must still look
+    // signed in, or the event could not reach the server before deletion.
+    let duringEvent: boolean | undefined;
+    // From the deletion on, sync (userIdToSync in supabaseServer.ts) must
+    // not claim her: the phone is about to be cleared under it.
+    let duringDelete: boolean | undefined;
+    const deleteMyAccount = fake.server.deleteMyAccount.bind(fake.server);
+    fake.server.deleteMyAccount = () => {
+      duringDelete = isWipeInProgress();
+      return deleteMyAccount();
+    };
+
+    expect(isWipeInProgress()).toBe(false);
+    await quickWipeNow({
+      ...deps,
+      recordQuickWipeEvent: () => {
+        duringEvent = isWipeInProgress();
+        return Promise.resolve();
+      },
+    });
+
+    expect(duringEvent).toBe(false);
+    expect(duringDelete).toBe(true);
+    expect(isWipeInProgress()).toBe(false);
   });
 
   it("online wipe deletes the server account immediately and leaves nothing pending", async () => {
