@@ -1,6 +1,5 @@
-import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { circleMemberCard as card } from "./support/circle.ts";
+import { addCircleMember, circleMemberCard as card } from "./support/circle.ts";
 
 // Support Circle (#10): she adds, changes and removes Circle Members, and can
 // send each one a Circle Invite from her own phone. Removing someone is silent.
@@ -9,15 +8,6 @@ interface NewCircleMember {
   name: string;
   phone: string;
   channel: "WhatsApp" | "SMS";
-}
-
-async function addCircleMember(page: Page, member: NewCircleMember) {
-  await page.getByRole("link", { name: "Add someone" }).click();
-  await page.getByLabel("Name").fill(member.name);
-  await page.getByLabel("Phone number").fill(member.phone);
-  await page.getByRole("radio", { name: member.channel }).check();
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(card(page, member.name)).toBeVisible();
 }
 
 const MUM: NewCircleMember = { name: "Mum", phone: "0803 123 4567", channel: "SMS" };
